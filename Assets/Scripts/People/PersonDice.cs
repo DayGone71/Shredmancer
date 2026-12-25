@@ -118,13 +118,13 @@ namespace Shredmancer.Characters
             bool woman = p.bust > 0f;
             var hair = new HairStyle { type = Pick(3) == 0 ? HairType.Curly : Pick(2) };
             if (Chance(0.12f)) hair.type = HairType.Coily;
-            if (!woman) hair.line = Chance(0.55f) ? HairLines.Full : Chance(0.55f) ? HairLines.WidowsPeak : HairLines.Receding;
+            if (!woman) hair.line = Chance(0.55f) ? HairLines.Full : Chance(0.5f) ? HairLines.WidowsPeak : Chance(0.5f) ? HairLines.Receding : HairLines.ThinOnTop;
             else if (Chance(0.25f)) hair.line = HairLines.WidowsPeak;
             RollHairColour(hair);
             switch (Pick(woman ? 11 : 15))
             {
                 default: // long all over, which is what most of the crowd came with
-                    hair.thickness = Between(0.6f, 1f);
+                    hair.SetDensity(HairRegion.Head, Between(0.6f, 1f));
                     hair.Set(null, Between(0.32f, 0.72f));
                     if (Chance(0.35f)) hair.Set(IsFront, Between(0.08f, 0.12f)); // bangs
                     break;
@@ -144,12 +144,12 @@ namespace Shredmancer.Characters
                     break;
                 case 2: // an afro
                     hair.type = HairType.Coily;
-                    hair.thickness = Between(0.8f, 1f);
+                    hair.SetDensity(HairRegion.Head, Between(0.8f, 1f));
                     hair.Set(null, Between(0.15f, 0.55f));
                     break;
                 case 3: // short and spiky
                     hair.type = Pick(2);
-                    hair.thickness = 0.9f;
+                    hair.SetDensity(HairRegion.Head, 0.9f);
                     hair.Set(null, Between(0.06f, 0.15f), Between(0.7f, 1f));
                     break;
                 case 4: // a bob with bangs
@@ -164,28 +164,33 @@ namespace Shredmancer.Characters
                     break;
                 case 5: // a mullet
                     hair.type = Pick(3);
-                    hair.Set(null, Between(0.02f, 0.05f), 0.5f);
+                    hair.Set(null, Between(0.05f, 0.09f), 0.5f);
                     hair.Set(d => d.z < -0.35f && d.y < 0.75f, Between(0.25f, 0.5f));
                     break;
                 case 6: // layers: short on top, longer further down
                     float top = Between(0.10f, 0.16f), bottom = Between(0.35f, 0.6f);
-                    hair.thickness = 1f;
+                    hair.SetDensity(HairRegion.Head, 1f);
                     foreach (float height in new[] { 1f, 0.85f, 0.65f, 0.4f, 0.1f })
                         hair.Set(d => d.y < height, Mathf.Lerp(bottom, top, height));
                     break;
                 case 11: // a buzz cut, or nothing at all
                     if (Chance(0.5f)) hair.line = HairLines.None;
+                    hair.type = HairType.Flat;
                     hair.Set(null, Between(0.004f, 0.012f));
                     break;
                 case 12: // bald on top, and not letting go of the rest
                     hair.line = HairLines.BaldOnTop;
-                    hair.thickness = Between(0.4f, 0.8f);
+                    hair.SetDensity(HairRegion.Head, Between(0.4f, 0.8f));
                     hair.Set(null, Between(0.25f, 0.6f));
                     break;
                 case 13: // short and tidy, came straight from work
-                    hair.Set(null, Between(0.015f, 0.03f), 0.3f);
+                    hair.type = HairType.Flat;
+                    hair.Set(null, Between(0.008f, 0.015f));
+                    hair.Set(d => d.y > 0.55f, Between(0.02f, 0.07f));
                     break;
             }
+
+            hair.back = HairLines.CombedBack(hair.line);
 
             bool dwarf = p.height < 0.88f;
             bool shortish = p.height < 1f; // a beard says how old they are
@@ -198,13 +203,16 @@ namespace Shredmancer.Characters
                     1 => HairLines.Patchy,
                     _ => HairLines.Goatee,
                 };
-                hair.beardThickness = Between(0.6f, 1f);
+                hair.SetDensity(HairRegion.Beard, Between(0.6f, 1f));
                 hair.SetBeard(length, Mathf.Min(length, 0.03f));
+                hair.beardType = length < 0.05f ? HairType.Flat : hair.type == HairType.Flat ? Pick(2) : hair.type;
             }
             else if (!woman && Chance(0.3f))
             {
                 hair.beardLine = HairLines.Moustache;
-                hair.SetBeard(0f, Chance(0.5f) ? 0.02f : Between(0.07f, 0.14f), Between(0f, 1f));
+                bool trimmed = Chance(0.5f);
+                hair.beardType = trimmed ? HairType.Flat : Pick(2);
+                hair.SetBeard(0f, trimmed ? 0.02f : Between(0.07f, 0.14f), Between(0f, 1f));
             }
             p.hair = hair;
         }

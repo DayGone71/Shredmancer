@@ -20,8 +20,10 @@ namespace Shredmancer.Tab
         [Tooltip("Longer riffs continue on a new row, like sheet music.")]
         [SerializeField, Min(1)] int measuresPerRow = 2;
         [SerializeField] float rowGap = 30f;
-        [Tooltip("How far the grid moves up for each extra row, to stay clear of the text below.")]
-        [SerializeField] float extraRowShift = 75f;
+        [Tooltip("Bigger grids are shrunk to this size.")]
+        [SerializeField] Vector2 largestSize = new Vector2(1360f, 462f);
+        [Tooltip("How far the grid can reach below its middle before it moves up, to stay clear of the text there.")]
+        [SerializeField] float roomBelow = 156f;
 
         [Header("Colors")]
         [SerializeField] Color stringLineColor = new Color(1f, 1f, 1f, 0.35f);
@@ -40,13 +42,14 @@ namespace Shredmancer.Tab
         TMP_Text[] cellTexts;
         SixteenthRestGraphic[] rests; // one per step
         Image playhead;
+        int columns;               // measures per row, after making room for long ones
         int stepCount;
         int stepsPerMeasure;
         float rowPitch;            // distance from one row's top to the next
         Vector2 startPosition;     // where the grid was placed in the scene
         bool startPositionKnown;
 
-        public int StepsPerRow => measuresPerRow * stepsPerMeasure;
+        public int StepsPerRow => columns * stepsPerMeasure;
 
         public void Build(Riff riff, Action<int, int> onCellClicked)
         {
@@ -60,16 +63,20 @@ namespace Shredmancer.Tab
             cellTexts = new TMP_Text[strings * stepCount];
 
             rowPitch = strings * cellHeight + rowGap;
-            int rows = (stepCount + StepsPerRow - 1) / StepsPerRow;
+            columns = BestColumns(riff.measures);
+            int rows = RowsFor(riff.measures, columns);
 
             var gridRect = (RectTransform)transform;
             if (!startPositionKnown) startPosition = gridRect.anchoredPosition;
             startPositionKnown = true;
-            gridRect.anchoredPosition = startPosition + new Vector2(0f, (rows - 1) * extraRowShift);
-            gridRect.sizeDelta = new Vector2(LineEnd(Mathf.Min(measuresPerRow, riff.measures)), rows * rowPitch - rowGap);
+            Vector2 size = SizeWith(riff.measures, columns);
+            float scale = ScaleFor(size);
+            gridRect.anchoredPosition = startPosition + new Vector2(0f, Mathf.Max(0f, size.y * scale * 0.5f - roomBelow));
+            gridRect.sizeDelta = size;
+            gridRect.localScale = new Vector3(scale, scale, 1f);
 
             for (int row = 0; row < rows; row++)
-                BuildRowLines(riff, row, Mathf.Min(measuresPerRow, riff.measures - row * measuresPerRow));
+                BuildRowLines(riff, row, Mathf.Min(columns, riff.measures - row * columns));
 
             // Cells
             for (int s = 0; s < strings; s++)
@@ -127,7 +134,7 @@ namespace Shredmancer.Tab
                     switch (cell.type)
                     {
                         case CellType.Fret:
-                            text.text = cell.fret.ToString();
+                            text.text = riff.instrument == Instruments.Drums ? "x" : cell.fret.ToString();
                             text.color = fretTextColor;
                             break;
                         case CellType.Link:
@@ -159,7 +166,7 @@ namespace Shredmancer.Tab
                 CreateImage("String " + (s + 1), lineStart, y, LineEnd(measuresInRow) - lineStart, 2f, stringLineColor, false);
 
                 TMP_Text label = CreateText("Label " + (s + 1), 0f, top - s * cellHeight, labelWidth - measureGap, cellHeight, transform);
-                label.text = Riff.NoteName(riff.tuning[s], false);
+                label.text = Instruments.LineLabel(riff.instrument, riff.tuning[s]);
                 label.color = labelColor;
             }
 
@@ -167,6 +174,22 @@ namespace Shredmancer.Tab
             for (int m = 0; m <= measuresInRow; m++)
                 CreateImage("Bar " + m, LineEnd(m) - 1f, top - 0.5f * cellHeight + 1f, 2f, barHeight, barLineColor, false);
         }
+
+        // Long measures and tall drum parts don't always fit the usual way, so use whatever can be drawn biggest.
+        int BestColumns(int measures)
+        {
+            int best = Mathf.Min(measuresPerRow, measures);
+            for (int count = best - 1; count >= 1; count--)
+                if (ScaleFor(SizeWith(measures, count)) > ScaleFor(SizeWith(measures, best))) best = count;
+            return best;
+        }
+
+        static int RowsFor(int measures, int perRow) => (measures + perRow - 1) / perRow;
+
+        Vector2 SizeWith(int measures, int perRow) =>
+            new Vector2(LineEnd(Mathf.Min(perRow, measures)), RowsFor(measures, perRow) * rowPitch - rowGap);
+
+        float ScaleFor(Vector2 size) => Mathf.Min(1f, largestSize.x / size.x, largestSize.y / size.y);
 
         // Where the bar line after this many measures sits, centered in the gap between measures.
         float LineEnd(int measureCount) =>

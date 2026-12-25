@@ -24,19 +24,15 @@ namespace Shredmancer.Characters
                 if (!Crossing(path, view, from, to, deepest, out float share)) continue;
                 cut++;
                 Drop(share, style, hair, i, floor);
-                if (loose)
-                {
-                    left[i] = share;
-                    style.lengths[i] *= share;
-                }
-                else ShaveTo(hair, i, hair.CapHeight(i, style.lengths[i]) * share);
+                if (loose) left[i] = share;
+                style.lengths[i] = (loose ? style.lengths[i] : HairCap.Height(style.lengths[i])) * share;
             }
 
             // Thin hair has places that don't show a lock. They follow the closest one that does,
             // or the old length would come back when the hair gets thicker.
             for (int i = 0; i < left.Length && cut > 0; i++)
             {
-                if (left[i] > 0f || !HairRoots.In(region, i) || hair.Strands.Has(i)) continue;
+                if (left[i] > 0f || !HairRoots.In(region, i) || hair.Strands.Has(i) || style.TypeOn(HairRoots.OnScalp(i)).solid) continue;
                 float nearest = 0.2f, share = 1f;
                 for (int n = 0; n < left.Length; n++)
                 {
@@ -115,19 +111,6 @@ namespace Shredmancer.Characters
             }
             share = 1f;
             return false;
-        }
-
-        // Finds the length at which hair close to the head stands this far off it.
-        static void ShaveTo(Hairdo hair, int root, float height)
-        {
-            float low = 0f, high = hair.style.lengths[root];
-            for (int i = 0; i < 18; i++)
-            {
-                float middle = (low + high) * 0.5f;
-                if (hair.CapHeight(root, middle) < height) low = middle;
-                else high = middle;
-            }
-            hair.style.CutTo(root, Mathf.Max(high, HairStyle.Stubble));
         }
 
         // Hands the end of a lock to gravity.

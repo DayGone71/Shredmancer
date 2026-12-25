@@ -3,16 +3,20 @@ using UnityEngine.SceneManagement;
 
 namespace Shredmancer.Room
 {
-    // Remembers where you stood in the room while the tab editor scene is open.
+    // Remembers where you stood while a screen like the tab editor is open, so you can come back to it.
+    // That can be the practice room, or any other place you walk around in.
     public static class RoomVisit
     {
         public const string RoomScene = "PracticeRoom";
         public const string TabEditorScene = "TabEditor";
 
-        // True while the tab editor is open and was entered from the room.
+        // True while such a screen is open and was entered from a place you walk around in.
         public static bool IsAway { get; private set; }
 
-        static bool hasPlace;
+        // The scene you go back to.
+        public static string BackTo { get; private set; } = RoomScene;
+
+        static bool isComingBack;
         static Vector3 place;
         static Vector2 look;
 
@@ -20,14 +24,20 @@ namespace Shredmancer.Room
         public static bool OpenTabEditor(RoomPlayer player)
         {
             if (!Application.CanStreamedLevelBeLoaded(TabEditorScene)) return false;
-            hasPlace = true;
+            Leave(player);
+            SceneManager.LoadScene(TabEditorScene);
+            return true;
+        }
+
+        // Call this just before opening another screen.
+        public static void Leave(RoomPlayer player)
+        {
+            BackTo = player.gameObject.scene.name;
             place = player.transform.position;
             look = player.Look;
             IsAway = true;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            SceneManager.LoadScene(TabEditorScene);
-            return true;
         }
 
         // The riff you were working on, so it's offered first next time.
@@ -36,18 +46,29 @@ namespace Shredmancer.Room
         public static void ReturnToRoom()
         {
             IsAway = false;
-            SceneManager.LoadScene(RoomScene);
+            isComingBack = true;
+            SceneManager.LoadScene(BackTo);
         }
 
-        // Where you stood when you left. False if you haven't left yet.
+        // You went somewhere else on foot, so there's nothing to go back to.
+        public static void Forget() => IsAway = isComingBack = false;
+
+        // Where you stood when you left. True only once, right after ReturnToRoom: if you come in by a door
+        // you start at that door.
         public static bool TryGetPlace(out Vector3 position, out Vector2 looking)
         {
             position = place;
             looking = look;
-            return hasPlace;
+            bool back = isComingBack;
+            isComingBack = false;
+            return back;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() => IsAway = hasPlace = false;
+        static void Reset()
+        {
+            IsAway = isComingBack = false;
+            BackTo = RoomScene;
+        }
     }
 }

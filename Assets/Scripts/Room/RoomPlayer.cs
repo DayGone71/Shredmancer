@@ -39,12 +39,34 @@ namespace Shredmancer.Room
 
         public Vector2 Look => new Vector2(yaw, pitch);
 
+        // Something else moves you: the crowd carries you, or you're climbing. You can still look around.
+        // line: what to show where the E prompts go.
+        string carriedLine;
+        public void Carry(string line) => carriedLine = line;
+        public void PutDown() => carriedLine = null;
+
+        // Something else can keep your eyes on a point, like the middle of a circle pit. Forwards then takes
+        // you around it, with the middle on your left: A goes in and D goes out. The mouse only glances aside.
+        Vector3? eyesOn;
+        public bool UsingSomething => held != null;
+        public void LockEyes(Vector3 point) => eyesOn = point;
+
+        public void FreeEyes()
+        {
+            if (eyesOn == null) return;
+            eyesOn = null;
+            yaw += headYaw; // keep looking where you were looking
+            pitch = Mathf.Clamp(pitch + headPitch, -85f, 85f);
+            headYaw = headPitch = 0f;
+        }
+
         // Back from a duel, so take the mouse again.
         void OnEnable() => GrabMouse();
 
         void OnDisable()
         {
             ReleaseMouse();
+            FreeEyes();
             LetGo();
         }
 
@@ -86,11 +108,20 @@ namespace Shredmancer.Room
             // Grabbing the mouse makes it jump, so skip that movement.
             else if (grabbed && Time.frameCount > grabbedFrame + 2) Turn(mouse.delta.ReadValue() * mouseSpeed);
 
+            if (carriedLine != null)
+            {
+                LetGo();
+                hud.ShowPrompt(carriedLine);
+                hud.CentreReticle();
+                return;
+            }
+
+            if (eyesOn.HasValue) FollowWithEyes(eyesOn.Value);
             if (held != null) HoldStill(kb);
             if (held == null) Walk(kb);
 
             RoomSpot spot = held != null ? held : FindSpot();
-            if (held == null && spot != null && kb.leftShiftKey.wasPressedThisFrame) Hold(spot);
+            if (held == null && eyesOn == null && spot != null && kb.leftShiftKey.wasPressedThisFrame) Hold(spot);
 
             hud.ShowPrompt(spot != null ? "E    " + spot.prompt + (held == null ? ShiftHint : "") : grabbed ? "" : "Click to look around");
             if (held != null) hud.PinReticle(view, heldPoint);
@@ -129,12 +160,26 @@ namespace Shredmancer.Room
             headYaw = headPitch = 0f;
         }
 
+        void FollowWithEyes(Vector3 point)
+        {
+            Vector3 way = point - eyes.position;
+            float flat = new Vector2(way.x, way.z).magnitude;
+            if (flat < 0.3f) return; // you're standing in it
+            float keepUp = 1f - Mathf.Exp(-12f * Time.deltaTime);
+            yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg, keepUp);
+            pitch = Mathf.Lerp(pitch, -Mathf.Atan2(way.y, flat) * Mathf.Rad2Deg, keepUp);
+            float glance = Mathf.Exp(-1.5f * Time.deltaTime); // a glance aside drifts back
+            headYaw *= glance;
+            headPitch *= glance;
+            Aim();
+        }
+
         void Walk(Keyboard kb)
         {
             float sideways = Pressed(kb.dKey.isPressed || kb.rightArrowKey.isPressed) - Pressed(kb.aKey.isPressed || kb.leftArrowKey.isPressed);
             float forwards = Pressed(kb.wKey.isPressed || kb.upArrowKey.isPressed) - Pressed(kb.sKey.isPressed || kb.downArrowKey.isPressed);
             Vector3 direction = Vector3.ClampMagnitude(new Vector3(sideways, 0f, forwards), 1f); // diagonals aren't faster
-            body.SimpleMove(transform.rotation * direction * walkSpeed); // adds gravity by itself
+            body.SimpleMove(transform.rotation * (eyesOn.HasValue ? new Vector3(direction.z, 0f, -direction.x) : direction) * walkSpeed); // adds gravity by itself
         }
 
         static float Pressed(bool key) => key ? 1f : 0f;
@@ -142,7 +187,7 @@ namespace Shredmancer.Room
         // The body turns left and right, only the eyes go up and down.
         void Turn(Vector2 degrees)
         {
-            if (holding)
+            if (holding || eyesOn.HasValue)
             {
                 headYaw = Mathf.Clamp(headYaw + degrees.x, -headTurn, headTurn);
                 // If you were already looking further up or down than the limit, that stays allowed.

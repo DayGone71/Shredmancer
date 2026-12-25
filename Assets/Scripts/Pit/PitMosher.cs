@@ -6,10 +6,11 @@ namespace Shredmancer.Pit
     // Somebody in the crowd: what they want, and how they fall over and get up again.
     //   In the pit:     run at somebody, shove or slam into them, catch your breath, do it again.
     //   Around the pit: nod to the band, throw horns, and shove anyone who falls out back in.
+    //   Away from it:   lean on the wall, hang at the bar, chat, smoke. See CrowdSpot.
     //   Either way:     somebody's down? Get them up. That's the rule.
     // Those around the pit are asleep until something happens near them: still there, still in the way,
     // but drawn by the StillCrowd and not thinking about anything.
-    public class PitMosher : PitPerson
+    public partial class PitMosher : PitPerson
     {
         enum State { Up, Down, Rising }
 
@@ -34,9 +35,20 @@ namespace Shredmancer.Pit
         float hornsFor, calm, noddingOff, mouthFor;
 
         bool moshes;          // in the pit, or one of those around it
+        CrowdSpot spot;       // where they hang around, or null
+        bool roaming;         // allowed off the floor in front of the stage
+        float belly, size;
+        float quirk;          // a random number that makes them do things at another moment than the next one
+        float keen;           // how high they jump. 0 = they don't
+        PitPerson expecting;  // they've seen who's coming and get their arms up
+        float nextGlance, expectUntil;
+        GameObject[] held = new GameObject[0]; // a cup and a cigarette
+        bool puffed;
+        Transform[] joints;
 
         StillCrowd still;     // where their simple copy is, if they have one
         int copy;
+        float hop;            // metres off the floor
         float quiet;          // seconds since anything happened to them
         PitFigure.Arms stance;
         const float FallAsleepAfter = 1.5f;
@@ -49,15 +61,21 @@ namespace Shredmancer.Pit
         public bool Watched { get; set; } // you're close enough to see the difference
 
         public override bool IsDown => state != State.Up;
-        public override bool InPit => moshes && !IsDown;
+        public override bool InPit => moshes && !IsDown && trip == Trip.None && carrying == null;
         public override float Roughness => moshes ? 1f : 0.3f;
         public override Vector3 Facing => Quaternion.Euler(0f, turnYaw, 0f) * Vector3.forward;
         public override Vector3 Hand => figure.RightHand;
-        public bool Busy => helping != null || shoveClock >= 0f;
+        public bool Busy => helping != null || shoveClock >= 0f || trip != Trip.None || carrying != null;
         public override bool NeedsHand => state == State.Down;
+        public bool Recruit { get; private set; }         // from the crowd, only in the pit for now
+        public bool Jumps { get; set; }                   // by themselves, whatever the pit does
+        public bool OnTheFloor => spot == null && !roaming;
+        public CrowdMove Doing => trip != Trip.None ? tripMove : spot != null ? spot.move : moshes ? pit.Move : Jumps ? CrowdMove.Jump : CrowdMove.Watch;
+        public Rect Limits => roaming ? pit.hall : pit.area;
+        bool Settled => spot != null && (position - home).sqrMagnitude < 0.02f;
         public Vector3 Middle => Asleep ? position + Vector3.up * (height * 0.5f) : figure.Hips;
 
-        public void Join(MoshPit pit, WindmillBody body, bool moshes, Vector3 home, float ring, StillCrowd still)
+        public void Join(MoshPit pit, WindmillBody body, bool moshes, Vector3 home, float ring, CrowdSpot spot, StillCrowd still)
         {
             this.ring = ring;
             this.pit = pit;
@@ -65,6 +83,10 @@ namespace Shredmancer.Pit
             this.home = home;
             position = home;
             height = 1.8f * body.transform.localScale.y;
+            size = body.transform.localScale.y;
+            belly = body.bellyDepth * size;
+            quirk = Random.value * 100f;
+            keen = Random.value < 0.2f ? 0f : Random.Range(0.6f, 1f);
             bounce = 0.35f + 1.5f * body.bellyDepth;
             mouth = body.GetComponentInChildren<Mouth>();
             turnYaw = wantYaw = Random.Range(-180f, 180f);
@@ -75,20 +97,164 @@ namespace Shredmancer.Pit
                 float pick = Random.value;
                 stance = pick < 0.12f ? PitFigure.Arms.Horns : pick < 0.24f ? PitFigure.Arms.Guard : PitFigure.Arms.Hang;
             }
+            if (spot != null)
+            {
+                this.spot = spot;
+                spot.taken = this;
+                roaming = true;
+                position = this.home = home = spot.StandAt(belly, size);
+                turnYaw = wantYaw = spot.facing;
+            }
             body.transform.SetPositionAndRotation(home, Quaternion.Euler(0f, turnYaw, 0f));
             figure = new PitFigure(body);
             figure.standsStill = !moshes;
-            if (!moshes) figure.Stand(stance, home, turnYaw, 0f);
+            joints = figure.Joints;
+            if (!moshes) Pose(0f);
+            if (!moshes) MakeThingsToHold(body.arms[1].end);
             foreach (HairLocks hair in body.GetComponentsInChildren<HairLocks>()) hair.Restart(); // it remembers where it grew
             foreach (HairStrands hair in body.GetComponentsInChildren<HairStrands>()) hair.Restart();
             if (!moshes && still != null)
             {
                 this.still = still;
-                copy = still.Add(body.transform, figure.Neck);
+                copy = still.Add(body.transform, joints, System.Array.ConvertAll(held, thing => thing.transform));
             }
+            foreach (GameObject thing in held) thing.SetActive(false); // PartMerger leaves these alone
             figure.Merge();
             rest = Random.Range(0.2f, 2.5f);
             noddingOff = Random.Range(-0.06f, 0.06f); // nobody nods exactly like the next one
+            if (still == null) TakeThings();
+        }
+
+        // Across the hand, so the cup is upright when the forearm is level.
+        void MakeThingsToHold(Transform hand)
+        {
+            if (pit.cupMesh == null) return;
+            held = new[] { Thing("Cup", pit.cupMesh, pit.cup, Vector3.zero), Thing("Cigarette", pit.cigaretteMesh, pit.cigarette, new Vector3(0f, -0.045f, 0f)) };
+
+            GameObject Thing(string name, Mesh mesh, Material material, Vector3 place)
+            {
+                var thing = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+                thing.GetComponent<MeshFilter>().sharedMesh = mesh;
+                thing.GetComponent<MeshRenderer>().sharedMaterial = material;
+                thing.transform.SetPositionAndRotation(hand.position + hand.rotation * place, hand.rotation * Quaternion.Euler(90f, 0f, 0f));
+                thing.transform.SetParent(hand, true);
+                return thing;
+            }
+        }
+
+        // ---- hanging around
+
+        // Leaves for the bar, the wall, or friends.
+        public void HangAround(CrowdSpot where)
+        {
+            Wake();
+            LeaveSpot();
+            spot = where;
+            spot.taken = this;
+            roaming = true;
+            home = spot.StandAt(belly, size);
+        }
+
+        public void BackToTheFloor(Vector3 place)
+        {
+            Wake();
+            LeaveSpot();
+            home = place;
+        }
+
+        void LeaveSpot()
+        {
+            if (spot != null) spot.taken = null;
+            spot = null;
+            TakeThings();
+        }
+
+        public void JoinPit()
+        {
+            if (moshes) return;
+            Wake();
+            LeaveSpot();
+            Jumps = figure.standsStill = false;
+            moshes = Recruit = true;
+            ring = Random.value;
+            rest = Random.Range(0f, 0.6f);
+            pit.Joined(this);
+        }
+
+        // Only those who came from the crowd go back to it.
+        public void LeavePit()
+        {
+            if (!Recruit) return;
+            moshes = Recruit = false;
+            figure.standsStill = true;
+            target = null;
+            shoveClock = -1f;
+            pit.Left(this);
+        }
+
+        bool Drinks => spot != null && (spot.move == CrowdMove.HangAtBar ? quirk % 10f > 4f : spot.move == CrowdMove.Chat && quirk % 10f > 5f);
+
+        // Shows what's in their hand, on both bodies.
+        void TakeThings()
+        {
+            for (int i = 0; i < held.Length; i++)
+            {
+                bool shown = Settled && (i == 0 ? Drinks : spot.move == CrowdMove.Smoke);
+                if (held[i].activeSelf != shown) held[i].SetActive(shown);
+                if (still != null) still.Hold(copy, i, shown);
+            }
+        }
+
+        PitFigure.Arms Pastime
+        {
+            get
+            {
+                switch (spot.move)
+                {
+                    case CrowdMove.LeanOnWall: return quirk % 3f < 2f ? PitFigure.Arms.Crossed : PitFigure.Arms.Hang;
+                    case CrowdMove.HangAtBar: return Drinks ? PitFigure.Arms.CounterDrink : PitFigure.Arms.Counter;
+                    case CrowdMove.Smoke: return PitFigure.Arms.Smoke;
+                    default: return Drinks ? PitFigure.Arms.Drink : PitFigure.Arms.Talk;
+                }
+            }
+        }
+
+        // What the right hand is up to: 0 = resting, 1 = at the mouth, or making a point.
+        float Gesture()
+        {
+            if (spot == null) return 0f;
+            float time = Time.time + quirk;
+            if (spot.move == CrowdMove.Chat && !Drinks) // they take turns, a few seconds each
+                return Mathf.Max(0f, Mathf.Sin(time * 5.3f)) * Mathf.SmoothStep(0f, 1f, Mathf.Sin(time * 0.7f) * 3f);
+            if (spot.move == CrowdMove.LeanOnWall || spot.move == CrowdMove.HangAtBar && !Drinks) return 0f;
+            float round = Mathf.Repeat(time, spot.move == CrowdMove.Smoke ? 7f : 11f);
+            float there = Mathf.SmoothStep(0f, 1f, round / 0.7f) * Mathf.SmoothStep(0f, 1f, (2.6f - round) / 0.7f);
+            if (spot.move != CrowdMove.Smoke) return there;
+            if (round < 1f) puffed = false;
+            else if (round > 3f && !puffed)
+            {
+                puffed = true;
+                if (Settled && state == State.Up) pit.Puff(position + Facing * 0.2f + Vector3.up * (height * 0.9f));
+            }
+            return there;
+        }
+
+        void LeanOnSomething()
+        {
+            bool here = Settled;
+            figure.stance = !here ? PitFigure.Stance.Stand : spot.move == CrowdMove.LeanOnWall ? PitFigure.Stance.Wall
+                : spot.move == CrowdMove.HangAtBar ? PitFigure.Stance.Counter : PitFigure.Stance.Stand;
+            figure.footUp = quirk % 7f < 4f;
+            bool tired = here && (spot.move == CrowdMove.HangAtBar && !Drinks || spot.move == CrowdMove.LeanOnWall && quirk % 5f < 2f);
+            figure.slump = tired ? 1f : 0f;
+        }
+
+        // Straight into whatever they do when nothing's going on.
+        void Pose(float gesture)
+        {
+            LeanOnSomething();
+            figure.gesture = gesture;
+            figure.Stand(Settled ? Pastime : stance, position, turnYaw, 0f);
         }
 
         // ---- waking up and falling asleep
@@ -98,6 +264,15 @@ namespace Shredmancer.Pit
             if (still == null || Asleep) return;
             Asleep = true;
             velocity = Vector3.zero;
+            hop = 0f;
+            Pose(0f); // the copy carries on where they left off
+            still.Pose(copy, joints, position, turnYaw, false);
+            if (Settled)
+            {
+                Pose(1f);
+                still.Pose(copy, joints, position, turnYaw, true);
+            }
+            TakeThings();
             gameObject.SetActive(false);
             still.Show(copy, true);
         }
@@ -110,7 +285,7 @@ namespace Shredmancer.Pit
             still.Show(copy, false);
             hornsFor = stance == PitFigure.Arms.Horns ? Random.Range(1f, 3f) : 0f;
             gameObject.SetActive(true); // the hair falls into place by itself
-            figure.Stand(stance, position, turnYaw, HeadDown());
+            Pose(Gesture());
         }
 
         void Dream(float dt)
@@ -120,6 +295,11 @@ namespace Shredmancer.Pit
             turnYaw = Mathf.MoveTowardsAngle(turnYaw, wantYaw, dt * 25f);
 
             // Pushed out of their spot. If the new one is fine they stay there, if not they walk back.
+            if (spot != null)
+            {
+                if (!Settled) Wake();
+                return;
+            }
             if ((position - home).sqrMagnitude < 0.1f) return;
             if ((position - pit.middle).magnitude > pit.radius + radius) home = position;
             else Wake();
@@ -128,7 +308,7 @@ namespace Shredmancer.Pit
         // Nothing to do, nobody near, standing where they belong.
         void GetDrowsy(float dt)
         {
-            bool busy = Busy || Watched || grudge != null || calm > 0f || balance < 0.95f || velocity.sqrMagnitude > 0.02f;
+            bool busy = Busy || roaming && !Settled || Watched || grudge != null || calm > 0f || balance < 0.95f || velocity.sqrMagnitude > 0.02f;
             quiet = busy || (position - home).sqrMagnitude > 0.3f ? 0f : quiet + dt;
             if (quiet > FallAsleepAfter) Sleep();
         }
@@ -142,9 +322,10 @@ namespace Shredmancer.Pit
             figure.Hit(change);
             base.Knock(change, moshes ? violence : violence * 0.45f, by); // they stand there to stop people, so they stand firm
             if (IsDown || violence < 1f) return;
+            if (Guarding && violence < 1f) return;
             calm = 0.35f; // stagger before doing anything else
             shoveClock = -1f;
-            if (!pit.Moshing && by is PitPlayer)
+            if ((!pit.Moshing || spot != null) && by is PitPlayer)
             {
                 grudge = by;
                 grudgeWait = Random.Range(0.7f, 1.4f);
@@ -153,7 +334,13 @@ namespace Shredmancer.Pit
 
         protected override void Fall(Vector3 push)
         {
+            if (trip != Trip.None) EndTrip();
+            carrying = null;
             state = State.Down;
+            Guard(false);
+            figure.stance = PitFigure.Stance.Stand;
+            figure.slump = 0f;
+            TakeThings();
             downFor = 0f;
             patience = Random.Range(4f, 6.5f);
             shoveClock = -1f;
@@ -191,6 +378,13 @@ namespace Shredmancer.Pit
         public override void Step(float dt)
         {
             if (Asleep) return;
+            if (!Present)
+            {
+                Travel(dt);
+                figure.yaw = turnYaw;
+                figure.Step(dt, position, velocity, PitFigure.Everywhere);
+                return;
+            }
             if (state == State.Down) LieThere(dt);
             else
             {
@@ -199,14 +393,20 @@ namespace Shredmancer.Pit
                 Move(dt);
             }
             figure.yaw = turnYaw;
-            figure.Step(dt, position, velocity, pit.area);
-            if (still != null && state == State.Up) GetDrowsy(dt);
+            figure.gesture = Gesture();
+            figure.Step(dt, position, velocity, Limits);
+            if (roaming && spot == null && trip == Trip.None && pit.area.Contains(new Vector2(position.x, position.z))) roaming = false; // back on the floor
+            if (still != null && !moshes && state == State.Up) GetDrowsy(dt);
         }
 
         public void Draw()
         {
             if (Asleep) Dream(Time.deltaTime);
-            if (Asleep) still.Place(copy, position, turnYaw, HeadDown());
+            if (Asleep)
+            {
+                hop = JumpNow();
+                still.Place(copy, position + Vector3.up * hop, turnYaw, hop > 0f ? 0f : HeadDown(), Gesture());
+            }
             else figure.Draw();
         }
 
@@ -252,12 +452,21 @@ namespace Shredmancer.Pit
             boredom -= dt;
             wish = Vector3.zero;
             figure.arms = PitFigure.Arms.Hang;
+            LeanOnSomething();
+            Guard(shoveClock < 0f && calm <= 0f && helping == null && Expects());
 
             if (shoveClock >= 0f) KeepShoving(dt);
             else if (calm > 0f) figure.arms = balance < 0.6f ? PitFigure.Arms.Flail : PitFigure.Arms.Guard;
             else if (helping != null) Help(dt);
+            else if (trip == Trip.WalkToStage) HeadForTheStage(dt);
+            else if (trip == Trip.WaitForLift) WaitForLift(dt);
+            else if (carrying != null) HoldThemUp();
             else if (grudge != null) GetEven(dt);
+            else if (Expects()) Brace();
+            else if (pit.Moshing && moshes && pit.Move == CrowdMove.CirclePit) RunTheCircle(dt);
+            else if (pit.Moshing && moshes && pit.Move == CrowdMove.Jump) JumpAround();
             else if (pit.Moshing && moshes) Mosh();
+            else if (spot != null) HangOut();
             else Watch(dt);
 
             AvoidTheFallen();
@@ -299,6 +508,7 @@ namespace Shredmancer.Pit
                     rest = 0.5f;
                     return;
                 }
+                (target as PitMosher)?.Expect(this, pit.BlockDrill ? 1f : 0.2f);
                 Show(Random.value < 0.4f ? MouthShape.Scream : MouthShape.Ah);
             }
 
@@ -310,6 +520,106 @@ namespace Shredmancer.Pit
                 if (Random.value < 0.35f) rest = Random.Range(0.4f, 1f); // no hands, just shoulder. They're already flying.
                 else StartShove(target);
             }
+        }
+
+        // Everybody around the open middle, the same way round. Slower ones get overtaken, or helped along.
+        void RunTheCircle(float dt)
+        {
+            Vector3 out_ = MoshPit.Flat(position - pit.middle);
+            if (pit.InTheMiddle == this)
+            {
+                wish = Vector3.ClampMagnitude(-out_ * 2f, 2.5f);
+                Look(pit.player.InPit ? pit.player.position - position : pit.stage - position);
+                figure.arms = PitFigure.Arms.Horns;
+                return;
+            }
+            float distance = Mathf.Max(out_.magnitude, 0.01f);
+            Vector3 outwards = out_ / distance, around = new Vector3(-outwards.z, 0f, outwards.x);
+            float lane = pit.radius * Mathf.Lerp(0.66f, 0.95f, Mathf.Repeat(quirk, 1f));
+            float speed = 3.1f * pit.Pace * Mathf.Clamp(Mathf.Sqrt(80f / mass), 0.85f, 1.1f) * Mathf.Lerp(0.9f, 1.1f, Mathf.Repeat(quirk * 7f, 1f));
+            if (distance > pit.radius + 0.5f) speed *= 0.6f; // get in there first
+
+            float front = 360f, behind = 360f; // degrees to the next one either way
+            foreach (PitPerson other in pit.active)
+            {
+                if (other == this || !other.Present || other.IsDown) continue;
+                if (other.InPit && other != pit.InTheMiddle)
+                {
+                    float further = Mathf.Repeat(Vector3.SignedAngle(MoshPit.Flat(other.position - pit.middle), out_, Vector3.up), 360f);
+                    front = Mathf.Min(front, further);
+                    behind = Mathf.Min(behind, 360f - further);
+                }
+                Vector3 way = MoshPit.Flat(other.position - position);
+                float ahead = Vector3.Dot(way, around), beside = Vector3.Dot(way, outwards);
+                if (ahead < 0f || ahead > 1.1f || Mathf.Abs(beside) > radius + other.radius) continue;
+                speed = Mathf.Min(speed, Mathf.Max(1.2f, other.velocity.magnitude * 0.95f));
+                lane += beside > 0f ? -0.3f : 0.3f;
+                if (!other.InPit || rest > 0f || ahead > 0.8f || Random.value > 0.5f * dt) continue;
+                StartShove(other); // faster!
+                return;
+            }
+            speed *= Mathf.Clamp(1f + (front - behind) * 0.006f, 0.75f, 1.25f); // spread out, or it's a queue
+            wish = around * speed + outwards * Mathf.Clamp((lane - distance) * 2.5f, -2f, 2f);
+            Look(wish);
+            figure.arms = hornsFor > 0f ? PitFigure.Arms.Horns : PitFigure.Arms.Guard;
+            if (hornsFor < -5f && Random.value < 0.15f * dt)
+            {
+                hornsFor = 1.5f;
+                Show(MouthShape.Scream);
+            }
+        }
+
+        void JumpAround()
+        {
+            Vector3 place = pit.PlaceInRing(ring, 0.6f) - position;
+            wish = Vector3.ClampMagnitude(MoshPit.Flat(place) * 1.5f, 1.2f) + ElbowRoom();
+            Look(pit.stage - position);
+            figure.arms = Mathf.Repeat(pit.Beat / 16f + quirk, 1f) < 0.4f ? PitFigure.Arms.Horns : PitFigure.Arms.Hang;
+        }
+
+        // How far off the floor they are right now. The whole crowd can do this: it only moves them up and down.
+        float JumpNow()
+        {
+            bool joinsIn = Jumps || pit.Move == CrowdMove.Jump && spot == null;
+            if (!joinsIn || keen <= 0f || !pit.Playing || !pit.Moshing || state != State.Up) return 0f;
+            const float airborne = 0.72f; // of the time between two landings
+            float t = Mathf.Repeat(pit.Beat / pit.BeatsPerNod + noddingOff, 1f) / airborne;
+            if (t >= 1f) return 0f;
+            float air = airborne * pit.SecondsPerNod;
+            return Mathf.Min(0.38f, 9.81f * air * air / 8f * 1.4f) * keen * 4f * t * (1f - t);
+        }
+
+        // ---- blocking
+
+        // Somebody has picked them. Some see it coming.
+        public void Expect(PitPerson who, float chance)
+        {
+            if (Random.value >= chance) return;
+            expecting = who;
+            expectUntil = Time.time + (who is PitPlayer ? 1f : 4f); // nobody stands there all night
+        }
+
+        bool Expects()
+        {
+            if (IsDown || spot != null || trip != Trip.None || carrying != null) return false;
+            // They keep an eye on you, too.
+            if (moshes && pit.Moshing && Time.time > nextGlance)
+            {
+                nextGlance = Time.time + Random.Range(1.5f, 2.5f);
+                PitPerson you = pit.player;
+                if (you.InPit && MoshPit.Flat(you.position - position).magnitude < 2f) Expect(you, pit.BlockDrill ? 0.5f : 0.15f);
+            }
+            if (expecting == null) return false;
+            float distance = MoshPit.Flat(expecting.position - position).magnitude;
+            bool stillComing = Time.time < expectUntil && !expecting.IsDown && expecting.Present && (expecting is PitPlayer ? distance < 2f : distance < 4f && ((PitMosher)expecting).target == this);
+            if (!stillComing) expecting = null;
+            return stillComing && distance < 1.7f;
+        }
+
+        void Brace()
+        {
+            Look(expecting.position - position);
+            figure.arms = PitFigure.Arms.Block;
         }
 
         void StartShove(PitPerson who)
@@ -338,10 +648,56 @@ namespace Shredmancer.Pit
             rest = Random.Range(0.3f, 1f) / pit.Pace;
         }
 
+        // ---- away from it all
+
+        void HangOut()
+        {
+            if (Settled)
+            {
+                wish = Vector3.ClampMagnitude((home - position) * 2f, 0.3f);
+                wantYaw = spot.facing;
+                figure.arms = Pastime;
+                TakeThings();
+                if (spot.move == CrowdMove.Chat && figure.gesture > 0.3f) Show(MouthShape.Talk);
+                return;
+            }
+            WalkHome();
+        }
+
+        // Around the pit and past everybody who's in the way.
+        void WalkHome() => WalkTo(home, 1.5f);
+
+        void WalkTo(Vector3 place, float speed)
+        {
+            Vector3 way = MoshPit.Flat(place - position);
+            float left = way.magnitude;
+            Vector3 ahead = way / Mathf.Max(left, 0.01f), aside = new Vector3(ahead.z, 0f, -ahead.x);
+            Vector3 toPit = MoshPit.Flat(pit.middle - position);
+            float clear = pit.radius + 0.9f, miss = Vector3.Dot(toPit, aside), along = Vector3.Dot(toPit, ahead);
+            wish = ahead * speed;
+            if (pit.Moshing && along > 0f && along < left && along < clear + 1.5f && Mathf.Abs(miss) < clear)
+                wish = (ahead * Mathf.Clamp01(toPit.magnitude - clear) + aside * (miss > 0f ? -1f : 1f)).normalized * speed;
+            foreach (PitPerson other in pit.people)
+            {
+                if (other == this || !other.Present) continue;
+                Vector3 between = MoshPit.Flat(other.position - position);
+                float gap = between.magnitude - radius - other.radius;
+                if (gap > 0.6f || Vector3.Dot(between, ahead) < 0f || between.magnitude > left + 0.1f) continue;
+                wish += aside * ((Vector3.Dot(between, aside) > 0f ? -1.6f : 1.6f) * (0.6f - Mathf.Max(0f, gap)));
+            }
+            wish = Vector3.ClampMagnitude(wish, Mathf.Min(speed, left * 3f + 0.15f));
+            Look(left > 0.4f ? wish : spot != null ? Quaternion.Euler(0f, spot.facing, 0f) * Vector3.forward : way);
+        }
+
         // ---- around the pit
 
         void Watch(float dt)
         {
+            if (roaming)
+            {
+                WalkHome();
+                return;
+            }
             Vector3 way = home - position;
             bool atHome = way.sqrMagnitude < 0.3f;
             wish = atHome && !moshes ? Vector3.zero : Vector3.ClampMagnitude(way * 1.5f, 1.4f); // no shuffling about over a few centimetres
@@ -372,6 +728,11 @@ namespace Shredmancer.Pit
         // The band, or the pit when there is one close by.
         void LookAround()
         {
+            if (spot != null)
+            {
+                wantYaw = spot.facing;
+                return;
+            }
             bool closeToPit = (position - pit.middle).sqrMagnitude < (pit.radius + 1.5f) * (pit.radius + 1.5f);
             Look((pit.Moshing && !moshes && closeToPit ? Vector3.Lerp(pit.middle, pit.stage, 0.35f) : pit.stage) - position);
         }
@@ -466,15 +827,30 @@ namespace Shredmancer.Pit
                 return;
             }
             float down = OnTheBeat;
+            if (spot != null)
+            {
+                figure.nod = HeadDown();
+                figure.jump = 0f;
+                return;
+            }
             figure.nod = down * (moshes && target != null ? 0.3f : 1f) * pit.Energy;
             // In the pit you jump: up between the beats, down on them.
-            bool jumping = moshes && pit.Moshing && rest > 0f && calm <= 0f && helping == null;
-            figure.jump = jumping ? 0.13f * (1f - down) * pit.Energy : 0f;
+            bool jumping = moshes && pit.Moshing && rest > 0f && calm <= 0f && !Busy;
+            hop = JumpNow();
+            if (calm > 0f || helping != null || trip != Trip.None || carrying != null) hop = 0f;
+            bool pogo = hop > 0f || pit.Move == CrowdMove.Jump;
+            figure.jump = pogo ? hop : jumping && pit.Move == CrowdMove.Mosh ? 0.13f * (1f - down) * pit.Energy : 0f;
+            if (pogo) figure.nod = 0.3f * figure.nod;
         }
 
         // Heads are down on the beat, like the band's.
         float OnTheBeat => 0.5f + 0.5f * Mathf.Cos((pit.Beat / pit.BeatsPerNod + noddingOff) * 2f * Mathf.PI);
-        float HeadDown() => pit.Playing ? OnTheBeat * pit.Energy : 0f;
+        float HeadDown()
+        {
+            if (spot != null) // too busy, but the head still goes a little
+                return (pit.Playing ? 0.2f * OnTheBeat * pit.Energy : 0f) + (spot.move == CrowdMove.Chat ? 0.25f * Gesture() : 0f);
+            return pit.Playing ? OnTheBeat * pit.Energy : 0f;
+        }
 
         void Look(Vector3 way)
         {

@@ -71,14 +71,16 @@ namespace Shredmancer.Characters
         };
 
         // How long the hair is isn't here: that's what the barber's tools on this step are for.
-        public static List<Control> Hair() => new List<Control>
+        // Thickness belongs to the zone you're working on, and so does the type: with Beard chosen, it's the beard's.
+        public static List<Control> Hair(Func<HairRegion> region) => new List<Control>
         {
-            Pick("Hair line", HairLines.Names, p => p.hair.line, (p, v) => { p.hair.line = v; p.hair.Sprout(true); }),
-            Pick("Beard line", HairLines.BeardNames, p => p.hair.beardLine, (p, v) => { p.hair.beardLine = v; p.hair.Sprout(false); }),
-            Pick("Hair type", HairType.All.Select(type => type.name).ToArray(), p => p.hair.type, (p, v) => p.hair.type = v),
-            Pick("In front", new[] { "Parted", "Over the face" }, p => p.hair.forward ? 1 : 0, (p, v) => p.hair.forward = v == 1),
-            Slide("Thickness", 0f, 1f, p => p.hair.thickness, (p, v) => p.hair.thickness = v),
-            Slide("Beard", 0f, 1f, p => p.hair.beardThickness, (p, v) => p.hair.beardThickness = v),
+            Pick("Hair line", HairLines.Names, p => p.hair.line, (p, v) => { p.hair.line = v; p.hair.back = !p.hair.forward && HairLines.CombedBack(v); }),
+            Pick("Beard line", HairLines.BeardNames, p => p.hair.beardLine, (p, v) => p.hair.beardLine = v),
+            Pick("Hair type", HairType.All.Select(type => type.name).ToArray(), p => region() == HairRegion.Beard ? p.hair.beardType : p.hair.type, (p, v) => p.hair.ChangeType(region(), v)),
+            Pick("In front", new[] { "Parted", "Over the face", "Combed back" }, p => p.hair.forward ? 1 : p.hair.back ? 2 : 0,
+                (p, v) => { p.hair.forward = v == 1; p.hair.back = v == 2; }),
+            Slide("Thickness", 0f, 1f, p => p.hair.GetDensity(region()), (p, v) => p.hair.SetDensity(region(), v)),
+            Slide("Beard", 0f, 1f, p => p.hair.GetDensity(HairRegion.Beard), (p, v) => p.hair.SetDensity(HairRegion.Beard, v)),
             Colour("Colour", PersonColours.Hair, p => p.hair.roots, (p, v) => p.hair.roots = v),
             Colour("Tips", PersonColours.Hair, p => p.hair.tips, (p, v) => p.hair.tips = v),
         };

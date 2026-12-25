@@ -8,7 +8,7 @@ using static Shredmancer.EditorTools.PracticeRoomMeshes;
 
 namespace Shredmancer.EditorTools
 {
-    // Adds the menu item  Shredmancer > Create Practice Room Scene.
+    // Adds the menu item  Shredmancer > Scenes > Create Practice Room Scene.
     // This file has the room itself: walls, window, door, lights and the marked spots.
     // The furniture is in PracticeRoomProps.
     public static class PracticeRoomSetup
@@ -19,7 +19,7 @@ namespace Shredmancer.EditorTools
         public const float East = 3.2f, North = 2.6f, Height = 2.7f;
         const float WindowLeft = -0.45f, WindowRight = 0.65f, WindowBottom = 0.95f, WindowTop = 2.2f;
 
-        [MenuItem("Shredmancer/Create Practice Room Scene")]
+        [MenuItem("Shredmancer/Scenes/Create Practice Room Scene")]
         static void CreateScene()
         {
             if (Application.isPlaying)

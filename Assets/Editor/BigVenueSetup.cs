@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using Shredmancer.Pit;
 using Shredmancer.Room;
 using Shredmancer.Venue;
 using Shredmancer.Windmill;
@@ -14,7 +15,7 @@ using static Shredmancer.EditorTools.VenueKit;
 
 namespace Shredmancer.EditorTools
 {
-    // Adds the menu item  Shredmancer > Create Big Venue Scene.
+    // Adds the menu item  Shredmancer > Scenes > Create Big Venue Scene.
     // A plain hall more than four times the size of The Lion's Den, with most of the floor left to the crowd.
     // The stage, the band, the bar and the desks are the club's own, so changes to those show up in both.
     //
@@ -38,7 +39,7 @@ namespace Shredmancer.EditorTools
         static readonly Vector3 Bar = new Vector3(Side - VenueSetup.Side, 0f, BarZ - VenueProps.BarZ);
         static readonly Vector3 Door = new Vector3(VenueSetup.Side - Side, 0f, 0f);
 
-        [MenuItem("Shredmancer/Create Big Venue Scene")]
+        [MenuItem("Shredmancer/Scenes/Create Big Venue Scene")]
         static void CreateScene()
         {
             if (Application.isPlaying)
@@ -110,6 +111,7 @@ namespace Shredmancer.EditorTools
             PitSetup.Place(venue, band, player, new PitSetup.Floor
             {
                 area = new Rect(-9f, 0.6f, 18f, 14f), middle = new Vector3(0f, 0f, 5.5f), radius = 2.5f, stage = new Vector3(0f, 0f, -2f), crowdSize = 120,
+                hangingAround = 26, hall = new Rect(-Side, -0.5f, Side * 2f, Front + 0.5f), spots = HangOuts(),
             });
             Transform switches = Group("House light switches", venue, Vector3.zero);
             Switch(switches, house, new Vector3(Side - 0.03f, 1.4f, BarZ - 2.75f), -90f, false);
@@ -119,6 +121,24 @@ namespace Shredmancer.EditorTools
             foreach (Transform part in switches) SceneMerger.Merge(part);
             SceneMerger.Merge(show.transform);
             SplitTheLight(venue, show.transform, venue.Find("Band"), venue.Find("Stage wall"));
+        }
+
+        // Where people go when they've had enough of the band for a moment.
+        static CrowdSpot[] HangOuts()
+        {
+            var places = new PitSetup.HangOuts();
+            places.Bar(new Vector3(Side, 0f, BarZ));
+            foreach (float z in new[] { 1.3f, 2.7f, 5.6f, 12.4f, 14.3f, 20.2f }) places.Wall(new Vector3(-Side, 0f, z), 90f); // between the frames
+            foreach (float z in new[] { 1.6f, 3.1f, 12.7f, 14.9f, 19.6f }) places.Wall(new Vector3(Side, 0f, z), -90f);
+            foreach (float x in new[] { -8.5f, -4.6f, 1.2f }) places.Wall(new Vector3(x, 0f, Front), 180f);
+            places.Friends(CrowdMove.Chat, new Vector3(-6.2f, 0f, 17.6f), 3, 40f);
+            places.Friends(CrowdMove.Chat, new Vector3(-10.6f, 0f, 21.4f), 2, 110f);
+            places.Friends(CrowdMove.Chat, new Vector3(6.4f, 0f, 17.2f), 3, 200f);
+            places.Friends(CrowdMove.Chat, new Vector3(11f, 0f, 16.6f), 2, 15f);
+            places.Friends(CrowdMove.Chat, new Vector3(-11f, 0f, 11.3f), 3, 80f);
+            places.Friends(CrowdMove.Smoke, new Vector3(9.4f, 0f, 22.2f), 3, 160f); // by the door, which is nearly outside
+            places.Friends(CrowdMove.Smoke, new Vector3(11.6f, 0f, 20.9f), 2, 70f);
+            return places.Done;
         }
 
         // The stage lights shine on the stage and the band, and all the others on everything else.

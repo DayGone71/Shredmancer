@@ -13,7 +13,7 @@ using UnityEngine.UI;
 
 namespace Shredmancer.EditorTools
 {
-    // Adds the menu item  Shredmancer > Create Tab Editor Scene.
+    // Adds the menu item  Shredmancer > Scenes > Create Tab Editor Scene.
     // It builds the guitarists and their stage, the Canvas, grid, readout and EventSystem,
     // connects them, and saves the scene. After that it's an ordinary scene you can edit by hand.
     public static class TabEditorSceneSetup
@@ -21,7 +21,7 @@ namespace Shredmancer.EditorTools
         const float TabX = -254f; // the tab sits left of the middle, to leave room for the picture
         const string ScenePath = "Assets/Scenes/TabEditor.unity";
 
-        [MenuItem("Shredmancer/Create Tab Editor Scene")]
+        [MenuItem("Shredmancer/Scenes/Create Tab Editor Scene")]
         static void CreateScene()
         {
 #if !ENABLE_INPUT_SYSTEM

@@ -10,13 +10,13 @@ using UnityEngine.UI;
 
 namespace Shredmancer.EditorTools
 {
-    // Adds the menu item  Shredmancer > Create Windmill Scene.
+    // Adds the menu item  Shredmancer > Scenes > Create Windmill Scene.
     // It builds the characters, the stage and the HUD, connects them, and saves the scene.
     public static class WindmillSceneSetup
     {
         const string ScenePath = "Assets/Scenes/Windmill.unity";
 
-        [MenuItem("Shredmancer/Create Windmill Scene")]
+        [MenuItem("Shredmancer/Scenes/Create Windmill Scene")]
         static void CreateScene()
         {
             if (Application.isPlaying)

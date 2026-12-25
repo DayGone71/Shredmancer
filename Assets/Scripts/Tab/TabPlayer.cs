@@ -28,7 +28,7 @@ namespace Shredmancer.Tab
         {
             sampleRate = AudioSettings.outputSampleRate;
             bool loop = sequencer == null || sequencer.Loop; // keep the setting when switching riffs
-            sequencer = new TabSequencer(riff, new PluckedStringInstrument(riff.StringCount, sampleRate), sampleRate) { Loop = loop };
+            sequencer = new TabSequencer(riff, Instruments.CreateSound(riff.instrument, riff.StringCount, sampleRate), sampleRate) { Loop = loop };
             startRequest = null;
             ampOn = riff.ampOn;
             GetComponent<AudioSource>().Play(); // no clip: the sound comes from OnAudioFilterRead

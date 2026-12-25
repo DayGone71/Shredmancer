@@ -7,7 +7,7 @@ namespace Shredmancer.Characters
     // WindmillBody the story characters have, so it can do everything they can.
     public static class PersonBuilder
     {
-        // False until the parts exist: use the menu item Shredmancer > Create Character Creator Scene once.
+        // False until the parts exist: use the menu item Shredmancer > Scenes > Create Character Creator Scene once.
         public static bool Ready => PersonParts.Loaded != null;
 
         static readonly Dictionary<(Texture2D, Color, float), Material> shared = new Dictionary<(Texture2D, Color, float), Material>();
@@ -168,7 +168,7 @@ namespace Shredmancer.Characters
             HairStyle style = recipe.hair;
             var colours = person.Own(new Material(parts.cloth));
             colours.mainTexture = person.Own(PersonFace.PaintHair(style, parts));
-            colours.SetFloat("_Glossiness", Mathf.Lerp(0.42f, 0.15f, style.Type.curl));
+            colours.SetFloat("_Glossiness", Mathf.Lerp(0.42f, 0.15f, style.TypeOn(true).fluff));
             body.gameObject.AddComponent<Hairdo>().Build(body, head, style, colours, crowd);
         }
 
@@ -219,7 +219,7 @@ namespace Shredmancer.Characters
             recipe.shirt = Within(recipe.shirt, parts.shirts.Length, 0);
             recipe.jacket = Within(recipe.jacket, parts.jackets.Length, -1);
             recipe.trousers = Within(recipe.trousers, parts.trousers.Length, 0);
-            if (!recipe.hair.Fits) recipe.hair = new HairStyle();
+            if (!recipe.hair.Fits && !recipe.hair.Modernise()) recipe.hair = new HairStyle();
             return recipe;
 
             int Within(int value, int count, int lowest) => Mathf.Clamp(value, lowest, count - 1);

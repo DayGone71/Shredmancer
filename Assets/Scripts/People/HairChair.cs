@@ -8,17 +8,27 @@ namespace Shredmancer.Characters
     // The barber's chair: puts scissors, clippers and gel under the mouse and lets them loose on whoever sits in it.
     public class HairChair : MonoBehaviour
     {
-        public enum Tool { Turn, Scissors, Clippers, Gel }
+        public enum Tool { None, Scissors, Clippers, Gel }
 
         public static readonly string[] RegionNames = { "Head", "Front", "Top", "Sides", "Back", "Beard" };
-        public static readonly string[] ToolNames = { "Turn", "Scissors", "Clippers", "Gel" };
-        public static readonly string[] Hints =
+        public static readonly string[] ToolNames = { "Hands off", "Scissors", "Clippers", "Gel" };
+        static readonly string[] Hints =
         {
-            "Drag to turn. Hold Grow until it's long enough.",
-            "Drag a line across the hair. Right mouse turns.",
-            "Drag over the hair to shave it. Right mouse turns.",
-            "Rub it in and the hair stands up. Right mouse turns.",
+            "Hold Grow until it's long enough. Right mouse looks around.",
+            "Drag a line across the hair. Right mouse looks around.",
+            "Drag over the hair to shave it. Right mouse looks around.",
+            "Rub it in and the hair stands up. Wash takes it out again.",
         };
+
+        public string Hint
+        {
+            get
+            {
+                if (style != null && !style.CanGrow(region))
+                    return region == HairRegion.Beard ? "No beard line, so nothing grows there." : "Bald is bald. Pick a hair line and it can grow.";
+                return Hints[(int)tool];
+            }
+        }
 
         public Tool tool = Tool.Scissors;
         public HairRegion region = HairRegion.Head;
@@ -95,18 +105,10 @@ namespace Shredmancer.Characters
 
         public void Grow(float seconds, bool started)
         {
-            if (hair == null) return;
+            if (hair == null || !style.CanGrow(region)) return;
             if (started) Remember();
             style.Grow(region, growPerSecond * seconds);
-            // Asking for hair where none can grow means wanting a line for it.
-            bool beard = region == HairRegion.Beard;
-            if (beard && style.beardLine == HairLines.NoBeard || !beard && style.line == HairLines.None)
-            {
-                if (beard) style.beardLine = HairLines.FullBeard;
-                else style.line = HairLines.Full;
-                hair.Regrow();
-            }
-            else hair.Refresh();
+            hair.Refresh();
         }
 
         public void BuzzAll()

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "name": "Zombie Ooze bass",
+  "instrument": "Bass",
+  "genre": "Death Metal",
+  "amp": false,
+  "tempo": 100,
+  "stepsPerBeat": 4,
+  "beatsPerMeasure": 4,
+  "measures": 2,
+  "frets": 24,
+  "tuning": [
+    43,
+    38,
+    33,
+    28
+  ],
+  "strings": [
+    "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+    "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+    "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+    "3 L 3 L L L 4 L 3 L 2 L 1 L L L | 1 L 0 L 0 0 0 L 2 L 1 L 2 L 2 L"
+  ]
+}

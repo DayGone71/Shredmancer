@@ -14,7 +14,7 @@ using static Shredmancer.EditorTools.VenueKit;
 
 namespace Shredmancer.EditorTools
 {
-    // Adds the menu item  Shredmancer > Create Venue Scene.
+    // Adds the menu item  Shredmancer > Scenes > Create Venue Scene.
     // The Lion's Den: a small club with a stage for five. This file has the building, the light
     // and the things you press E on. The stage is in VenueStage, the rest in VenueProps, the band in VenueBand.
     public static class VenueSetup
@@ -25,7 +25,7 @@ namespace Shredmancer.EditorTools
         public const float Side = 6.4f, Back = -6.6f, Front = 7.8f, Height = 4.8f;
         public const float StageSide = 4.4f, StageFront = -0.6f, StageHeight = 0.8f;
 
-        [MenuItem("Shredmancer/Create Venue Scene")]
+        [MenuItem("Shredmancer/Scenes/Create Venue Scene")]
         static void CreateScene()
         {
             if (Application.isPlaying)

@@ -100,7 +100,7 @@ namespace Shredmancer.Characters
             {
                 case CreatorControls.BodyStep: controls = CreatorControls.Body(); break;
                 case CreatorControls.FaceStep: controls = CreatorControls.Face(parts); break;
-                case CreatorControls.HairStep: controls = CreatorControls.Hair(); break;
+                case CreatorControls.HairStep: controls = CreatorControls.Hair(() => chair.region); break;
                 default: controls = CreatorControls.Clothes(parts); break;
             }
             foreach (CreatorControls.Control control in controls) y += BuildRow(control, y);
@@ -139,7 +139,7 @@ namespace Shredmancer.Characters
             Push("Undo", rows, new Vector2(width * 3f, y + 108f), new Vector2(width - 6f, 48f), chair.Undo);
             Push("Sweep", rows, new Vector2(width * 4f, y + 108f), new Vector2(width - 6f, 48f), chair.Sweep);
             TMP_Text hint = Label("Hint", rows, new Vector2(0f, y + 162f), new Vector2(Width, 34f), 22f, "");
-            refresh.Add(() => hint.text = HairChair.Hints[(int)chair.tool]);
+            refresh.Add(() => hint.text = chair.Hint);
         }
 
         void Row(string[] names, float y, Func<int, bool> chosen, Action<int> choose)

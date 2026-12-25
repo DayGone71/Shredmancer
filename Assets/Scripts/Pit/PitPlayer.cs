@@ -6,9 +6,13 @@ namespace Shredmancer.Pit
 {
     // You, in the crowd. Goes next to RoomPlayer, which still does the walking and looking.
     //   Left click   shove
-    //   Left Shift   hold to run (at something you can use, it's still the look lock)
+    //   Right mouse  hold to block. Get it up just before they hit you and they're the one who falls over
+    //   Left Shift   hold to run (at something you can use, it's still the look lock).
+    //                In a circle pit it also keeps your eyes on the middle: W around, A in, D out
+    //   Space        jump. In front of the stage: climb on it. On the edge of it: dive.
+    //                On top of the crowd: A and D shift your weight, W and S say where to, Space gets you down
     [RequireComponent(typeof(RoomPlayer), typeof(CharacterController))]
-    public class PitPlayer : PitPerson
+    public partial class PitPlayer : PitPerson
     {
         public Transform leftArm, rightArm; // each a stretched capsule with a fist in it
         public float runSpeed = 1.9f;       // times walking speed
@@ -30,11 +34,16 @@ namespace Shredmancer.Pit
         float downFor, rise = 1f, safeFor; // rise: 0 = on the floor, 1 = standing
         Vector2 sway, swaySpeed;           // how far a knock tilts your head: x = to the right, y = forwards (degrees)
         Vector3 fallTowards = Vector3.back;
-        bool toldHow;
+        bool toldHow, toldCircle;
+        float hop, hopSpeed;               // metres off the floor
+        float guard;                       // 0..1, arms up
 
         public override bool IsDown => down || rise < 0.9f;
         public override bool NeedsHand => down;
-        public override bool Present => isActiveAndEnabled && player.enabled && transform.position.y < pit.Floor + 0.4f;
+        public override bool Present => aloft == Aloft.No && isActiveAndEnabled && player.enabled && transform.position.y < pit.Floor + 0.4f;
+        public bool OnStage => aloft != Aloft.Surfing && aloft != Aloft.Lifting && player.enabled && transform.position.y >= pit.Floor + 0.4f;
+        public void Say(string line) => player.hud.Say(line);
+        public bool Typing => player.hud.Panel.IsOpen;
         public override bool InPit => !IsDown && safeFor <= 0f && MoshPit.Flat(position - pit.middle).magnitude < pit.radius;
         public override Vector3 Facing => transform.forward;
         public override Vector3 Hand => down ? transform.position + Vector3.up * 0.5f + transform.forward * 0.35f : rightArm.GetChild(0).position;
@@ -66,6 +75,7 @@ namespace Shredmancer.Pit
             safeFor -= frame;
 
             Keys();
+            LeaveTheFloor(frame);
             ExplainOnce();
             shoveClock += frame;
             reachClock += frame;
@@ -78,6 +88,8 @@ namespace Shredmancer.Pit
             // The head swings on a spring, and wobbles a few times after a hit.
             swaySpeed += (sway * -150f - swaySpeed * 8f) * frame;
             sway += swaySpeed * frame;
+            Hop(frame);
+            guard = Mathf.MoveTowards(guard, Guarding ? 1f : 0f, frame * 9f);
             if (down) WaitForAHand(frame);
             else rise = Mathf.MoveTowards(rise, 1f, frame / RiseTime);
         }
@@ -112,7 +124,7 @@ namespace Shredmancer.Pit
             bool hasMouse = Cursor.lockState == CursorLockMode.Locked && !player.hud.Panel.IsOpen;
             bool running = kb != null && kb.leftShiftKey.isPressed;
             // Read by RoomPlayer next frame.
-            player.walkSpeed = walkSpeed * (IsDown ? 0f : (running ? runSpeed : 1f) * Mathf.Lerp(0.5f, 1f, balance));
+            player.walkSpeed = walkSpeed * (IsDown ? 0f : (Guarding ? 0.45f : running ? runSpeed : 1f) * Mathf.Lerp(0.5f, 1f, balance));
 
             // The click that grabs the mouse isn't a shove, so you need to have had it already.
             if (mouse != null && hasMouse && hadMouse && !IsDown && shoveClock >= ShoveTime && mouse.leftButton.wasPressedThisFrame)
@@ -121,13 +133,36 @@ namespace Shredmancer.Pit
                 landed = false;
             }
             hadMouse = hasMouse;
+            Guard(mouse != null && hasMouse && !IsDown && landed && mouse.rightButton.isPressed);
+
+            if (kb != null && hasMouse && Present && !IsDown && hop <= 0f && kb.spaceKey.wasPressedThisFrame && !NextToStage) hopSpeed = 2.9f;
+
+            bool inCircle = pit.Moshing && pit.Move == CrowdMove.CirclePit && Present && !IsDown
+                            && MoshPit.Flat(position - pit.middle).magnitude < pit.radius + 1f;
+            if (inCircle && running && !player.UsingSomething) player.LockEyes(pit.CircleMiddle);
+            else player.FreeEyes();
+        }
+
+        void Hop(float frame)
+        {
+            if (hop <= 0f && hopSpeed <= 0f) return;
+            hop += hopSpeed * frame;
+            hopSpeed -= 9.81f * frame;
+            if (hop > 0f) return;
+            hop = hopSpeed = 0f;
+            swaySpeed.y += 25f; // knees
         }
 
         void ExplainOnce()
         {
-            if (toldHow || !pit.Playing || !Present || MoshPit.Flat(position - pit.middle).magnitude > pit.radius + 1.5f) return;
+            if (!toldCircle && pit.Moshing && pit.Move == CrowdMove.CirclePit && Present && MoshPit.Flat(position - pit.middle).magnitude < pit.radius + 1f)
+            {
+                toldCircle = true;
+                Say("Hold Shift to run the circle. W takes you around, A in, D out.");
+            }
+            if (toldHow || !pit.Playing || pit.Move != CrowdMove.Mosh || !Present || MoshPit.Flat(position - pit.middle).magnitude > pit.radius + 1.5f) return;
             toldHow = true;
-            player.hud.Say("Left click to shove. Hold Shift to run. If somebody's down, get them up.");
+            player.hud.Say("Left click to shove, right mouse to block. Hold Shift to run. If somebody's down, get them up.");
         }
 
         void ShoveWhoeverIsThere()
@@ -161,6 +196,7 @@ namespace Shredmancer.Pit
             down = true;
             downFor = 0f;
             rise = 0f;
+            LetGoOfTheCrowd();
             fallTowards = push.sqrMagnitude > 0.01f ? transform.InverseTransformDirection(push).normalized : Vector3.back;
             pit.Fell(this);
         }
@@ -194,10 +230,11 @@ namespace Shredmancer.Pit
             float fallen = down ? Mathf.Min(1f, downFor * downFor * 9f) : 1f - Mathf.SmoothStep(0f, 1f, rise);
             if (down && downFor > 0.33f) fallen -= 0.10f * Mathf.Exp(-(downFor - 0.33f) * 7f) * Mathf.Abs(Mathf.Sin((downFor - 0.33f) * 11f));
 
-            neck.localPosition = eyeHeight + Vector3.down * (1.33f * fallen) + fallTowards * (0.25f * fallen)
+            neck.localPosition = eyeHeight + Vector3.up * (hop + above) + Vector3.down * (1.33f * fallen) + fallTowards * (0.25f * fallen)
                                  + new Vector3(sway.x, 0f, sway.y) * 0.004f;
             Vector2 tilt = Vector2.ClampMagnitude(sway, 25f) + new Vector2(fallTowards.x, fallTowards.z * 0.6f) * (62f * fallen);
             neck.localRotation = Quaternion.Euler(tilt.y, 0f, -tilt.x);
+            if (aloft == Aloft.Surfing) RollWithTheView();
         }
 
         void MoveArms()
@@ -209,6 +246,8 @@ namespace Shredmancer.Pit
             float reaching = Mathf.Sin(Mathf.Clamp01(reachClock / 0.8f) * Mathf.PI);
 
             Vector3 rest = Vector3.Lerp(new Vector3(0.24f, -0.75f, 0.25f), new Vector3(0.25f, -0.33f, 0.46f), near);
+            rest = Vector3.Lerp(rest, new Vector3(0.10f, -0.13f, 0.42f), guard);
+            if (aloft != Aloft.No) rest = ArmsAloft(rest);
             Vector3 hand = Vector3.Lerp(rest, new Vector3(0.13f, -0.17f, 0.74f), out_);
             PlaceArm(leftArm, new Vector3(-hand.x, hand.y, hand.z), -1f);
             PlaceArm(rightArm, Vector3.Lerp(hand, new Vector3(0.10f, -0.22f, 0.8f), reaching), 1f);

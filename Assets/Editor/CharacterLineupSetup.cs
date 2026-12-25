@@ -9,12 +9,12 @@ using UnityEngine.UI;
 
 namespace Shredmancer.EditorTools
 {
-    // Menu: Shredmancer > Create Character Lineup Scene. Everyone in a row, to look at up close.
+    // Menu: Shredmancer > Scenes > Create Character Lineup Scene. Everyone in a row, to look at up close.
     public static class CharacterLineupSetup
     {
         const string ScenePath = "Assets/Scenes/CharacterLineup.unity";
 
-        [MenuItem("Shredmancer/Create Character Lineup Scene")]
+        [MenuItem("Shredmancer/Scenes/Create Character Lineup Scene")]
         static void Create()
         {
             if (Application.isPlaying)

@@ -11,12 +11,12 @@ using UnityEngine.UI;
 
 namespace Shredmancer.EditorTools
 {
-    // Menu: Shredmancer > Create Character Creator Scene. It also makes the parts that random people are built from.
+    // Menu: Shredmancer > Scenes > Create Character Creator Scene. It also makes the parts that random people are built from.
     public static class CharacterCreatorSetup
     {
         const string ScenePath = "Assets/Scenes/CharacterCreator.unity";
 
-        [MenuItem("Shredmancer/Create Character Creator Scene")]
+        [MenuItem("Shredmancer/Scenes/Create Character Creator Scene")]
         static void Create()
         {
             if (Application.isPlaying)

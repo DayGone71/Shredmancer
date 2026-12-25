@@ -112,7 +112,7 @@ namespace Shredmancer.Windmill
         {
             if (show == null)
             {
-                hud.message.text = "<size=60%>This scene is from before the duel.\nStop, then run Shredmancer > Create Windmill Scene";
+                hud.message.text = "<size=60%>This scene is from before the duel.\nStop, then run Shredmancer > Scenes > Create Windmill Scene";
                 enabled = false;
                 return;
             }

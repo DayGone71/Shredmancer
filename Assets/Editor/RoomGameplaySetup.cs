@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Shredmancer.Characters;
 using Shredmancer.Room;
@@ -47,21 +46,9 @@ namespace Shredmancer.EditorTools
             return true;
         }
 
-        // Puts the room and the tab editor in the build list, so the game can go from one to another.
+        // Puts the scenes in the build list, so the game can go from one to another.
         // The room's builder calls this after saving the scene.
-        [MenuItem("Shredmancer/Connect Room Scenes")]
-        public static void ConnectScenes()
-        {
-            List<EditorBuildSettingsScene> scenes = EditorBuildSettings.scenes.ToList();
-            foreach (string name in new[] { RoomVisit.RoomScene, RoomVisit.TabEditorScene })
-            {
-                string path = $"Assets/Scenes/{name}.unity";
-                scenes.RemoveAll(scene => scene.path == path);
-                if (File.Exists(path)) scenes.Add(new EditorBuildSettingsScene(path, true));
-                else Debug.LogWarning($"[Room] {path} doesn't exist yet. Make it from the Shredmancer menu, then run Shredmancer > Connect Room Scenes.");
-            }
-            EditorBuildSettings.scenes = scenes.ToArray();
-        }
+        public static void ConnectScenes() => WorldSetup.TidyBuildList();
 
         static IEnumerable<T> All<T>(Scene scene) where T : Component =>
             scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true)).ToArray();

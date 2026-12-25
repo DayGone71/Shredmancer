@@ -9,6 +9,7 @@ namespace Shredmancer.Tab
         public string name;
         public string genre = Genres.None;
         public int measures;
+        public int beatsPerMeasure = 4;
         public int tempo;
         public bool damaged; // the file can't be read
     }

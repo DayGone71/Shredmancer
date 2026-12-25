@@ -1,0 +1,70 @@
+using System.Collections.Generic;
+
+namespace Shredmancer.World
+{
+    // Every scene in the game, and the doors between them. This is the one list to change:
+    // the menu (F1), the doors and Unity's build list all come from it.
+    public static class Places
+    {
+        public class Place
+        {
+            public string scene;   // the file name in Assets/Scenes
+            public string screen;  // for a scene with more than one screen to switch between
+            public string title;   // in the menu
+            public string group;   // the heading it's under
+            public string about;   // one line
+            public string builder; // the item under Shredmancer > Scenes that makes it
+        }
+
+        public class Door
+        {
+            public string scene;    // where the door is
+            public string marker;   // the object it hangs on. That object's +Z points away from the door, into the place.
+            public string prompt;   // after "E"
+            public string toScene;
+            public string toMarker; // the door you come out of
+        }
+
+        public const string Room = "PracticeRoom", Street = "Street", Club = "Venue", Hall = "BigVenue";
+
+        // The tab editor and the Composer share a scene, so going from one to the other is instant (see MusicScreens).
+        public const string MusicScene = "TabEditor", Riffs = "Riffs", Songs = "Songs";
+
+        const string Walk = "GO TO", Music = "MUSIC TOOLS", Games = "MINIGAMES", People = "CHARACTERS";
+
+        // The game starts in the first one. Places with the same group have to stay together.
+        public static readonly Place[] All =
+        {
+            new Place { scene = Room, group = Walk, title = "Your flat", about = "The guitar, the pizza, and Vargoth.", builder = "Create Practice Room Scene" },
+            new Place { scene = Street, group = Walk, title = "The street", about = "28th and Bethel. Everything is a short walk away.", builder = "Create Street Scene" },
+            new Place { scene = Club, group = Walk, title = "The Lion's Den", about = "The small club. Sold out since 1987.", builder = "Create Venue Scene" },
+            new Place { scene = Hall, group = Walk, title = "Minotaur's Maze", about = "The big hall, with room for a real crowd.", builder = "Create Big Venue Scene" },
+            new Place { scene = MusicScene, screen = Riffs, group = Music, title = "Riffs", about = "The tab editor. Write a riff, a bass line or a beat.", builder = "Create Tab Editor Scene" },
+            new Place { scene = MusicScene, screen = Songs, group = Music, title = "Songs", about = "The Composer. Turn riffs into a whole song.", builder = "Create Tab Editor Scene" },
+            new Place { scene = "Windmill", group = Games, title = "Windmill on stage", about = "Whirl on the beat, alone or against Vargoth.", builder = "Create Windmill Scene" },
+            new Place { scene = "GuitarGame", group = Games, title = "Play guitar", about = "Fret with the letters, strum with the other hand. Hard or Expert.", builder = "Create Guitar Game Scene" },
+            new Place { scene = "CharacterCreator", group = People, title = "Character creator", about = "Make somebody. Cut their hair.", builder = "Create Character Creator Scene" },
+            new Place { scene = "CharacterLineup", group = People, title = "The cast", about = "Everybody in a row, with all their faces.", builder = "Create Character Lineup Scene" },
+        };
+
+        public static readonly Door[] Doors =
+        {
+            new Door { scene = Room, marker = "Door Spot", prompt = "go outside", toScene = Street, toMarker = "Home Door" },
+            new Door { scene = Street, marker = "Home Door", prompt = "go home", toScene = Room, toMarker = "Door Spot" },
+            new Door { scene = Street, marker = "Club Door", prompt = "go into The Lion's Den", toScene = Club, toMarker = "Entrance" },
+            new Door { scene = Club, marker = "Entrance", prompt = "go outside", toScene = Street, toMarker = "Club Door" },
+            new Door { scene = Street, marker = "Hall Door", prompt = "go into Minotaur's Maze", toScene = Hall, toMarker = "Entrance" },
+            new Door { scene = Hall, marker = "Entrance", prompt = "go outside", toScene = Street, toMarker = "Hall Door" },
+        };
+
+        // Without a screen it's the first one of that scene.
+        public static Place Find(string scene, string screen = null) =>
+            System.Array.Find(All, place => place.scene == scene && (screen == null || place.screen == screen));
+
+        public static IEnumerable<Door> DoorsIn(string scene)
+        {
+            foreach (Door door in Doors)
+                if (door.scene == scene) yield return door;
+        }
+    }
+}

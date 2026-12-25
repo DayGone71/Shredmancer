@@ -77,6 +77,14 @@ namespace Shredmancer.Tab
             Current.JumpToPose();
         }
 
+        // While another screen covers it, nobody has to be drawn. The camera object stays, because it also does the listening.
+        public void SetVisible(bool visible)
+        {
+            view.enabled = visible;
+            gameObject.SetActive(visible);
+            if (visible) Current.JumpToPose();
+        }
+
         public void ToggleCloseUp() => closeUp = !closeUp;
 
         // The current guitar if it has enough frets, otherwise the first one that does, otherwise -1.

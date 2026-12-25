@@ -2,13 +2,12 @@ using UnityEngine;
 
 namespace Shredmancer.Characters
 {
-    // The hair that lies close to the head: stubble, crew cuts, short beards and the puff of an afro.
-    // Long hair grows out of it as HairStrands, so no scalp shows between the locks.
+    // The flat type of hair: buzz cuts, flat-tops, stubble and trimmed beards. It's one solid shape that grows out of
+    // the head. Hair of any other type has nothing to do with this: that's all HairStrands.
     public static class HairCap
     {
         const float Bare = 0.47f; // just under the skin, where nobody sees it
-        const float ScalpPuff = 0.30f, BeardPuff = 0.07f; // the biggest afro, in metres
-        const float Shortest = 0.035f; // anything that sticks out less than this belongs to the cap
+        public const float Tallest = 0.12f; // metres
 
         // The grid of points a cap is made of. The same for everybody, so it's worked out once.
         class Grid
@@ -26,18 +25,8 @@ namespace Shredmancer.Characters
         static Grid ForScalp => scalpGrid ?? (scalpGrid = Lay(60, 34, 180f, -48f, 90f, true));
         static Grid ForBeard => beardGrid ?? (beardGrid = Lay(44, 30, 86f, -86f, 8f, false));
 
-        // How far the cap stands off the skin, in metres.
-        public static float Height(HairStyle style, bool scalp, float shown, float hold)
-        {
-            float curl = style.Type.curl;
-            float flat = Mathf.Min(shown, Mathf.Lerp(0.022f, 0.06f, hold));
-            float round = Mathf.Min(shown * 0.8f, scalp ? ScalpPuff : BeardPuff);
-            return Mathf.Lerp(flat, Mathf.Max(flat, round), curl * curl) * Mathf.Lerp(0.45f, 1f, style.ThicknessAt(scalp));
-        }
-
-        // Whether hair sticks out of the cap far enough to need strands. An afro is all cap.
-        public static bool NeedsStrands(HairStyle style, bool scalp, float shown, float hold) =>
-            shown - Height(style, scalp, shown, hold) > Mathf.Lerp(Shortest, 0.12f, style.Type.curl);
+        // How far it stands off the skin, in metres. Longer than this it would fall over.
+        public static float Height(float length) => Mathf.Min(length, Tallest);
 
         static Grid Lay(int columns, int rows, float halfWidth, float low, float high, bool scalp)
         {
@@ -65,8 +54,12 @@ namespace Shredmancer.Characters
         {
             Grid grid = scalp ? ForScalp : ForBeard;
             var vertices = new Vector3[grid.directions.Length];
-            float reach = style.Type.reach, curl = style.Type.curl, enough = HairLines.Ramp(0.02f, 0.15f, style.ThicknessAt(scalp));
             bool any = false;
+            if (!style.TypeOn(scalp).solid)
+            {
+                mesh.Clear();
+                return false;
+            }
             for (int i = 0; i < vertices.Length; i++)
             {
                 Vector3 direction = grid.directions[i];
@@ -76,11 +69,16 @@ namespace Shredmancer.Characters
                 if (edge > 0f)
                 {
                     HairRoots.Mix near = lip ? grid.nearLip[i] : grid.near[i];
-                    float shown = near.Of(style.lengths) * reach, height = 0.005f + Height(style, scalp, shown, style.Hold(near.Of(style.gel)));
-                    // Curls are lumpy, and nothing about hair is perfectly smooth.
+                    float shown = near.Of(style.lengths);
+                    // Nothing about hair is perfectly smooth. Thin hair leaves patches of skin.
                     float lumps = Mathf.Sin(direction.x * 31f + direction.y * 9f) * Mathf.Sin(direction.y * 27f + direction.z * 11f) * Mathf.Sin(direction.z * 29f + direction.x * 7f);
-                    height += lumps * Mathf.Min(height, 0.05f) * Mathf.Lerp(0.15f, 0.35f, curl);
-                    radius = Mathf.Lerp(Bare, 0.5f + height / headSize, edge * HairLines.Ramp(0f, 0.004f, shown) * enough);
+                    float patches = Mathf.Sin(direction.x * 11f + direction.y * 5f) * Mathf.Sin(direction.y * 10f + direction.z * 6f + 1f) + 0.4f * Mathf.Sin(direction.z * 13f + direction.x * 4f);
+                    float cover = HairLines.Ramp(0.30f, 0.55f, style.Density(direction, scalp) + patches * 0.25f);
+                    float height = Height(shown) * (1f + 0.1f * lumps) / headSize;
+                    // Longer hair on top is levelled off, like a drill sergeant's.
+                    float level = Mathf.Clamp((0.47f + height) / Mathf.Max(0.3f, direction.y), 0.5f + height * 0.5f, 0.5f + height * 1.6f);
+                    float tall = Mathf.Lerp(0.5f + height, level, scalp ? HairLines.Ramp(0.02f, 0.05f, shown) * HairLines.Ramp(0.35f, 0.6f, direction.y) : 0f);
+                    radius = Mathf.Lerp(Bare, tall, edge * HairLines.Ramp(0f, 0.004f, shown) * cover);
                     any |= radius > 0.5f;
                 }
                 vertices[i] = direction * radius;

@@ -13,6 +13,7 @@ namespace Shredmancer.Tab
 
         public int version = CurrentVersion;
         public string name;
+        public string instrument = Instruments.Guitar; // one of Instruments.All
         public string genre = Genres.None; // one of Genres.All, or empty
         public bool amp = true; // false = clean guitar
         public int tempo;
@@ -28,6 +29,7 @@ namespace Shredmancer.Tab
             var part = new SongPart
             {
                 name = name,
+                instrument = riff.instrument,
                 genre = riff.genre,
                 amp = riff.ampOn,
                 tempo = riff.tempo,
@@ -66,8 +68,12 @@ namespace Shredmancer.Tab
             Check(frets >= 1 && frets <= 36, "the fret count is wrong");
             foreach (int pitch in tuning) Check(pitch >= 0 && pitch <= 127, "the tuning is wrong");
 
+            string player = string.IsNullOrEmpty(instrument) ? Instruments.Guitar : instrument; // older files don't have one
+            Check(Instruments.IsKnown(player), $"there's no instrument called \"{instrument}\"");
+
             var riff = new Riff(tuning, measures, frets)
             {
+                instrument = player,
                 tempo = Math.Max(Riff.MinTempo, Math.Min(Riff.MaxTempo, tempo)),
                 genre = genre ?? Genres.None, // older files don't have one
                 ampOn = amp,

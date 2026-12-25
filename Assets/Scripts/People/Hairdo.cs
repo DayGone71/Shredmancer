@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Shredmancer.Characters
 {
-    // Somebody's hair on their head: the short hair close to the skin and the long strands. After you've
+    // Somebody's hair on their head. It's strands, or one solid shape if the type is flat, but never both. After you've
     // changed the style, call Refresh, or Regrow when the lines, the type or the thickness changed.
     public class Hairdo : MonoBehaviour
     {
@@ -104,21 +104,18 @@ namespace Shredmancer.Characters
             if (beardRenderer != null) beardRenderer.enabled = HairCap.Shape(beard, style, false, headSize);
         }
 
-        // Where the hair from one place in HairRoots is right now, from the root to the tip. Short hair, and
-        // an afro, stick straight out of the head. False where nothing grows. "loose" = it's a lock that hangs and swings.
+        // Where the hair from one place in HairRoots is right now, from the root to the tip. Flat hair
+        // sticks straight out of the head. False where nothing grows. "loose" = it's a lock that hangs and swings.
         public bool Path(int root, List<Vector3> path, out bool loose)
         {
             loose = strands != null && strands.Path(root, path);
             if (loose) return true;
             path.Clear();
-            if (style.Edge(root) < 0.35f || style.lengths[root] <= 0f) return false;
+            if (style.Edge(root) < 0.35f || style.lengths[root] <= 0f || !style.TypeOn(HairRoots.OnScalp(root)).solid) return false;
             Vector3 skin = head.TransformPoint(HairRoots.Directions[root] * 0.5f);
             path.Add(skin);
-            path.Add(skin + head.rotation * HairRoots.Directions[root] * CapHeight(root, style.lengths[root]));
+            path.Add(skin + head.rotation * HairRoots.Directions[root] * HairCap.Height(style.lengths[root]));
             return true;
         }
-
-        public float CapHeight(int root, float metres) =>
-            HairCap.Height(style, HairRoots.OnScalp(root), metres * style.Type.reach, style.Hold(style.gel[root]));
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using Shredmancer.Characters;
 using Shredmancer.Pit;
@@ -38,6 +39,58 @@ namespace Shredmancer.EditorTools
             public float radius = 1.8f; // of the pit
             public Vector3 stage;       // what people look at
             public int crowdSize = 10;
+            public int hangingAround = 5;
+            public Rect hall;           // everything they can walk on
+            public CrowdSpot[] spots;   // see HangOuts
+        }
+
+        // The Lion's Den.
+        static Floor LionsDen()
+        {
+            var places = new HangOuts();
+            places.Bar(new Vector3(VenueSetup.Side, 0f, VenueProps.BarZ));
+            places.Wall(new Vector3(-VenueSetup.Side, 0f, 2.2f), 90f);
+            places.Wall(new Vector3(-VenueSetup.Side, 0f, 0.6f), 90f);
+            places.Wall(new Vector3(VenueSetup.Side, 0f, 0.4f), -90f);
+            places.Wall(new Vector3(-2.6f, 0f, VenueSetup.Front), 180f);
+            places.Friends(CrowdMove.Chat, new Vector3(-4.3f, 0f, 6.3f), 3, 20f);
+            places.Friends(CrowdMove.Smoke, new Vector3(5.4f, 0f, 6.7f), 2, 60f);
+            return new Floor
+            {
+                area = new Rect(-5.1f, -0.3f, 9f, 5.2f), middle = new Vector3(-0.4f, 0f, 2.3f), stage = new Vector3(0f, 0f, -2f),
+                hall = new Rect(-VenueSetup.Side, -0.5f, VenueSetup.Side * 2f, VenueSetup.Front + 0.5f), spots = places.Done,
+            };
+        }
+
+        // Collects the places where people can hang around.
+        public class HangOuts
+        {
+            readonly List<CrowdSpot> spots = new List<CrowdSpot>();
+            int groups;
+            public CrowdSpot[] Done => spots.ToArray();
+
+            // Their back against it. facing: away from the wall, in degrees.
+            public void Wall(Vector3 place, float facing) => Add(CrowdMove.LeanOnWall, place, facing);
+
+            // For the bar in VenueProps, when it stands against the wall on the +X side: between the stools, and one past them.
+            public void Bar(Vector3 bar)
+            {
+                const float edge = 1.69f; // of the counter, from the wall
+                foreach (float along in new[] { -1.01f, -0.03f, 0.95f, 1.86f }) Add(CrowdMove.HangAtBar, bar + new Vector3(-edge, 0f, along), 90f);
+            }
+
+            // A few people in a circle, looking at each other. For chatting or for smoking.
+            public void Friends(CrowdMove move, Vector3 middle, int count, float turn)
+            {
+                groups++;
+                for (int i = 0; i < count; i++)
+                {
+                    float facing = turn + 360f * i / count + 7f * Mathf.Sin(groups * 3f + i * 5f);
+                    Add(move, middle - Quaternion.Euler(0f, facing, 0f) * Vector3.forward * (count == 2 ? 0.52f : 0.62f), facing);
+                }
+            }
+
+            void Add(CrowdMove move, Vector3 place, float facing) => spots.Add(new CrowdSpot { move = move, place = place, facing = facing, group = groups });
         }
 
         public static MoshPit Place(Transform venue, BandShow band, RoomPlayer player, Floor floor = null)
@@ -54,14 +107,17 @@ namespace Shredmancer.EditorTools
             pit.band = band;
             pit.cast = cast;
             pit.stillMaterial = CharacterFactory.CutAway(CharacterFactory.Plain("Still Crowd", Color.white, 0f, 0.2f));
-            if (floor != null)
-            {
-                pit.area = floor.area;
-                pit.middle = floor.middle;
-                pit.radius = floor.radius;
-                pit.stage = floor.stage;
-                pit.crowdSize = floor.crowdSize;
-            }
+            floor ??= LionsDen();
+            pit.area = floor.area;
+            pit.middle = floor.middle;
+            pit.radius = floor.radius;
+            pit.stage = floor.stage;
+            pit.crowdSize = floor.crowdSize;
+            pit.hangingAround = floor.hangingAround;
+            pit.hall = floor.hall;
+            pit.spots = floor.spots;
+            ThingsToHold(pit);
+            pitObject.AddComponent<CrowdKeys>();
 
             // Just enough light to see who's coming.
             PracticeRoomKit.Lamp("Pit light", pitObject.transform, pit.middle + new Vector3(0f, 3.6f, 0.6f), new Color(1f, 0.62f, 0.45f), 1.5f, 7f);
@@ -71,6 +127,29 @@ namespace Shredmancer.EditorTools
             you.rightArm = Arm("Right arm", player.eyes);
             pit.player = you;
             return pit;
+        }
+
+        static void ThingsToHold(MoshPit pit)
+        {
+            pit.cupMesh = PracticeRoomMeshes.Turned(new[]
+            {
+                new Vector2(0f, -0.045f), new Vector2(0.030f, -0.045f), new Vector2(0.040f, 0.085f), new Vector2(0.036f, 0.085f), new Vector2(0.034f, 0.07f), new Vector2(0f, 0.07f),
+            }, 10, 0f, 870);
+            pit.cigaretteMesh = PracticeRoomMeshes.Turned(new[]
+            {
+                new Vector2(0f, -0.02f), new Vector2(0.006f, -0.02f), new Vector2(0.006f, 0.09f), new Vector2(0f, 0.09f),
+            }, 6, 0f, 871);
+            pit.cup = CharacterFactory.Plain("Crowd Cup", new Color(0.75f, 0.50f, 0.16f), 0f, 0.6f); // clear plastic, with beer in it
+            pit.cigarette = CharacterFactory.Plain("Crowd Cigarette", new Color(0.92f, 0.88f, 0.80f), 0f, 0.1f);
+
+            // The stage's smoke, but a mouthful of it.
+            pit.puffs = WindmillSceneSetup.BuildSmoke(pit.transform, Vector3.zero, CharacterFactory.Glow("Smoke", "Assets/Stage/SmokePuff.png", false));
+            ParticleSystem.MainModule main = pit.puffs.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.8f, 3.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.15f, 0.35f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.38f);
+            main.startColor = new Color(0.55f, 0.55f, 0.6f, 0.4f);
+            main.maxParticles = 150;
         }
 
         static void FillCast(MetalheadCast cast)

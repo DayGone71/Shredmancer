@@ -29,6 +29,19 @@ namespace Shredmancer.Pit
         public virtual bool Resting => false;
         public virtual void Pushed() { }
 
+        // Arms up against whatever comes from the front. Raised at the last moment, it sends them reeling.
+        public bool Guarding { get; private set; }
+        float guardSince;
+        const float JustInTime = 0.25f;
+
+        protected void Guard(bool up)
+        {
+            if (up && !Guarding) guardSince = Time.time;
+            Guarding = up;
+        }
+
+        public bool Blocks(PitPerson by) => Guarding && !IsDown && Vector3.Angle(Facing, MoshPit.Flat(by.position - position)) < 70f;
+
         // Where a helping hand grabs them while they're down.
         public abstract Vector3 Hand { get; }
 
@@ -64,6 +77,15 @@ namespace Shredmancer.Pit
             Vector3 direction = (Facing + towards * 0.7f).normalized;
             float run = Mathf.Max(0f, Vector3.Dot(velocity, direction));
             float push = Mathf.Clamp(ShovePower / target.mass, 1.5f, 6.5f) + run * 0.35f;
+            if (target.Blocks(this))
+            {
+                // It runs up against two forearms, and most of it comes back.
+                bool perfect = Time.time - target.guardSince < JustInTime;
+                target.Knock(direction * (push * 0.3f), 0.25f, this);
+                Knock(-direction * (Mathf.Clamp(push * target.mass / mass, 1f, 5f) * (perfect ? 0.9f : 0.4f)), perfect ? 1f : 0.4f, target);
+                pit.sounds.Play(PitSounds.Kind.Bump, target.position + Vector3.up * 1.2f, 1f);
+                return;
+            }
             target.Knock(direction * push, 1f, this);
             velocity -= direction * Mathf.Min(push * target.mass / mass, 3f) * 0.3f;
             pit.sounds.Play(PitSounds.Kind.Shove, target.position + Vector3.up * 1.2f, push / 5f);

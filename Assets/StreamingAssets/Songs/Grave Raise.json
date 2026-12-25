@@ -1,0 +1,1101 @@
+{
+    "version": 1,
+    "name": "Grave Raise",
+    "tracks": [
+        {
+            "name": "Lead guitar",
+            "instrument": "Guitar"
+        },
+        {
+            "name": "Rhythm guitar",
+            "instrument": "Guitar"
+        },
+        {
+            "name": "Bass",
+            "instrument": "Bass"
+        },
+        {
+            "name": "Drums",
+            "instrument": "Drums"
+        }
+    ],
+    "sections": [
+        {
+            "kind": "Intro",
+            "tempo": 85,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Rhythm guitar",
+                    "bars": [
+                        "Grave Raise #1",
+                        "Grave Raise #2",
+                        "Grave Raise #3",
+                        "Grave Raise #4"
+                    ]
+                },
+                {
+                    "track": "Drums",
+                    "bars": [
+                        "Grave Raise, Night Rite #1",
+                        "Grave Raise, Night Rite #2",
+                        "Grave Raise, Night Rite #3",
+                        "Grave Raise, Night Rite #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Intro",
+            "tempo": 85,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Rhythm guitar",
+                    "bars": [
+                        "Grave Raise #1",
+                        "Grave Raise #2",
+                        "Grave Raise #3",
+                        "Grave Raise #4"
+                    ]
+                },
+                {
+                    "track": "Bass",
+                    "bars": [
+                        "Grave Raise bass #1",
+                        "Grave Raise bass #2",
+                        "Grave Raise bass #3",
+                        "Grave Raise bass #4"
+                    ]
+                },
+                {
+                    "track": "Drums",
+                    "bars": [
+                        "Grave Raise, Night Rite #1",
+                        "Grave Raise, Night Rite #2",
+                        "Grave Raise, Night Rite #3",
+                        "Grave Raise, Night Rite #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Intro",
+            "tempo": 85,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Grave Raise #1",
+                        "Grave Raise #2",
+                        "Grave Raise #3",
+                        "Grave Raise #4"
+                    ]
+                },
+                {
+                    "track": "Rhythm guitar",
+                    "bars": [
+                        "Grave Raise #1",
+                        "Grave Raise #2",
+                        "Grave Raise #3",
+                        "Grave Raise #4"
+                    ]
+                },
+                {
+                    "track": "Bass",
+                    "bars": [
+                        "Grave Raise bass #1",
+                        "Grave Raise bass #2",
+                        "Grave Raise bass #3",
+                        "Grave Raise bass #4"
+                    ]
+                },
+                {
+                    "track": "Drums",
+                    "bars": [
+                        "Grave Raise, Night Rite 2 #1",
+                        "Grave Raise, Night Rite 2 #2",
+                        "Grave Raise, Night Rite 2 #3",
+                        "Grave Raise, Night Rite 2 #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Riff",
+            "tempo": 85,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Grave Rise 2 #1",
+                        "Grave Rise 2 #2",
+                        "Grave Rise 2 #1",
+                        "Grave Rise 2 #2"
+                    ]
+                },
+                {
+                    "track": "Rhythm guitar",
+                    "bars": [
+                        "Grave Rise 2 #1",
+                        "Grave Rise 2 #2",
+                        "Grave Rise 2 #1",
+                        "Grave Rise 2 #2"
+                    ]
+                },
+                {
+                    "track": "Bass",
+                    "bars": [
+                        "Grave Rise 2 bass #1",
+                        "Grave Rise 2 bass #2",
+                        "Grave Rise 2 bass #1",
+                        "Grave Rise 2 bass #2"
+                    ]
+                },
+                {
+                    "track": "Drums",
+                    "bars": [
+                        "Grave Rise 2, Two and Four #1",
+                        "Grave Rise 2, Two and Four #2",
+                        "Grave Rise 2, Two and Four #3",
+                        "Grave Rise 2, Two and Four #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Riff",
+            "tempo": 85,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Grave Rise 2 #1",
+                        "Grave Rise 2 #2",
+                        "Grave Rise 2 #1",
+                        "Grave Rise 2 #2"
+                    ]
+                },
+                {
+                    "track": "Rhythm guitar",
+                    "bars": [
+                        "Grave Rise 2 #1",
+                        "Grave Rise 2 #2",
+                        "Grave Rise 2 #1",
+                        "Grave Rise 2 #2"
+                    ]
+                },
+                {
+                    "track": "Bass",
+                    "bars": [
+                        "Grave Rise 2 bass #1",
+                        "Grave Rise 2 bass #2",
+                        "Grave Rise 2 bass #1",
+                        "Grave Rise 2 bass #2"
+                    ]
+                },
+                {
+                    "track": "Drums",
+                    "bars": [
+                        "Grave Rise 2, Two and Four 2 #1",
+                        "Grave Rise 2, Two and Four 2 #2",
+                        "Grave Rise 2, Two and Four 2 #3",
+                        "Grave Rise 2, Two and Four 2 #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Chorus",
+            "tempo": 85,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Grave Raise #1",
+                        "Grave Raise #2",
+                        "Grave Raise #3",
+                        "Grave Raise #4"
+                    ]
+                },
+                {
+                    "track": "Rhythm guitar",
+                    "bars": [
+                        "Grave Raise #1",
+                        "Grave Raise #2",
+                        "Grave Raise #3",
+                        "Grave Raise #4"
+                    ]
+                },
+                {
+                    "track": "Bass",
+                    "bars": [
+                        "Grave Raise bass #1",
+                        "Grave Raise bass #2",
+                        "Grave Raise bass #3",
+                        "Grave Raise bass #4"
+                    ]
+                },
+                {
+                    "track": "Drums",
+                    "bars": [
+                        "Grave Raise, Chapel Fire #1",
+                        "Grave Raise, Chapel Fire #2",
+                        "Grave Raise, Chapel Fire #3",
+                        "Grave Raise, Chapel Fire #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Riff",
+            "tempo": 85,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Grave Rise 2 #1",
+                        "Grave Rise 2 #2",
+                        "Grave Rise 2 #1",
+                        "Grave Rise 2 #2"
+                    ]
+                },
+                {
+                    "track": "Rhythm guitar",
+                    "bars": [
+                        "Grave Rise 2 #1",
+                        "Grave Rise 2 #2",
+                        "Grave Rise 2 #1",
+                        "Grave Rise 2 #2"
+                    ]
+                },
+                {
+                    "track": "Bass",
+                    "bars": [
+                        "Grave Rise 2 bass #1",
+                        "Grave Rise 2 bass #2",
+                        "Grave Rise 2 bass #1",
+                        "Grave Rise 2 bass #2"
+                    ]
+                },
+                {
+                    "track": "Drums",
+                    "bars": [
+                        "Grave Rise 2, Bone Hammer #1",
+                        "Grave Rise 2, Bone Hammer #2",
+                        "Grave Rise 2, Bone Hammer #3",
+                        "Grave Rise 2, Bone Hammer #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Bridge",
+            "tempo": 85,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Grave Rise 3 #1",
+                        "Grave Rise 3 #2",
+                        "Grave Rise 3 #3",
+                        "Grave Rise 3 #4"
+                    ]
+                },
+                {
+                    "track": "Rhythm guitar",
+                    "bars": [
+                        "Grave Rise 3 #1",
+                        "Grave Rise 3 #2",
+                        "Grave Rise 3 #3",
+                        "Grave Rise 3 #4"
+                    ]
+                },
+                {
+                    "track": "Bass",
+                    "bars": [
+                        "Grave Rise 3 bass #1",
+                        "Grave Rise 3 bass #2",
+                        "Grave Rise 3 bass #3",
+                        "Grave Rise 3 bass #4"
+                    ]
+                },
+                {
+                    "track": "Drums",
+                    "bars": [
+                        "Grave Rise 3, Winter Blast 4 #1",
+                        "Grave Rise 3, Winter Blast 4 #2",
+                        "Grave Rise 3, Winter Blast 4 #3",
+                        "Grave Rise 3, Winter Blast 4 #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Bridge",
+            "tempo": 85,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Grave Rise 3 #1",
+                        "Grave Rise 3 #2",
+                        "Grave Rise 3 #3",
+                        "Grave Rise 3 #4"
+                    ]
+                },
+                {
+                    "track": "Rhythm guitar",
+                    "bars": [
+                        "Grave Rise 3 #1",
+                        "Grave Rise 3 #2",
+                        "Grave Rise 3 #3",
+                        "Grave Rise 3 #4"
+                    ]
+                },
+                {
+                    "track": "Bass",
+                    "bars": [
+                        "Grave Rise 3 bass #1",
+                        "Grave Rise 3 bass #2",
+                        "Grave Rise 3 bass #3",
+                        "Grave Rise 3 bass #4"
+                    ]
+                },
+                {
+                    "track": "Drums",
+                    "bars": [
+                        "Grave Rise 3, Winter Blast 3 #1",
+                        "Grave Rise 3, Winter Blast 3 #2",
+                        "Grave Rise 3, Winter Blast 3 #3",
+                        "Grave Rise 3, Winter Blast 3 #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Bridge",
+            "tempo": 85,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Grave Rise 3 #1",
+                        "Grave Rise 3 #2",
+                        "Grave Rise 3 #3",
+                        "Grave Rise 3 #4"
+                    ]
+                },
+                {
+                    "track": "Rhythm guitar",
+                    "bars": [
+                        "Grave Rise 3 #1",
+                        "Grave Rise 3 #2",
+                        "Grave Rise 3 #3",
+                        "Grave Rise 3 #4"
+                    ]
+                },
+                {
+                    "track": "Bass",
+                    "bars": [
+                        "Grave Rise 3 bass #1",
+                        "Grave Rise 3 bass #2",
+                        "Grave Rise 3 bass #3",
+                        "Grave Rise 3 bass #4"
+                    ]
+                },
+                {
+                    "track": "Drums",
+                    "bars": [
+                        "Grave Rise 3, Winter Blast 5 #1",
+                        "Grave Rise 3, Winter Blast 5 #2",
+                        "Grave Rise 3, Winter Blast 5 #3",
+                        "Grave Rise 3, Winter Blast 5 #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Bridge",
+            "tempo": 85,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Grave Rise 3 #1",
+                        "Grave Rise 3 #2",
+                        "Grave Rise 3 #3",
+                        "Grave Rise 3 #4"
+                    ]
+                },
+                {
+                    "track": "Rhythm guitar",
+                    "bars": [
+                        "Grave Rise 3 #1",
+                        "Grave Rise 3 #2",
+                        "Grave Rise 3 #3",
+                        "Grave Rise 3 #4"
+                    ]
+                },
+                {
+                    "track": "Bass",
+                    "bars": [
+                        "Grave Rise 3 bass #1",
+                        "Grave Rise 3 bass #2",
+                        "Grave Rise 3 bass #3",
+                        "Grave Rise 3 bass #4"
+                    ]
+                },
+                {
+                    "track": "Drums",
+                    "bars": [
+                        "Grave Rise 3, Winter Blast 6 #1",
+                        "Grave Rise 3, Winter Blast 6 #2",
+                        "Grave Rise 3, Winter Blast 6 #3",
+                        "Grave Rise 3, Winter Blast 6 #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Outro",
+            "tempo": 85,
+            "beatsPerMeasure": 4,
+            "measures": 2,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Grave Rise 4 #1",
+                        "Grave Rise 4 #2"
+                    ]
+                },
+                {
+                    "track": "Rhythm guitar",
+                    "bars": [
+                        "Grave Rise 4 #1",
+                        "Grave Rise 4 #2"
+                    ]
+                },
+                {
+                    "track": "Bass",
+                    "bars": [
+                        "Grave Rise 4 bass #1",
+                        "Grave Rise 4 bass #2"
+                    ]
+                },
+                {
+                    "track": "Drums",
+                    "bars": [
+                        "Grave Rise 4, Night Rite #1",
+                        "Grave Rise 4, Night Rite #2"
+                    ]
+                }
+            ]
+        }
+    ],
+    "blocks": [
+        {
+            "version": 1,
+            "name": "Grave Raise",
+            "instrument": "Guitar",
+            "genre": "Stoner Metal",
+            "amp": true,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                64,
+                59,
+                55,
+                50,
+                45,
+                40
+            ],
+            "strings": [
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "2 L L L 2 L L L 6 L L L 6 L L L | 5 L L L 5 L L L 3 L L L 3 L L L | 2 L L L 2 L L L 10 L L L 10 L L L | 8 L L L 8 L L L 9 L L L 5 L L L",
+                "0 L L L 0 L L L 4 L L L 4 L L L | 3 L L L 3 L L L 1 L L L 1 L L L | 0 L L L 0 L L L 7 L L L 7 L L L | 6 L L L 6 L L L 7 L L L 3 L L L"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 2",
+            "instrument": "Guitar",
+            "genre": "",
+            "amp": true,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 2,
+            "frets": 24,
+            "tuning": [
+                64,
+                59,
+                55,
+                50,
+                45,
+                40
+            ],
+            "strings": [
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - 7 L 7 L - - - - | - - - - - - - - - - - - - - - -",
+                "0 L L L L L L L 7 L 7 L - - - - | 0 L 1 L 4 L 0 L 1 L 4 L 3 L 1 L"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 3",
+            "instrument": "Guitar",
+            "genre": "",
+            "amp": true,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                64,
+                59,
+                55,
+                50,
+                45,
+                40
+            ],
+            "strings": [
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - 7 L L L 7 L L L - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "0 L L L - - - - - - - - 8 L L L | 0 L L L 3 L L L 3 L L L 7 L L L | 0 L L L 4 L L L 4 L L L 1 L L L | 0 L L L 3 L L L 3 L L L 6 L L L"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 4",
+            "instrument": "Guitar",
+            "genre": "",
+            "amp": true,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 2,
+            "frets": 24,
+            "tuning": [
+                64,
+                59,
+                55,
+                50,
+                45,
+                40
+            ],
+            "strings": [
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "7 L L L L L L L 7 L L L L L L L | 2 L L L L L L L L L L L L L L L",
+                "4 L L L L L L L 3 L L L L L L L | 0 L L L L L L L L L L L L L L L"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Raise bass",
+            "instrument": "Bass",
+            "genre": "Stoner Metal",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                43,
+                38,
+                33,
+                28
+            ],
+            "strings": [
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - 2 L L L 2 L L L | 1 L L L 1 L L L 2 L L L - - - -",
+                "0 L L L 0 L L L 4 L L L 4 L L L | 3 L L L 3 L L L 1 L L L 1 L L L | 0 L L L 0 L L L - - - - - - - - | - - - - - - - - - - - - 3 L L L"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 2 bass",
+            "instrument": "Bass",
+            "genre": "",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 2,
+            "frets": 24,
+            "tuning": [
+                43,
+                38,
+                33,
+                28
+            ],
+            "strings": [
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - 2 L 2 L - - - - | - - - - - - - - - - - - - - - -",
+                "0 L L L L L L L - - - - - - - - | 0 L 1 L 4 L 0 L 1 L 4 L 3 L 1 L"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 3 bass",
+            "instrument": "Bass",
+            "genre": "",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                43,
+                38,
+                33,
+                28
+            ],
+            "strings": [
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - 2 L L L 2 L L L - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - 3 L L L | - - - - - - - - - - - - 2 L L L | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - 1 L L L",
+                "0 L L L - - - - - - - - - - - - | 0 L L L 3 L L L 3 L L L - - - - | 0 L L L 4 L L L 4 L L L 1 L L L | 0 L L L 3 L L L 3 L L L - - - -"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 4 bass",
+            "instrument": "Bass",
+            "genre": "",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 2,
+            "frets": 24,
+            "tuning": [
+                43,
+                38,
+                33,
+                28
+            ],
+            "strings": [
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "4 L L L L L L L 3 L L L L L L L | 0 L L L L L L L L L L L L L L L"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Raise, Night Rite",
+            "instrument": "Drums",
+            "genre": "Stoner Metal",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                49,
+                51,
+                46,
+                42,
+                48,
+                45,
+                41,
+                38,
+                36
+            ],
+            "strings": [
+                "0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | - - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - 0 - - - | - - - - - - - - - - - - 0 - - - | - - - - - - - - - - - - 0 - - - | - - - - - - - - - - - - - - - -",
+                "0 - - - 0 - - - 0 - - - - - - - | 0 - - - 0 - - - 0 - - - - - - - | 0 - - - 0 - - - 0 - - - - - - - | 0 - - - 0 - - - 0 - - - 0 - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "0 - - - 0 - - - 0 - - - 0 - - - | 0 - - - 0 - - - 0 - - - 0 - - - | 0 - - - 0 - - - 0 - - - 0 - - - | 0 - - - 0 - - - 0 - - - 0 - - -"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Raise, Night Rite 2",
+            "instrument": "Drums",
+            "genre": "Stoner Metal",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                49,
+                51,
+                46,
+                42,
+                48,
+                45,
+                41,
+                38,
+                36
+            ],
+            "strings": [
+                "0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | - - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - 0 - - - | - - - - - - - - - - - - 0 - - - | - - - - - - - - - - - - 0 - - - | - - - - - - - - - - - - - - - -",
+                "0 - - - 0 - - - 0 - - - - - - - | 0 - - - 0 - - - 0 - - - - - - - | 0 - - - 0 - - - 0 - - - - - - - | 0 - - - 0 - - - 0 - - - 0 - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 2, Two and Four",
+            "instrument": "Drums",
+            "genre": "",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                49,
+                51,
+                46,
+                42,
+                48,
+                45,
+                41,
+                38,
+                36
+            ],
+            "strings": [
+                "0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - 0 - - -",
+                "- - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - 0 - - - - - - - 0 - - - | - - - - 0 - - - - - - - 0 - - - | - - - - 0 - - - - - - - 0 - - - | - - - - 0 - - - - - - - 0 - 0 -",
+                "0 - - - - - - - 0 - 0 - - - - - | 0 - 0 - - - 0 - 0 - 0 - - - 0 - | 0 - - - - - - - 0 - 0 - - - - - | 0 - 0 - - - 0 - 0 - 0 - 0 - 0 -"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 2, Two and Four 2",
+            "instrument": "Drums",
+            "genre": "",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                49,
+                51,
+                46,
+                42,
+                48,
+                45,
+                41,
+                38,
+                36
+            ],
+            "strings": [
+                "0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - 0 - - - - - - - 0 - - - | - - - - 0 - - - - - - - 0 - - - | - - - - 0 - - - - - - - 0 - - - | - - - - 0 - - - - - - - 0 - 0 -",
+                "0 - - - - - - - 0 - 0 - - - - - | 0 - 0 - - - 0 - 0 - 0 - - - 0 - | 0 - - - - - - - 0 - 0 - - - - - | 0 - 0 - - - 0 - 0 - 0 - 0 - - -"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Raise, Chapel Fire",
+            "instrument": "Drums",
+            "genre": "Stoner Metal",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                49,
+                51,
+                46,
+                42,
+                48,
+                45,
+                41,
+                38,
+                36
+            ],
+            "strings": [
+                "0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - 0 - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - 0 - - - 0 - - - 0 - - - | 0 - - - 0 - - - 0 - - - 0 - - - | 0 - - - 0 - - - 0 - - - 0 - - - | 0 - - - 0 - - - 0 - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - 0 - - - 0 - - - 0 - - - 0 - | - - 0 - - - 0 - - - 0 - - - 0 - | - - 0 - - - 0 - - - 0 - - - 0 - | - - 0 - - - 0 - - - 0 - 0 - - -",
+                "0 - - - 0 - - - 0 - - - 0 - - - | 0 - - - 0 - - - 0 - - - 0 - - - | 0 - - - 0 - - - 0 - - - 0 - - - | 0 - - - 0 - - - 0 - - - 0 - - -"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 2, Bone Hammer",
+            "instrument": "Drums",
+            "genre": "",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                49,
+                51,
+                46,
+                42,
+                48,
+                45,
+                41,
+                38,
+                36
+            ],
+            "strings": [
+                "0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - 0 - - -",
+                "- - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 -",
+                "0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 -"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 3, Winter Blast 4",
+            "instrument": "Drums",
+            "genre": "",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                49,
+                51,
+                46,
+                42,
+                48,
+                45,
+                41,
+                38,
+                36
+            ],
+            "strings": [
+                "0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0",
+                "0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 -"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 3, Winter Blast 3",
+            "instrument": "Drums",
+            "genre": "",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                49,
+                51,
+                46,
+                42,
+                48,
+                45,
+                41,
+                38,
+                36
+            ],
+            "strings": [
+                "0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 0 0 0 0",
+                "0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - - -"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 3, Winter Blast 5",
+            "instrument": "Drums",
+            "genre": "",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                49,
+                51,
+                46,
+                42,
+                48,
+                45,
+                41,
+                38,
+                36
+            ],
+            "strings": [
+                "0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - 0 0 - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - 0 0 - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - 0 0",
+                "- 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 0 0 - - - - - -",
+                "0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - - - 0 - - -"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 3, Winter Blast 6",
+            "instrument": "Drums",
+            "genre": "",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                49,
+                51,
+                46,
+                42,
+                48,
+                45,
+                41,
+                38,
+                36
+            ],
+            "strings": [
+                "0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - 0 - - -",
+                "- - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 0 - - -",
+                "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 0 0 0 0 0 0 - - -"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Grave Rise 4, Night Rite",
+            "instrument": "Drums",
+            "genre": "",
+            "amp": false,
+            "tempo": 85,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 2,
+            "frets": 24,
+            "tuning": [
+                49,
+                51,
+                46,
+                42,
+                48,
+                45,
+                41,
+                38,
+                36
+            ],
+            "strings": [
+                "0 - - - - - - - - - - - - - - - | 0 - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "0 - - - - - - - 0 - - - - - - - | 0 - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "0 - - - - - - - 0 - - - - - - - | 0 - - - - - - - - - - - - - - -"
+            ]
+        }
+    ]
+}

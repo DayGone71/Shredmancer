@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
+using Shredmancer.Controls;
 using Shredmancer.Gear;
 using Shredmancer.Room;
+using Shredmancer.Songs;
+using Shredmancer.World;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace Shredmancer.Tab
 {
@@ -16,20 +19,10 @@ namespace Shredmancer.Tab
     //   Arrows      move the cursor
     //   0-9         type a fret (1 then 2 quickly = 12, up to the guitar's last fret)
     //   Delete/Bksp clear this cell (rest on this string)
-    //   L           link: hold the last note on this string up to here
-    //   R           rest the whole column (all strings on this step)
-    //   Space       play from the cursor / stop
-    //   Home        back to the first step
-    //   - and =     tempo down / up (numpad - and + too)
-    //   O           loop on / off
-    //   A           amp on / off (off = clean guitar), saved with the riff
-    //   S / F / N   save, open a saved riff, new riff
-    //   G           choose the riff's genre
-    //   M           switch between 2 and 4 measures
-    //   I           choose a guitar, which sets how many frets there are
-    //   C           change who is playing
-    //   Z           switch between the cinematic view and a close-up of the fretboard
-    //   Esc         back to the room, if you came from there
+    //   All the other keys have a button, see BuildButtons.
+    //   Esc         back to your song, or to the place you came from
+    //
+    // The Composer is the other screen in this scene. MusicScreens switches between the two.
     public class TabEditorController : MonoBehaviour
     {
         [SerializeField] TabGridView gridView;
@@ -57,12 +50,18 @@ namespace Shredmancer.Tab
         };
 
         const int TempoChange = 5;
-        static readonly int[] MeasurePresets = { 2, 4 };
+        static readonly int[] MeasurePresets = { 1, 2, 4 }; // 1 is for fills
         const string NoGenre = "No genre";
 
         Riff riff;
         TabPlayer player;
         SongPartPanel panel;
+        MusicScreens screens;
+        readonly List<KeyButton> buttons = new List<KeyButton>();
+        ButtonGroup cellGroup;
+        KeyButton playButton, loopButton, genreButton, measuresButton, meterButton, instrumentButton, ampButton;
+        KeyButton guitarButton, playerButton, viewButton, linkButton, renameButton;
+        TMP_Text title, noticeText, tempoText;
         string riffName = "";   // empty until it has been saved
         bool unsaved;
         bool isRecovered;       // this riff came from the safety copy
@@ -81,21 +80,209 @@ namespace Shredmancer.Tab
         {
             player = gameObject.AddComponent<TabPlayer>();
             ApplyAmpKnobs();
-            panel = SongPartPanel.Create(gridView.GetComponentInParent<Canvas>().transform);
-            ShowRiff(NewRiff(), "");
+            BuildButtons();
+            panel = SongPartPanel.Create(transform);
+            ShowRiff(NewRiff(Instruments.Guitar), "");
+            screens = MusicScreens.Create(this, amp);
 
             // Carry on with the riff you had last time you picked up the guitar.
             string last = PlayerSave.Current.lastRiff;
             if (RoomVisit.IsAway && SongPartStorage.Exists(last)) OpenRiff(last);
         }
 
-        void BackToRoom()
+        // ---------- The buttons ----------
+
+        void BuildButtons()
         {
-            RoomVisit.RememberRiff(riffName);
-            RoomVisit.ReturnToRoom();
+            const float Left = 40f, Wide = 1350f, Gap = 12f, Top = 580f;
+
+            // The canvas and the readout come from the scene; the rest is made here.
+            if (TryGetComponent(out CanvasScaler scaler)) MusicScreens.FitCanvas(scaler);
+            Transform oldHelp = transform.Find("Controls");
+            if (oldHelp != null) oldHelp.gameObject.SetActive(false);
+
+            RectTransform root = Draw.NewScreen("Tab Editor", transform);
+            MusicScreens.AddSwitch(root, buttons, Places.Riffs, () => screens.Show(Places.Songs));
+            title = Draw.ShrinkToFit(Draw.NewText("Title", root, MusicScreens.TitleX, 10f, MusicScreens.TitleWidth, 40f, 30f, TextAlignmentOptions.Left), 16f);
+            MusicScreens.AddFileButton(root, buttons, 0, Key.N, "New", () => IfOkToLeave(() => ShowRiff(NewRiff(riff.instrument), "")));
+            MusicScreens.AddFileButton(root, buttons, 1, Key.F, "Open", () => IfOkToLeave(() => panel.AskWhichRiff(riffName, name => OpenRiff(name, riff.instrument), null, riff.instrument)));
+            MusicScreens.AddFileButton(root, buttons, 2, Key.S, "Save", AskToSave);
+            noticeText = Draw.ShrinkToFit(Draw.NewText("Notice", root, Left, Top - 40f, Wide, 32f, 22f, TextAlignmentOptions.Left), 14f);
+            noticeText.color = Draw.Orange;
+
+            var play = new ButtonGroup(root, buttons, Left, Top, 390f, 2, 2, "PLAY");
+            playButton = play.Add(Key.Space, "Space", "", PlayOrStop);
+            loopButton = play.Add(Key.O, "O", "", () => { player.Loop = !player.Loop; Redraw(); });
+            tempoText = play.AddDial(Key.Minus, "-", Key.Equals, "=", by => ChangeTempo(by * TempoChange), Key.NumpadMinus, Key.NumpadPlus);
+            play.Add(Key.Home, "Home", "To start", () => { MoveCursor(0, -cursorStep); Redraw(); });
+
+            cellGroup = new ButtonGroup(root, buttons, Left + 390f + Gap, Top, 390f, 2, 2, "THIS STEP");
+            linkButton = cellGroup.Add(Key.L, "L", "Hold the note", Link);
+            cellGroup.Add(Key.Delete, "Del", "Clear", ClearCell, Key.Backspace);
+            cellGroup.Add(Key.R, "R", "Rest them all", RestColumn);
+
+            var about = new ButtonGroup(root, buttons, Left + 780f + 2f * Gap, Top, Wide - 780f - 2f * Gap, 3, 2, "THIS RIFF");
+            instrumentButton = about.Add(Key.B, "B", "", NextInstrument);
+            genreButton = about.Add(Key.G, "G", "", AskForGenre);
+            ampButton = about.Add(Key.A, "A", "", SwitchAmp);
+            measuresButton = about.Add(Key.M, "M", "", SwitchMeasures);
+            meterButton = about.Add(Key.T, "T", "", AskForMeter);
+            renameButton = about.Add(Key.F2, "F2", "Rename", AskForNewName);
+
+            if (stage != null)
+            {
+                var picture = new ButtonGroup(root, buttons, 1416f, Top + 100f, 480f, 1, 3, "WHO'S PLAYING"); // under the picture
+                playerButton = picture.Add(Key.C, "C", "", () => { stage.NextGuitarist(cursorStep); Redraw(); });
+                guitarButton = picture.Add(Key.I, "I", "", AskWhichGuitar);
+                viewButton = picture.Add(Key.Z, "Z", "Watch their hands", stage.ToggleCloseUp);
+            }
+
+            if (readout == null) return;
+            var place = (RectTransform)readout.transform;
+            place.SetParent(root, false);
+            place.anchorMin = place.anchorMax = place.pivot = new Vector2(0f, 1f);
+            place.anchoredPosition = new Vector2(Left, -(Top + ButtonGroup.HeightFor(2) + 14f));
+            place.sizeDelta = new Vector2(Wide, 1080f - Top - ButtonGroup.HeightFor(2) - 30f);
+            Draw.ShrinkToFit(readout, 9f);
         }
 
-        Riff NewRiff() => new Riff(Riff.EStandard, measures, stage != null ? stage.Guitar.frets : fretCount) { tempo = tempo, ampOn = riff == null || riff.ampOn };
+        void DrawButtons()
+        {
+            bool isDrums = riff.instrument == Instruments.Drums;
+            title.text = (riffName == "" ? "untitled" : riffName) + (unsaved ? " (unsaved)" : "");
+            noticeText.text = notice;
+            playButton.SetLabel(player.IsPlaying ? "Stop" : "Play");
+            loopButton.SetLabel(player.Loop ? "Loop: on" : "Loop: off");
+            loopButton.SetOn(player.Loop);
+            tempoText.text = $"{riff.tempo} bpm";
+            cellGroup.SetTitle("THIS STEP", isDrums ? "any number: hit" : $"0 to {riff.maxFret}: fret");
+            linkButton.SetUsable(!isDrums);
+            instrumentButton.SetLabel(riff.instrument);
+            genreButton.SetLabel(riff.genre == Genres.None ? "No genre" : riff.genre);
+            ampButton.SetLabel(player.AmpOn ? "Amp: on" : "Amp: off");
+            ampButton.SetOn(player.AmpOn);
+            measuresButton.SetLabel($"{riff.measures} measure{(riff.measures == 1 ? "" : "s")}");
+            meterButton.SetLabel($"Time: {riff.beatsPerMeasure}/4");
+            renameButton.SetUsable(riffName != "");
+            if (stage == null) return;
+            playerButton.SetLabel(stage.Current.name);
+            guitarButton.SetLabel($"{stage.Guitar.guitarName}, {stage.Guitar.frets} frets");
+            guitarButton.SetUsable(!isDrums);
+        }
+
+        void PlayOrStop()
+        {
+            if (player.IsPlaying) player.Stop();
+            else player.Play(cursorStep);
+            UpdatePlayhead();
+        }
+
+        void Link()
+        {
+            pendingDigit = -1;
+            if (riff.SetLink(cursorString, cursorStep)) Edited("Link");
+            else notice = "There's no earlier note on this string to hold.";
+            Redraw();
+        }
+
+        void ClearCell()
+        {
+            pendingDigit = -1;
+            riff.SetRest(cursorString, cursorStep);
+            Edited("Cleared");
+            Redraw();
+        }
+
+        void RestColumn()
+        {
+            pendingDigit = -1;
+            riff.SetRestColumn(cursorStep);
+            Edited("Rest (whole column)");
+            Redraw();
+        }
+
+        void NextInstrument()
+        {
+            int next = (Array.IndexOf(Instruments.All, riff.instrument) + 1) % Instruments.All.Length;
+            IfOkToLeave(() => ShowRiff(NewRiff(Instruments.All[next]), ""));
+        }
+
+        void AskForGenre()
+        {
+            var choices = new List<string> { NoGenre };
+            choices.AddRange(Genres.All);
+            panel.AskFromList("GENRE", choices, riff.genre, SetGenre);
+        }
+
+        void SwitchAmp()
+        {
+            riff.ampOn = !riff.ampOn;
+            player.AmpOn = riff.ampOn;
+            unsaved = true;
+            Redraw();
+        }
+
+        // ---------- The Composer ----------
+
+        public string RiffName => riffName;
+        public bool HasUnsavedWork => (unsaved && riff.HasNotes()) || HasNotesSetAside();
+        public bool IsWorkingOn(string instrument, string name) => name != "" && riff.instrument == instrument && riffName == name;
+
+        // The riff to start with the next time you pick up the guitar.
+        public void RememberRiff()
+        {
+            if (riff.instrument == Instruments.Guitar) RoomVisit.RememberRiff(riffName);
+        }
+
+        // MusicScreens calls these when it switches. Your riff stays as it is.
+        public void Hide()
+        {
+            player.Stop();
+            UpdatePlayhead();
+            gameObject.SetActive(false);
+            if (stage != null) stage.SetVisible(false);
+        }
+
+        public void Shown()
+        {
+            gameObject.SetActive(true);
+            if (stage != null) stage.SetVisible(true);
+            LoadIntoViews(); // also starts the sound again
+        }
+
+        // Opens the block the Composer asked for. The song's own copy is used if there's no saved one.
+        public void OpenForSong(MusicScreens.BlockRequest request)
+        {
+            if (!HasUnsavedWork || !IsWorkingOn(request.instrument, request.name)) OpenBlock(request);
+            if (notice == "") notice = "Save it (S), then press Esc or Tab to go back to your song.";
+            Redraw();
+        }
+
+        void OpenBlock(MusicScreens.BlockRequest request)
+        {
+            if (request.name != "" && SongPartStorage.Exists(request.name, request.instrument))
+            {
+                OpenRiff(request.name, request.instrument);
+                return;
+            }
+            Riff copy = request.riff.WithMeasures(request.riff.measures);
+            string guitarNotice = PickUpGuitarFor(copy);
+            ShowRiff(copy, request.name);
+            unsaved = request.name != "";
+            notice = guitarNotice;
+        }
+
+        // ---------- Showing a riff ----------
+
+        Riff NewRiff(string instrument)
+        {
+            bool sameAsBefore = riff != null && riff.instrument == instrument;
+            int frets = instrument == Instruments.Drums ? 1 : stage != null ? stage.Guitar.frets : fretCount;
+            return new Riff(Instruments.TuningFor(instrument), measures, frets)
+            {
+                instrument = instrument, tempo = tempo, ampOn = sameAsBefore ? riff.ampOn : instrument == Instruments.Guitar
+            };
+        }
 
         void ShowRiff(Riff newRiff, string name)
         {
@@ -115,8 +302,15 @@ namespace Shredmancer.Tab
             shownPlayStep = -1;
             player.Load(riff);
             gridView.Build(riff, OnCellClicked);
-            if (stage != null) stage.Show(riff, player);
+            if (stage != null) stage.Show(ShownOnStage(), player);
             Redraw();
+        }
+
+        // Nobody on stage plays the drums, so the guitarist waits while you write for them.
+        Riff ShownOnStage()
+        {
+            if (riff.instrument != Instruments.Drums) return riff;
+            return new Riff(Riff.EStandard, riff.measures) { tempo = riff.tempo, genre = riff.genre, ampOn = false }.WithMeter(riff.beatsPerMeasure);
         }
 
         // Goes to the next preset length. Measures that get cut off are kept until the riff is closed,
@@ -135,6 +329,30 @@ namespace Shredmancer.Tab
             LoadIntoViews();
         }
 
+        void AskForMeter()
+        {
+            List<string> choices = new List<int>(Riff.Meters).ConvertAll(beats => beats + "/4");
+            panel.AskFromList("TIME SIGNATURE", choices, riff.beatsPerMeasure + "/4", choice =>
+            {
+                int beats = Riff.Meters[choices.IndexOf(choice)];
+                Riff complete = CompleteRiff();
+                int lost = complete.NoteCount() - complete.WithMeter(beats).NoteCount();
+                if (lost > 0) panel.Confirm($"In {choice}, {lost} note{(lost == 1 ? "" : "s")} at the end of the measures won't fit. Remove them?", () => SetMeter(beats));
+                else SetMeter(beats);
+            });
+        }
+
+        void SetMeter(int beats)
+        {
+            if (beats == riff.beatsPerMeasure) return;
+            riff = riff.WithMeter(beats);
+            setAside = setAside?.WithMeter(beats);
+            cursorStep = Mathf.Min(cursorStep, riff.StepCount - 1);
+            unsaved = true;
+            notice = "";
+            LoadIntoViews();
+        }
+
         // The riff including any measures that were set aside.
         Riff CompleteRiff() => setAside == null ? riff : riff.WithMeasures(setAside.measures, setAside);
 
@@ -149,12 +367,68 @@ namespace Shredmancer.Tab
 
         // ---------- Saving and opening ----------
 
+        // A new part for a song already has a name filled in.
+        void AskToSave()
+        {
+            bool isNewForSong = riffName == "" && screens.Request?.instrument == riff.instrument;
+            string suggestion = screens.SuggestName(riff.instrument, riffName);
+            panel.AskName(riffName, SaveIfItFits, "riff", name => SongPartStorage.Exists(name, riff.instrument), suggestion, isNewForSong);
+            if (isNewForSong && suggestion == null) panel.ShowHint("Give your song a name (S in the Composer), and new parts will be named after it.");
+        }
+
+        void AskForNewName()
+        {
+            if (riffName == "") Say("Save it first (S). You can name it then.");
+            else screens.AskToRename(panel, riff.instrument, riffName, Say);
+        }
+
+        public void PartsRenamed(List<PartRenamer.Change> changes)
+        {
+            PartRenamer.Change mine = changes.Find(change => IsWorkingOn(change.instrument, change.from));
+            if (mine != null) riffName = mine.to;
+        }
+
+        void Say(string text)
+        {
+            notice = text;
+            Redraw();
+        }
+
+        // Asks first if songs would have to stay with the old version.
+        void SaveIfItFits(string name)
+        {
+            List<string> songs = screens.SongsLeftBehind(riff, name, out string problem);
+            if (songs.Count == 0)
+            {
+                SaveRiff(name);
+                return;
+            }
+            bool one = songs.Count == 1;
+            panel.Confirm($"<color=#FF5040>\"{name}\" won't fit {(one ? "a song that plays" : "the songs that play")} it: {string.Join(", ", songs)}.</color>\n\n" +
+                          $"It's now {problem}. {(one ? "That song keeps" : "Those songs keep")} the old version, marked red in the Composer.\n\n" +
+                          "Save it anyway? To keep both versions, cancel and save this one under another name.", () =>
+            {
+                try
+                {
+                    screens.KeepSavedVersion(riff, name);
+                }
+                catch (Exception e)
+                {
+                    ReportProblem($"Nothing was saved, because a song couldn't be updated: {e.Message}");
+                    Redraw();
+                    return;
+                }
+                SaveRiff(name);
+            });
+        }
+
         void SaveRiff(string name)
         {
             try
             {
                 SongPartStorage.Save(riff, name);
-                if (isRecovered) SongPartStorage.DeleteRecovery();
+                if (isRecovered) SongPartStorage.DeleteRecovery(riff.instrument);
+                if (screens.Request?.instrument == riff.instrument) screens.Request.savedAs = name;
                 riffName = name;
                 unsaved = false;
                 isRecovered = false;
@@ -167,12 +441,12 @@ namespace Shredmancer.Tab
             Redraw();
         }
 
-        void OpenRiff(string name)
+        void OpenRiff(string name, string instrument = Instruments.Guitar)
         {
             Riff loaded;
             try
             {
-                loaded = SongPartStorage.Load(name);
+                loaded = SongPartStorage.Load(name, instrument);
             }
             catch (Exception e)
             {
@@ -194,7 +468,7 @@ namespace Shredmancer.Tab
         // A riff opens on the guitar you're holding, unless it goes higher than that guitar can.
         string PickUpGuitarFor(Riff loaded)
         {
-            if (stage == null) return "";
+            if (stage == null || loaded.instrument == Instruments.Drums) return "";
             int highest = HighestFret(loaded);
             int index = stage.GuitarWithFrets(highest);
             if (index < 0) return $"No guitar here has the {highest} frets this riff needs.";
@@ -207,6 +481,7 @@ namespace Shredmancer.Tab
 
         void AskWhichGuitar()
         {
+            if (riff.instrument == Instruments.Drums) return;
             var choices = new List<string>();
             foreach (GuitarModel guitar in stage.guitars) choices.Add($"{guitar.guitarName} ({guitar.frets} frets)");
             panel.AskFromList("GUITAR", choices, choices[stage.guitarIndex], choice => SetGuitar(choices.IndexOf(choice)));
@@ -252,14 +527,14 @@ namespace Shredmancer.Tab
         }
 
         // Runs the action straight away, or asks first if there's something to lose.
-        void IfOkToLeave(Action action)
+        public void IfOkToLeave(Action action)
         {
             if (unsaved && riff.HasNotes()) panel.Confirm("This riff has unsaved changes. Leave it without saving?", action);
             else if (HasNotesSetAside()) panel.Confirm("The measures you set aside aren't saved. Leave without them?", action);
             else action();
         }
 
-        // Leaving Play mode (or quitting) with unsaved work keeps a safety copy.
+        // Leaving Play mode (or quitting) with unsaved work keeps a safety copy, and so does going to the Composer.
         void OnDisable()
         {
             if (riff == null) return;
@@ -268,7 +543,8 @@ namespace Shredmancer.Tab
             try
             {
                 SongPartStorage.SaveRecovery(complete);
-                Debug.Log($"[Tab] Unsaved riff kept. Press F in the tab editor and open \"{SongPartStorage.RecoveryName}\".");
+                isRecovered = true; // saving the riff deletes the copy
+                Debug.Log($"[Tab] Unsaved riff kept. {(riff.instrument == Instruments.Guitar ? "Press F" : $"Switch to {riff.instrument} (B), press F")} in the tab editor and open \"{SongPartStorage.RecoveryName}\".");
             }
             catch (Exception e)
             {
@@ -293,7 +569,7 @@ namespace Shredmancer.Tab
             UpdatePlayhead();
 
             Keyboard kb = Keyboard.current;
-            if (kb == null) return;
+            if (kb == null || GameMenu.IsOpen || MusicScreens.JustSwitched) return;
 
             if (panel.IsOpen)
             {
@@ -316,117 +592,11 @@ namespace Shredmancer.Tab
                     changed = true;
                 }
             }
-
-            if (kb.deleteKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame)
-            {
-                pendingDigit = -1;
-                riff.SetRest(cursorString, cursorStep);
-                Edited("Cleared");
-                changed = true;
-            }
-
-            if (kb.lKey.wasPressedThisFrame)
-            {
-                pendingDigit = -1;
-                if (riff.SetLink(cursorString, cursorStep))
-                {
-                    Edited("Link");
-                    changed = true;
-                }
-                else
-                {
-                    Debug.Log("[Tab] Can't link here: there's no earlier note on this string.");
-                }
-            }
-
-            if (kb.rKey.wasPressedThisFrame)
-            {
-                pendingDigit = -1;
-                riff.SetRestColumn(cursorStep);
-                Edited("Rest (whole column)");
-                changed = true;
-            }
-
-            if (kb.sKey.wasPressedThisFrame)
-            {
-                panel.AskName(riffName, SaveRiff);
-                return;
-            }
-
-            if (kb.fKey.wasPressedThisFrame)
-            {
-                IfOkToLeave(() => panel.AskWhichRiff(riffName, OpenRiff));
-                return;
-            }
-
-            if (kb.gKey.wasPressedThisFrame)
-            {
-                var choices = new List<string> { NoGenre };
-                choices.AddRange(Genres.All);
-                panel.AskFromList("GENRE", choices, riff.genre, SetGenre);
-                return;
-            }
-
-            if (kb.mKey.wasPressedThisFrame)
-            {
-                SwitchMeasures();
-                return;
-            }
-
-            if (kb.nKey.wasPressedThisFrame)
-            {
-                IfOkToLeave(() => ShowRiff(NewRiff(), ""));
-                return;
-            }
-
-            if (stage != null)
-            {
-                if (kb.iKey.wasPressedThisFrame)
-                {
-                    AskWhichGuitar();
-                    return;
-                }
-                if (kb.cKey.wasPressedThisFrame)
-                {
-                    stage.NextGuitarist(cursorStep);
-                    changed = true;
-                }
-                if (kb.zKey.wasPressedThisFrame) stage.ToggleCloseUp();
-            }
-
-            if (kb.escapeKey.wasPressedThisFrame && RoomVisit.IsAway)
-            {
-                IfOkToLeave(BackToRoom);
-                return;
-            }
-
-            if (kb.homeKey.wasPressedThisFrame) changed |= MoveCursor(0, -cursorStep);
-
-            if (kb.spaceKey.wasPressedThisFrame)
-            {
-                if (player.IsPlaying) player.Stop();
-                else player.Play(cursorStep);
-                UpdatePlayhead();
-            }
-
-            if (kb.oKey.wasPressedThisFrame)
-            {
-                player.Loop = !player.Loop;
-                changed = true;
-            }
-
-            if (kb.aKey.wasPressedThisFrame)
-            {
-                riff.ampOn = !riff.ampOn;
-                player.AmpOn = riff.ampOn;
-                unsaved = true;
-                changed = true;
-            }
-
-            if (kb.minusKey.wasPressedThisFrame || kb.numpadMinusKey.wasPressedThisFrame) changed |= ChangeTempo(-TempoChange);
-            if (kb.equalsKey.wasPressedThisFrame || kb.numpadPlusKey.wasPressedThisFrame) changed |= ChangeTempo(TempoChange);
-
             if (changed) Redraw();
+
+            if (KeyButton.HandleKeys(kb, buttons) || !kb.escapeKey.wasPressedThisFrame) return;
+            if (screens.Request != null) screens.Show(Places.Songs);
+            else if (RoomVisit.IsAway) screens.BackToRoom();
         }
 
         void UpdatePlayhead()
@@ -440,11 +610,11 @@ namespace Shredmancer.Tab
             if (startedOrStopped) UpdateReadout();
         }
 
-        bool ChangeTempo(int change)
+        void ChangeTempo(int change)
         {
             riff.tempo = Mathf.Clamp(riff.tempo + change, Riff.MinTempo, Riff.MaxTempo);
             unsaved = true;
-            return true;
+            Redraw();
         }
 
         bool MoveCursor(int dString, int dStep)
@@ -481,6 +651,13 @@ namespace Shredmancer.Tab
 
         void TypeDigit(int digit)
         {
+            if (riff.instrument == Instruments.Drums)
+            {
+                riff.SetFret(cursorString, cursorStep, 0);
+                Edited("Hit");
+                return;
+            }
+
             int fret = digit;
             bool combine = pendingDigit >= 0
                            && Time.unscaledTime - pendingDigitTime <= twoDigitWindow
@@ -512,6 +689,7 @@ namespace Shredmancer.Tab
         void UpdateReadout()
         {
             if (readout != null) readout.text = BuildReadout();
+            DrawButtons();
         }
 
         string BuildReadout()
@@ -521,19 +699,10 @@ namespace Shredmancer.Tab
             int beat = cursorStep % spm / riff.stepsPerBeat + 1;
             int sixteenth = cursorStep % riff.stepsPerBeat + 1;
 
-            var sb = new StringBuilder();
-            sb.AppendLine($"Riff: {(riffName == "" ? "untitled" : riffName)}{(unsaved ? " (unsaved)" : "")}    " +
-                          $"Save (S)    Open (F)    New (N)    Genre: {(riff.genre == Genres.None ? "none" : riff.genre)} (G)    Measures: {riff.measures} (M)    {notice}");
-            sb.AppendLine($"{(player.IsPlaying ? "Playing" : "Stopped")} (Space)    Tempo {riff.tempo} (- and =)    " +
-                          $"Loop {(player.Loop ? "on" : "off")} (O)    Amp {(player.AmpOn ? "on" : "off")} (A)    Home: back to start{(RoomVisit.IsAway ? "    Back to the room (Esc)" : "")}");
-            sb.AppendLine($"String {cursorString + 1} ({Riff.NoteName(riff.tuning[cursorString])})    " +
-                          $"Step {cursorStep + 1}/{riff.StepCount}    " +
-                          $"Measure {measure}, beat {beat}, 16th {sixteenth}");
-            sb.AppendLine($"Cell: {DescribeCell(cursorString, cursorStep)}" +
-                          (stage != null ? $"    Guitar: {stage.Guitar.guitarName}, {riff.maxFret} frets (I)    Player: {stage.Current.name} (C)    View (Z)" : ""));
-            sb.AppendLine();
-            sb.Append("<mspace=0.6em>").Append(riff.ToAsciiTab()).Append("</mspace>");
-            return sb.ToString();
+            string line = riff.instrument == Instruments.Drums ? Instruments.DrumName(riff.tuning[cursorString])
+                                                               : $"String {cursorString + 1} ({Riff.NoteName(riff.tuning[cursorString])})";
+            return $"Measure {measure}, beat {beat}, 16th {sixteenth}     {line}     {DescribeCell(cursorString, cursorStep)}\n\n" +
+                   $"<mspace=0.6em>{riff.ToAsciiTab()}</mspace>";
         }
 
         string DescribeCell(int s, int step)
@@ -542,6 +711,7 @@ namespace Shredmancer.Tab
             switch (cell.type)
             {
                 case CellType.Fret:
+                    if (riff.instrument == Instruments.Drums) return "Hit";
                     int steps = riff.GetDurationSteps(s, step);
                     return $"Fret {cell.fret} = {Riff.NoteName(riff.GetPitch(s, cell.fret))}, " +
                            $"lasts {steps} sixteenth{(steps == 1 ? "" : "s")}";

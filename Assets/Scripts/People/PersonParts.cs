@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Shredmancer.Characters
 {
-    // The box of parts that people are made from. The menu item Shredmancer > Create Character Creator Scene
+    // The box of parts that people are made from. The menu item Shredmancer > Scenes > Create Character Creator Scene
     // fills it in. To add a shirt or a nose, add its picture there and it shows up in the creator and in crowds.
     public class PersonParts : ScriptableObject
     {

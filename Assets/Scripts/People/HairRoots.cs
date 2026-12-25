@@ -10,33 +10,37 @@ namespace Shredmancer.Characters
     // so what you cut stays cut. Adding or moving places makes saved haircuts useless.
     public static class HairRoots
     {
-        const int Spread = 150, Row = 14, BeardColumns = 13, BeardRows = 6, MoustachePlaces = 6;
+        const int Spread = 450, Row = 24, BeardColumns = 17, BeardRows = 8, MoustachePlaces = 10;
 
         public const int Scalp = Spread + Row; // the first ones are on the scalp,
         public const int Beard = BeardColumns * BeardRows; // then come the cheeks and the chin,
         public const int Count = Scalp + Beard + MoustachePlaces; // and then the upper lip
 
         // From the middle of the head, 1 long, with the face along +Z.
-        public static readonly Vector3[] Directions = Place();
+        public static readonly Vector3[] Directions = Place(Spread, Row, BeardColumns, BeardRows, MoustachePlaces);
+
+        // There used to be fewer of them. Only for bringing old haircuts over.
+        public const int OldScalp = 164, OldCount = 248;
+        public static Vector3[] Old() => Place(150, 14, 13, 6, 6);
 
         public static bool OnScalp(int root) => root < Scalp;
         public static bool OnLip(int root) => root >= Scalp + Beard;
 
-        static Vector3[] Place()
+        static Vector3[] Place(int spread, int row, int columns, int rows, int lip)
         {
-            var all = new Vector3[Count];
+            var all = new Vector3[spread + row + columns * rows + lip];
             int n = 0;
-            for (int i = 0; i < Spread; i++) all[n++] = Spiral(i, Spread);
+            for (int i = 0; i < spread; i++) all[n++] = Spiral(i, spread);
             // A tight row over the middle of the head, or a mohawk would have holes.
-            for (int i = 0; i < Row; i++)
+            for (int i = 0; i < row; i++)
             {
-                float over = Mathf.Lerp(50f, 158f, (i + 0.5f) / Row) * Mathf.Deg2Rad;
+                float over = Mathf.Lerp(50f, 158f, (i + 0.5f) / row) * Mathf.Deg2Rad;
                 all[n++] = new Vector3(i % 2 * 0.1f - 0.05f, Mathf.Sin(over), Mathf.Cos(over)).normalized;
             }
-            for (int r = 0; r < BeardRows; r++)
-            for (int c = 0; c < BeardColumns; c++)
-                all[n++] = Face(Mathf.Lerp(-82f, 82f, (c + (r % 2) * 0.5f) / (BeardColumns - 0.5f)), Mathf.Lerp(-8f, -74f, r / (BeardRows - 1f)));
-            for (int i = 0; i < MoustachePlaces; i++) all[n++] = Face(Mathf.Lerp(-21f, 21f, i / (MoustachePlaces - 1f)), -22.5f);
+            for (int r = 0; r < rows; r++)
+            for (int c = 0; c < columns; c++)
+                all[n++] = Face(Mathf.Lerp(-82f, 82f, (c + (r % 2) * 0.5f) / (columns - 0.5f)), Mathf.Lerp(-8f, -74f, r / (rows - 1f)));
+            for (int i = 0; i < lip; i++) all[n++] = Face(Mathf.Lerp(-21f, 21f, i / (lip - 1f)), -22.5f);
             return all;
         }
 
@@ -58,15 +62,19 @@ namespace Shredmancer.Characters
         public static bool In(HairRegion region, int root)
         {
             if (!OnScalp(root)) return region == HairRegion.Beard;
-            if (region == HairRegion.Head) return true;
-            Vector3 d = Directions[root];
+            return region == HairRegion.Head || region == On(Directions[root]);
+        }
+
+        // Which zone of the scalp a direction points at.
+        public static HairRegion On(Vector3 d)
+        {
             HairRegion home;
             if (Mathf.Abs(d.x) < 0.6f && (d.z > 0.25f && d.y > 0.25f || d.z > 0f && d.y > 0.7f)) // everything that can hang over the face
                 home = HairRegion.Front;
             else if (d.y > 0.66f && Mathf.Abs(d.x) < 0.55f) home = HairRegion.Top;
             else if (Mathf.Abs(d.x) > 0.55f) home = HairRegion.Sides;
             else home = HairRegion.Back;
-            return region == home;
+            return home;
         }
 
         // The places closest to a spot, and how much each one counts there.

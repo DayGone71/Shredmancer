@@ -9,7 +9,28 @@ EditorBuildSettings:
     path: Assets/Scenes/PracticeRoom.unity
     guid: a5c97544a8ebc0241aa09e88236d1fff
   - enabled: 1
+    path: Assets/Scenes/Street.unity
+    guid: 933309d39a5e929428c7314fc24cfead
+  - enabled: 1
+    path: Assets/Scenes/Venue.unity
+    guid: 3e370a541744a5f46b915d8061f9ace5
+  - enabled: 1
+    path: Assets/Scenes/BigVenue.unity
+    guid: 3b689fd4cb30ea34c8e09542151b5776
+  - enabled: 1
     path: Assets/Scenes/TabEditor.unity
     guid: 6bd5a738b92bd7848a8fd77ad7f24bcf
+  - enabled: 1
+    path: Assets/Scenes/Windmill.unity
+    guid: 043f6ed39072333448cb0e2a2ee2f714
+  - enabled: 1
+    path: Assets/Scenes/GuitarGame.unity
+    guid: 6a55dbb3223016f4c80002cc7e5b640a
+  - enabled: 1
+    path: Assets/Scenes/CharacterCreator.unity
+    guid: 6311b0a3feb95f949a97f688fba65a34
+  - enabled: 1
+    path: Assets/Scenes/CharacterLineup.unity
+    guid: bf50a13937959a14d8749d63cada4445
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

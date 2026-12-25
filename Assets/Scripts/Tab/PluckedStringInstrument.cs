@@ -26,8 +26,9 @@ namespace Shredmancer.Tab
         readonly int sampleRate;
         uint noise = 22222;
 
-        public PluckedStringInstrument(int stringCount, int sampleRate)
+        public PluckedStringInstrument(int stringCount, int sampleRate, int take = 0)
         {
+            noise += (uint)take * 7919; // every take picks the strings slightly differently
             this.sampleRate = sampleRate;
             voices = new Voice[stringCount];
             for (int i = 0; i < stringCount; i++)

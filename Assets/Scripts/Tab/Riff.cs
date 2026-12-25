@@ -14,9 +14,13 @@ namespace Shredmancer.Tab
 
         static readonly string[] NoteNames = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
 
+        // Time signatures to choose from: 7 means 7/4.
+        public static readonly int[] Meters = { 2, 3, 4, 5, 6, 7 };
+
         public const int MinTempo = 40;
         public const int MaxTempo = 300;
 
+        public string instrument = Instruments.Guitar;
         public int tempo = 120;          // beats per minute
         public string genre = Genres.None;
         public bool ampOn = true;        // false = clean guitar
@@ -98,6 +102,7 @@ namespace Shredmancer.Tab
         {
             var copy = new Riff(tuning, count, maxFret)
             {
+                instrument = instrument,
                 tempo = tempo,
                 genre = genre,
                 ampOn = ampOn,
@@ -112,6 +117,28 @@ namespace Shredmancer.Tab
                     if (source != null && source.InRange(s, step)) copy.cells[copy.Index(s, step)] = source.Get(s, step);
                 }
             return copy;
+        }
+
+        // A copy of this riff in another time signature. Every measure is cut short or gets silence at the end.
+        public Riff WithMeter(int beats)
+        {
+            var copy = WithMeasures(measures);
+            copy.beatsPerMeasure = beats;
+            copy.cells = new TabCell[copy.StringCount * copy.StepCount];
+            int kept = System.Math.Min(StepsPerMeasure, copy.StepsPerMeasure);
+            for (int s = 0; s < StringCount; s++)
+                for (int measure = 0; measure < measures; measure++)
+                    for (int step = 0; step < kept; step++)
+                        copy.cells[copy.Index(s, measure * copy.StepsPerMeasure + step)] = Get(s, measure * StepsPerMeasure + step);
+            return copy;
+        }
+
+        public int NoteCount()
+        {
+            int count = 0;
+            foreach (TabCell cell in cells)
+                if (cell.type == CellType.Fret) count++;
+            return count;
         }
 
         // ---------- Editing ----------
@@ -143,6 +170,7 @@ namespace Shredmancer.Tab
         // Plain-text tab, e.g.  E |---5--L--L--7--|   Long riffs continue on a new row.
         public string ToAsciiTab(int measuresPerRow = 2)
         {
+            if (beatsPerMeasure > 4) measuresPerRow = 1; // long measures need the room
             var sb = new StringBuilder();
             int stepsPerRow = measuresPerRow * StepsPerMeasure;
             for (int start = 0; start < StepCount; start += stepsPerRow)
@@ -157,11 +185,11 @@ namespace Shredmancer.Tab
         {
             for (int s = 0; s < StringCount; s++)
             {
-                sb.Append(NoteName(tuning[s], false).PadRight(2)).Append('|');
+                sb.Append(Instruments.LineLabel(instrument, tuning[s]).PadRight(2)).Append('|');
                 for (int step = start; step < end; step++)
                 {
                     TabCell c = Get(s, step);
-                    string t = c.type == CellType.Fret ? c.fret.ToString()
+                    string t = c.type == CellType.Fret ? (instrument == Instruments.Drums ? "x" : c.fret.ToString())
                              : c.type == CellType.Link ? "L"
                              : "-";
                     sb.Append(t.PadLeft(2, '-')).Append('-');

@@ -5,8 +5,8 @@ using UnityEngine.Rendering;
 
 namespace Shredmancer.Pit
 {
-    // Everybody who is only standing there. Each of them is a simple copy of a real person, frozen in one
-    // pose, with two joints: one at the feet and one in the neck, which is enough to nod to the music.
+    // Everybody who is only standing there. Each of them is a simple copy of a real person that takes over
+    // whatever pose the real one was in. After that only the feet, the neck and sometimes an arm move.
     // All their clothes and faces go into one big picture, so ten people are drawn as if they were one thing.
     // The real person waits, switched off, until somebody gets close. See PitMosher.Wake.
     public class StillCrowd
@@ -43,6 +43,14 @@ namespace Shredmancer.Pit
             public readonly List<(int first, Look look)> parts = new List<(int, Look)>();
             public Vector3 neck, start, last;
             public Transform feet, head;
+            public readonly List<byte> joints = new List<byte>(); // for every corner, the joint it hangs on
+            public Vector3[] places;                              // where the joints were when the copy was made
+            public Quaternion[] turns;
+            public Transform[] bones;                             // the joints, then the things in their hand
+            public Quaternion headTurn = Quaternion.identity;
+            public readonly Vector3[] armPlace = new Vector3[6];  // the right arm, twice: resting, and in the middle of a gesture
+            public readonly Quaternion[] armTurn = new Quaternion[6];
+            public float gesture;
             public SkinnedMeshRenderer drawnBy;
         }
 
@@ -55,14 +63,22 @@ namespace Shredmancer.Pit
 
         readonly List<Copy> copies = new List<Copy>();
         readonly Dictionary<(string, bool), Shape> simple = new Dictionary<(string, bool), Shape>();
+        Material shared;
         readonly List<Object> made = new List<Object>();
 
+        const int Torso = 0, Head = 1, RightArm = 5, RightHand = 7, Held = 14; // see PitFigure.Joints
+
         // Copies somebody exactly as they stand now, hair and all. Do this before PartMerger gets to them.
-        public int Add(Transform person, Transform neck)
+        // held: things in their right hand, which Hold shows and hides.
+        public int Add(Transform person, Transform[] joints, params Transform[] held)
         {
             var copy = new Copy { start = person.position };
             Matrix4x4 home = Matrix4x4.TRS(person.position, person.rotation, Vector3.one).inverse;
-            copy.neck = home.MultiplyPoint3x4(neck.position);
+            copy.neck = home.MultiplyPoint3x4(joints[Head].position);
+            Quaternion back = Quaternion.Inverse(person.rotation);
+            copy.places = joints.Select(joint => back * (joint.position - person.position)).ToArray();
+            copy.turns = joints.Select(joint => back * joint.rotation).ToArray();
+            var all = joints.Concat(held).ToArray();
             var block = new MaterialPropertyBlock();
 
             foreach (MeshRenderer renderer in person.GetComponentsInChildren<MeshRenderer>())
@@ -92,6 +108,7 @@ namespace Shredmancer.Pit
                 // A simpler face is flatter, so the eyes have to lie deeper to stay behind their lids.
                 if (own != null && renderer.GetComponent<Characters.Eyes>() != null) place *= Matrix4x4.TRS(Vector3.zero, Quaternion.identity, Vector3.one * 0.97f);
 
+                byte joint = JointOf(renderer.transform);
                 int first = copy.vertices.Count;
                 Vector2 low = Vector2.positiveInfinity, high = Vector2.negativeInfinity;
                 for (int i = 0; i < shape.vertices.Length; i++)
@@ -102,6 +119,7 @@ namespace Shredmancer.Pit
                     low = Vector2.Min(low, uv);
                     high = Vector2.Max(high, uv);
                     copy.uvs.Add(uv);
+                    copy.joints.Add(joint);
                 }
                 for (int i = 0; i < shape.triangles.Length; i += 3)
                 {
@@ -115,6 +133,16 @@ namespace Shredmancer.Pit
             }
             copies.Add(copy);
             return copies.Count - 1;
+
+            byte JointOf(Transform part)
+            {
+                for (; part != null && part != person; part = part.parent)
+                {
+                    int joint = System.Array.IndexOf(all, part);
+                    if (joint >= 0) return (byte)joint;
+                }
+                return Torso;
+            }
         }
 
         // The whole picture, unless they use more than that because it repeats.
@@ -129,7 +157,7 @@ namespace Shredmancer.Pit
         public void Finish(Transform parent, Material material)
         {
             if (copies.Count == 0) return;
-            material = Keep(new Material(material));
+            material = shared = Keep(new Material(material));
             Dictionary<Look, Rect> places = PaintAtlas(material);
 
             // People who stand together are drawn together, so those behind you can be skipped.
@@ -142,6 +170,7 @@ namespace Shredmancer.Pit
                 copy.vertices.Clear();
                 copy.normals.Clear();
                 copy.uvs.Clear();
+                copy.joints.Clear();
                 copy.triangles.Clear();
                 copy.parts.Clear();
             }
@@ -217,39 +246,50 @@ namespace Shredmancer.Pit
 
             foreach (Copy copy in group)
             {
-                int start = vertices.Count, feet = bones.Count;
+                int start = vertices.Count, first = bones.Count;
                 vertices.AddRange(copy.vertices);
                 normals.AddRange(copy.normals);
                 foreach (int corner in copy.triangles) triangles.Add(start + corner);
                 for (int p = 0; p < copy.parts.Count; p++)
                 {
-                    (int first, Look look) = copy.parts[p];
+                    (int from, Look look) = copy.parts[p];
                     int end = p + 1 < copy.parts.Count ? copy.parts[p + 1].first : copy.uvs.Count;
                     places.TryGetValue(look, out Rect place);
-                    for (int i = first; i < end; i++)
+                    for (int i = from; i < end; i++)
                     {
                         float across = look.picture == null ? 0.5f : Mathf.InverseLerp(look.window.xMin, look.window.xMax, copy.uvs[i].x);
                         float up = look.picture == null ? 0.5f : Mathf.InverseLerp(look.window.yMin, look.window.yMax, copy.uvs[i].y);
                         uvs.Add(new Vector2(place.x + place.width * across, place.y + place.height * up));
                     }
                 }
-                // The head nods. Long hair comes along at the top and stays on the back further down.
-                foreach (Vector3 vertex in copy.vertices)
+                for (int i = 0; i < copy.vertices.Count; i++)
                 {
-                    float share = Mathf.Clamp01(1f + (vertex.y - copy.neck.y) / 0.2f);
-                    if (MoshPit.Flat(vertex - copy.neck).magnitude > 0.3f) share = 0f; // raised hands
-                    weights.Add(new BoneWeight { boneIndex0 = feet, weight0 = 1f - share, boneIndex1 = feet + 1, weight1 = share });
+                    int joint = copy.joints[i];
+                    // The head nods. Long hair comes along at the top and stays on the back further down.
+                    float share = joint == Head ? Mathf.Clamp01(1f + (copy.vertices[i].y - copy.neck.y) / 0.2f) : 1f;
+                    weights.Add(new BoneWeight { boneIndex0 = first + joint, weight0 = share, boneIndex1 = first + Torso, weight1 = 1f - share });
                 }
                 copy.feet = new GameObject("Feet").transform;
                 copy.feet.SetParent(holder, false);
-                copy.head = new GameObject("Neck").transform;
-                copy.head.SetParent(copy.feet, false);
-                copy.head.localPosition = copy.neck;
                 copy.drawnBy = renderer;
-                bones.Add(copy.feet);
-                bones.Add(copy.head);
-                poses.Add(Matrix4x4.identity);
-                poses.Add(Matrix4x4.Translate(-copy.neck));
+                copy.bones = new Transform[Held + 2];
+                for (int joint = 0; joint < copy.bones.Length; joint++)
+                {
+                    bool held = joint >= Held;
+                    Transform bone = copy.bones[joint] = new GameObject("Joint").transform;
+                    bone.SetParent(held ? copy.bones[RightHand] : copy.feet, false);
+                    Vector3 place = copy.places[held ? RightHand : joint];
+                    Quaternion turn = copy.turns[held ? RightHand : joint];
+                    if (held) bone.localScale = Vector3.zero;
+                    else
+                    {
+                        bone.localPosition = place;
+                        bone.localRotation = turn;
+                    }
+                    bones.Add(bone);
+                    poses.Add(Matrix4x4.TRS(place, turn, Vector3.one).inverse);
+                }
+                copy.head = copy.bones[Head];
                 bounds.Encapsulate(Room(holder, copy.start));
             }
 
@@ -273,12 +313,59 @@ namespace Shredmancer.Pit
 
         public void Show(int who, bool shown) => copies[who].feet.localScale = shown ? Vector3.one : Vector3.zero;
 
-        // nod: 0 to 1, head down.
-        public void Place(int who, Vector3 position, float yaw, float nod)
+        // Takes over the pose of the real body. gesture: remember this one as the end of a gesture of the right arm.
+        public void Pose(int who, Transform[] joints, Vector3 position, float yaw, bool gesture)
+        {
+            Copy copy = copies[who];
+            Quaternion back = Quaternion.Euler(0f, -yaw, 0f);
+            for (int i = 0; i < joints.Length; i++)
+            {
+                Vector3 place = back * (joints[i].position - position);
+                Quaternion turn = back * joints[i].rotation;
+                if (i >= RightArm && i <= RightHand)
+                {
+                    int arm = i - RightArm;
+                    copy.armPlace[arm + 3] = place;
+                    copy.armTurn[arm + 3] = turn;
+                    if (gesture) continue;
+                    copy.armPlace[arm] = place;
+                    copy.armTurn[arm] = turn;
+                }
+                if (gesture) continue;
+                if (i == Head) copy.headTurn = turn;
+                copy.bones[i].localPosition = place;
+                copy.bones[i].localRotation = turn;
+            }
+            copy.gesture = 0f;
+        }
+
+        public void Hold(int who, int thing, bool shown) => copies[who].bones[Held + thing].localScale = shown ? Vector3.one : Vector3.zero;
+
+        // Far away and in the dark: used while you're on stage. dark: 0 to 1.
+        public void Darken(float dark)
+        {
+            if (copies.Count == 0) return;
+            float left = 1f - 0.75f * dark;
+            shared.color = new Color(left, left, left, 1f);
+            foreach (SkinnedMeshRenderer renderer in copies.Select(copy => copy.drawnBy).Distinct())
+                renderer.shadowCastingMode = dark > 0.5f ? ShadowCastingMode.Off : ShadowCastingMode.On;
+        }
+
+        // nod: 0 to 1, head down. gesture: 0 to 1, how far the right arm is.
+        public void Place(int who, Vector3 position, float yaw, float nod, float gesture = 0f)
         {
             Copy copy = copies[who];
             copy.feet.SetPositionAndRotation(position, Quaternion.Euler(4f * nod, yaw, 0f));
-            copy.head.localRotation = Quaternion.Euler(24f * nod, 0f, 0f);
+            copy.head.localRotation = Quaternion.Euler(24f * nod, 0f, 0f) * copy.headTurn;
+            if (Mathf.Abs(gesture - copy.gesture) > 0.004f)
+            {
+                copy.gesture = gesture;
+                for (int i = 0; i < 3; i++)
+                {
+                    copy.bones[RightArm + i].localPosition = Vector3.Lerp(copy.armPlace[i], copy.armPlace[i + 3], gesture);
+                    copy.bones[RightArm + i].localRotation = Quaternion.Slerp(copy.armTurn[i], copy.armTurn[i + 3], gesture);
+                }
+            }
 
             if ((position - copy.last).sqrMagnitude < 0.0001f) return;
             copy.last = position;

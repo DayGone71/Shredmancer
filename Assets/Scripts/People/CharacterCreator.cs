@@ -4,24 +4,26 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using Shredmancer.World;
 
 namespace Shredmancer.Characters
 {
-    // The character creator, one step at a time: body, face, hair, clothes. Drag to turn (with the right mouse
-    // button while a barber's tool is in your hand), scroll to zoom, hold Space to windmill.
+    // The character creator, one step at a time: body, face, hair, clothes. The right mouse button looks around
+    // and never does anything else, scroll to zoom, hold Space to windmill.
     // The random button is the same one that fills the club, and "Show a crowd" lines up twelve of its people.
-    public class CharacterCreator : MonoBehaviour
+    public class CharacterCreator : MonoBehaviour, IBeforeLeaving
     {
         public Camera view;
         public CreatorPanel panel;
         public float whirlsPerSecond = 1.6f;
 
         const int CrowdSize = 12;
+        const float Lowest = -4f, Highest = 72f; // degrees the camera looks down
 
         PersonRecipe recipe;
         WindmillBody body;
         HairChair chair;
-        float facing, distance = 3.6f, wanted = 3.6f, turn, whirl;
+        float facing, distance = 3.6f, wanted = 3.6f, turn, whirl, lookDown = 4.5f;
         bool changed, dragging;
         readonly List<WindmillBody> crowd = new List<WindmillBody>();
 
@@ -43,7 +45,7 @@ namespace Shredmancer.Characters
             panel.HairChanged += () => chair.Regrow();
             panel.Opened += step => wanted = step == CreatorControls.FaceStep ? 1.25f : step == CreatorControls.HairStep ? 1.55f : 3.6f;
             panel.Finished += Save;
-            if (!TryLoad()) RollAll();
+            if (!TakeBack() && !TryLoad()) RollAll();
         }
 
         static PersonDice Dice() => new PersonDice(Environment.TickCount ^ UnityEngine.Random.Range(0, int.MaxValue));
@@ -84,12 +86,37 @@ namespace Shredmancer.Characters
             try
             {
                 File.WriteAllText(SavePath, JsonUtility.ToJson(recipe, true));
+                File.Delete(UnfinishedPath); // or an older one would come back next time
                 Debug.Log("[Creator] Saved " + recipe.name + " to " + SavePath);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 Debug.LogWarning("[Creator] Couldn't save: " + e.Message);
             }
+        }
+
+        // Leaving through the menu doesn't touch "Save as me", but whoever was in the chair is still there next time.
+        static string UnfinishedPath => Path.Combine(Application.persistentDataPath, "unfinished-character.json");
+
+        public void BeforeLeaving(Action leave)
+        {
+            try
+            {
+                if (recipe != null) File.WriteAllText(UnfinishedPath, JsonUtility.ToJson(recipe, true));
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Debug.LogWarning("[Creator] Couldn't keep the unfinished character: " + e.Message);
+            }
+            leave();
+        }
+
+        bool TakeBack()
+        {
+            PersonRecipe unfinished = Read(UnfinishedPath);
+            if (unfinished == null) return false;
+            Become(unfinished);
+            return true;
         }
 
         void Load() => TryLoad();
@@ -103,15 +130,17 @@ namespace Shredmancer.Characters
         }
 
         // The character you saved as yourself, or null. Other scenes can use this too.
-        public static PersonRecipe Saved()
+        public static PersonRecipe Saved() => Read(SavePath);
+
+        static PersonRecipe Read(string path)
         {
-            if (!File.Exists(SavePath)) return null;
+            if (!File.Exists(path)) return null;
             try
             {
-                string text = File.ReadAllText(SavePath);
+                string text = File.ReadAllText(path);
                 PersonRecipe saved = JsonUtility.FromJson<PersonRecipe>(text);
                 if (saved == null) return null;
-                if (text.Contains("\"lengths\"") && saved.hair.Fits) return saved;
+                if (text.Contains("\"lengths\"") && (saved.hair.Fits || saved.hair.Modernise())) return saved;
                 // Saved when hair still had no lengths of its own. Long hair can become anything.
                 saved.hair = new HairStyle { roots = saved.hair.roots, tips = saved.hair.tips };
                 saved.hair.Set(null, 0.45f);
@@ -119,7 +148,7 @@ namespace Shredmancer.Characters
             }
             catch (Exception e) when (e is ArgumentException || e is IOException)
             {
-                Debug.LogWarning("[Creator] Couldn't read " + SavePath + ": " + e.Message);
+                Debug.LogWarning("[Creator] Couldn't read " + path + ": " + e.Message);
             }
             return null;
         }
@@ -161,11 +190,16 @@ namespace Shredmancer.Characters
             if (mouse != null)
             {
                 bool overPanel = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-                bool cutting = panel.Step == CreatorControls.HairStep && chair.tool != HairChair.Tool.Turn;
+                bool cutting = panel.Step == CreatorControls.HairStep && chair.tool != HairChair.Tool.None;
                 chair.Work(mouse, cutting, overPanel);
-                if (mouse.rightButton.wasPressedThisFrame || !cutting && mouse.leftButton.wasPressedThisFrame) dragging = !overPanel;
-                if (!mouse.rightButton.isPressed && (cutting || !mouse.leftButton.isPressed)) dragging = false;
-                if (dragging) facing -= mouse.delta.ReadValue().x * 0.4f;
+                if (mouse.rightButton.wasPressedThisFrame) dragging = !overPanel;
+                if (!mouse.rightButton.isPressed) dragging = false;
+                if (dragging)
+                {
+                    Vector2 moved = mouse.delta.ReadValue();
+                    facing -= moved.x * 0.4f;
+                    lookDown = Mathf.Clamp(lookDown - moved.y * 0.3f, Lowest, Highest);
+                }
                 if (!overPanel) wanted = Mathf.Clamp(wanted - Mathf.Clamp(mouse.scroll.ReadValue().y, -1f, 1f) * 0.35f, 1.1f, 5.5f);
             }
             distance = Mathf.Lerp(distance, wanted, 1f - Mathf.Exp(-7f * Time.deltaTime));
@@ -189,8 +223,9 @@ namespace Shredmancer.Characters
             float tall = body.GetComponent<Person>().height;
             float aim = Mathf.Lerp(tall * 0.86f, tall * 0.55f, Mathf.InverseLerp(1.1f, 3.4f, distance));
             float across = distance * Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad) * view.aspect * 0.34f;
-            // It looks along -Z, so the left of the screen is +X.
-            view.transform.SetPositionAndRotation(new Vector3(across, aim + 0.08f * distance, distance + 0.9f), Quaternion.Euler(4.5f, 180f, 0f));
+            // It goes around the point it looks at. It looks along -Z, so its own right is -X.
+            Quaternion look = Quaternion.Euler(lookDown, 180f, 0f);
+            view.transform.SetPositionAndRotation(new Vector3(0f, aim, 0f) - look * new Vector3(across, 0f, distance + 0.9f), look);
         }
     }
 }
