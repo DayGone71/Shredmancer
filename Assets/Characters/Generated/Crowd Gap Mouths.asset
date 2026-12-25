@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d98beadf10c448f42b5e970d393f9180, type: 3}
+  m_Name: Crowd Gap Mouths
+  m_EditorClassIdentifier: Assembly-CSharp::Shredmancer.Characters.MouthSet
+  pictures:
+  - {fileID: 2800000, guid: 38592dfa1030d15459c4f2e50e1e1cbd, type: 3}
+  - {fileID: 2800000, guid: 3cdd1367de8c3f64086aa82f47bb9e17, type: 3}
+  - {fileID: 2800000, guid: 7e22b8394cbbdcd45a5e79161e622452, type: 3}
+  - {fileID: 2800000, guid: a8967eed1b3cc334e81097645e71836c, type: 3}
+  - {fileID: 2800000, guid: 548b84aaf7f744d4eb72e12d8b844cfb, type: 3}
+  - {fileID: 2800000, guid: 8c21d8f2691ca6b4c89e679acbbc68a7, type: 3}
+  - {fileID: 2800000, guid: 7324dddd7bff4da4e957a3468b71c7c3, type: 3}
+  lipDrop: []
+  chuckle: 0

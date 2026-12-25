@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d98beadf10c448f42b5e970d393f9180, type: 3}
+  m_Name: Crowd Full Mouths
+  m_EditorClassIdentifier: Assembly-CSharp::Shredmancer.Characters.MouthSet
+  pictures:
+  - {fileID: 2800000, guid: 5c688bac3bf9a824d8dcb42ce179ec5d, type: 3}
+  - {fileID: 2800000, guid: dc907465e3f7ca5429c0ac64edd19c1d, type: 3}
+  - {fileID: 2800000, guid: 7dae42273aeac5b4197410383b441513, type: 3}
+  - {fileID: 2800000, guid: 93f4aab624959e24f9ab26503f390328, type: 3}
+  - {fileID: 2800000, guid: e947ca7fd845c8b4585c57974b94b7f0, type: 3}
+  - {fileID: 2800000, guid: 6403e5ee86e20f643a2f66f4504e4a5b, type: 3}
+  - {fileID: 2800000, guid: 2846ad282605e82449e14b1e48b4e819, type: 3}
+  lipDrop: []
+  chuckle: 0

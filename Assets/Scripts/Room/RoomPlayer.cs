@@ -1,0 +1,194 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Shredmancer.Room
+{
+    // First-person walking, looking, and pressing E on things.
+    //   WASD / arrows  walk
+    //   Mouse          look
+    //   E              use what you're looking at
+    //   Left Shift     hold: the reticle stays on that thing and only your head turns, so you can
+    //                  use it with E while watching something else. Let go and you look back at it.
+    //                  It does nothing when there's nothing to use, so Shift can also be for running.
+    //   Esc            let go of the mouse (click to grab it again)
+    [RequireComponent(typeof(CharacterController))]
+    public class RoomPlayer : MonoBehaviour
+    {
+        public Transform eyes; // the camera
+        public RoomHud hud;
+        public float walkSpeed = 2.4f;      // metres per second
+        public float mouseSpeed = 0.1f;     // degrees per pixel
+        public float reach = 2.2f;          // metres
+
+        [Header("How far the head turns while you hold Shift (degrees)")]
+        public float headTurn = 80f;
+        public float headUp = 65f;
+        public float headDown = 70f;
+        public float headReturn = 14f; // how fast you look back afterwards
+
+        CharacterController body;
+        Camera view;
+        RoomSpot[] spots;
+        float yaw, pitch;
+        int grabbedFrame;
+
+        RoomSpot held;     // what Shift keeps the reticle on, or null
+        Vector3 heldPoint; // exactly where, in the world
+        bool holding;      // false while the head is on its way back
+        float headYaw, headPitch; // on top of yaw and pitch
+
+        public Vector2 Look => new Vector2(yaw, pitch);
+
+        // Back from a duel, so take the mouse again.
+        void OnEnable() => GrabMouse();
+
+        void OnDisable()
+        {
+            ReleaseMouse();
+            LetGo();
+        }
+
+        void Start()
+        {
+            body = GetComponent<CharacterController>();
+            view = eyes.GetComponent<Camera>();
+            spots = FindObjectsByType<RoomSpot>(FindObjectsSortMode.None);
+            yaw = transform.eulerAngles.y;
+
+            if (RoomVisit.TryGetPlace(out Vector3 place, out Vector2 look))
+            {
+                body.enabled = false; // otherwise it moves us straight back
+                transform.position = place;
+                body.enabled = true;
+                yaw = look.x;
+                pitch = look.y;
+            }
+            Turn(Vector2.zero);
+        }
+
+        void Update()
+        {
+            Keyboard kb = Keyboard.current;
+            Mouse mouse = Mouse.current;
+            if (kb == null || mouse == null) return;
+
+            if (hud.Panel.IsOpen) // it takes all the keys
+            {
+                body.SimpleMove(Vector3.zero);
+                hud.ShowPrompt("");
+                hud.Panel.HandleKeys(kb);
+                return;
+            }
+
+            bool grabbed = Cursor.lockState == CursorLockMode.Locked;
+            if (grabbed && Time.frameCount > grabbedFrame && kb.escapeKey.wasPressedThisFrame) ReleaseMouse();
+            else if (!grabbed && mouse.leftButton.wasPressedThisFrame) GrabMouse();
+            // Grabbing the mouse makes it jump, so skip that movement.
+            else if (grabbed && Time.frameCount > grabbedFrame + 2) Turn(mouse.delta.ReadValue() * mouseSpeed);
+
+            if (held != null) HoldStill(kb);
+            if (held == null) Walk(kb);
+
+            RoomSpot spot = held != null ? held : FindSpot();
+            if (held == null && spot != null && kb.leftShiftKey.wasPressedThisFrame) Hold(spot);
+
+            hud.ShowPrompt(spot != null ? "E    " + spot.prompt + (held == null ? ShiftHint : "") : grabbed ? "" : "Click to look around");
+            if (held != null) hud.PinReticle(view, heldPoint);
+            else hud.CentreReticle();
+            if (spot != null) spot.LookedAt(this);
+            if (spot != null && kb.eKey.wasPressedThisFrame) spot.Use(this);
+        }
+
+        const string ShiftHint = "\n<size=60%><color=#FFFFFF99>Hold Shift to look around while you use it</color></size>";
+
+        void Hold(RoomSpot spot)
+        {
+            held = spot;
+            heldPoint = eyes.position + eyes.forward * spot.DistanceAlong(eyes.position, eyes.forward, reach);
+            holding = true;
+        }
+
+        // The feet stay put. Once Shift is up, the head glides back to where it was.
+        void HoldStill(Keyboard kb)
+        {
+            body.SimpleMove(Vector3.zero);
+            holding = kb.leftShiftKey.isPressed;
+            if (holding) return;
+
+            float left = Mathf.Exp(-Time.deltaTime * headReturn);
+            headYaw *= left;
+            headPitch *= left;
+            if (Mathf.Abs(headYaw) + Mathf.Abs(headPitch) < 0.3f) LetGo();
+            Aim();
+        }
+
+        void LetGo()
+        {
+            held = null;
+            holding = false;
+            headYaw = headPitch = 0f;
+        }
+
+        void Walk(Keyboard kb)
+        {
+            float sideways = Pressed(kb.dKey.isPressed || kb.rightArrowKey.isPressed) - Pressed(kb.aKey.isPressed || kb.leftArrowKey.isPressed);
+            float forwards = Pressed(kb.wKey.isPressed || kb.upArrowKey.isPressed) - Pressed(kb.sKey.isPressed || kb.downArrowKey.isPressed);
+            Vector3 direction = Vector3.ClampMagnitude(new Vector3(sideways, 0f, forwards), 1f); // diagonals aren't faster
+            body.SimpleMove(transform.rotation * direction * walkSpeed); // adds gravity by itself
+        }
+
+        static float Pressed(bool key) => key ? 1f : 0f;
+
+        // The body turns left and right, only the eyes go up and down.
+        void Turn(Vector2 degrees)
+        {
+            if (holding)
+            {
+                headYaw = Mathf.Clamp(headYaw + degrees.x, -headTurn, headTurn);
+                // If you were already looking further up or down than the limit, that stays allowed.
+                float highest = Mathf.Min(-headUp, pitch), lowest = Mathf.Max(headDown, pitch);
+                headPitch = Mathf.Clamp(pitch + headPitch - degrees.y, highest, lowest) - pitch;
+            }
+            else if (held == null)
+            {
+                yaw += degrees.x;
+                pitch = Mathf.Clamp(pitch - degrees.y, -85f, 85f);
+            }
+            Aim();
+        }
+
+        void Aim()
+        {
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            eyes.localRotation = Quaternion.Euler(pitch + headPitch, headYaw, 0f);
+        }
+
+        // The closest spot along the line of sight, or null.
+        RoomSpot FindSpot()
+        {
+            RoomSpot closest = null;
+            float closestDistance = reach;
+            foreach (RoomSpot spot in spots)
+            {
+                float distance = spot.DistanceAlong(eyes.position, eyes.forward, reach);
+                if (distance > closestDistance) continue;
+                closest = spot;
+                closestDistance = distance;
+            }
+            return closest;
+        }
+
+        void GrabMouse()
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            grabbedFrame = Time.frameCount;
+        }
+
+        static void ReleaseMouse()
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+    }
+}

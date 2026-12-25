@@ -1,0 +1,282 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 508ffef2fd16ea14b957829364f73b1e, type: 3}
+  m_Name: Person Parts
+  m_EditorClassIdentifier: Assembly-CSharp::Shredmancer.Characters.PersonParts
+  skinGrain: {fileID: 2800000, guid: 41356a4066cd5774a860ba275e5faa3a, type: 3}
+  hairStrands: {fileID: 2800000, guid: 40fcf4244788b5643b0c635eaccc074b, type: 3}
+  eyes:
+  - name: Plain
+    picture: {fileID: 2800000, guid: 68436a4d0dd3ef24e9375be49623df49, type: 3}
+    lines: {fileID: 2800000, guid: 86cc65279a011114c8579a643482d8bd, type: 3}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Wide
+    picture: {fileID: 2800000, guid: 4595e1daf8ec9ba4999f407820239b96, type: 3}
+    lines: {fileID: 2800000, guid: 2d7201a7b95d49941b6c54d1b0080495, type: 3}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Sleepy
+    picture: {fileID: 2800000, guid: 443f60fbe93ad5d4881ee7ce757b5ef3, type: 3}
+    lines: {fileID: 2800000, guid: f2ec37d280b1329408aaf1b9ea7fba81, type: 3}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Narrow
+    picture: {fileID: 2800000, guid: 5f93e77a8a9cb23408e628d82095f0af, type: 3}
+    lines: {fileID: 2800000, guid: 9589a9529590e374c95d65d81c5bf391, type: 3}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Lashes
+    picture: {fileID: 2800000, guid: 7ea78956d182f70439a192d7e0261974, type: 3}
+    lines: {fileID: 2800000, guid: a115fd3a88ece2a43ab5f41091e76a72, type: 3}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Droopy
+    picture: {fileID: 2800000, guid: 9e3ed647215b1de45b855a744da75285, type: 3}
+    lines: {fileID: 2800000, guid: 95475fd5fe88c134b904baf6a92923f8, type: 3}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  brows:
+  - name: Straight
+    picture: {fileID: 2800000, guid: f03b97e5c0c1eb841a0c1591d9734644, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Angry
+    picture: {fileID: 2800000, guid: f6a1331c7696cec418c2258f03f452fc, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Arched
+    picture: {fileID: 2800000, guid: d26ca463cdd6d6049aa6518d64707f83, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Bushy
+    picture: {fileID: 2800000, guid: b5ceb049401250f468aa96cc0582ae41, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Worried
+    picture: {fileID: 2800000, guid: 22201358633ffda4a801b8afad6886b7, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Unibrow
+    picture: {fileID: 2800000, guid: e740a519833d6874a8b2daf7fbbb4dce, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  noses:
+  - name: Small
+    picture: {fileID: 2800000, guid: 2600c57648904e34d878051e51e2c26e, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Long
+    picture: {fileID: 2800000, guid: beda61823db0347409c27cf2460259e0, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Wide
+    picture: {fileID: 2800000, guid: 3c323a4751f4af04f96a12588a733e25, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Broken
+    picture: {fileID: 2800000, guid: 7827c2f68b66b84449e8a2382bb52ec4, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Bulb
+    picture: {fileID: 2800000, guid: 488e9ced48bda374599f6235db2c03f8, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Old
+    picture: {fileID: 2800000, guid: 4aceda31ddb2ff840a7728d6bf567d97, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  paints:
+  - name: Freckles
+    picture: {fileID: 2800000, guid: 2f11d0a9424b62446ba77ce1423f0231, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Smoky
+    picture: {fileID: 2800000, guid: c27fbc5f4ea375a469aad525f0723a2b, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Tears
+    picture: {fileID: 2800000, guid: 242c3d4bbe8830548a801a2fb7a7f278, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: War
+    picture: {fileID: 2800000, guid: 03874e78353065745907aeed0dc09476, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Scar
+    picture: {fileID: 2800000, guid: 4b0142236ccaedb43a2a7ea131f46a5e, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Nosebleed
+    picture: {fileID: 2800000, guid: deb8f59c297b3f3458b8b5b2ca5b7096, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Corpse
+    picture: {fileID: 2800000, guid: e9ae68ac6a221eb4ba4036c3f09741e4, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  - name: Frost
+    picture: {fileID: 2800000, guid: 1259098baf0527346b2863d4492427c0, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0, g: 0, b: 0, a: 0}
+    sleeves: 0
+  mouths:
+  - {fileID: 11400000, guid: 57e8746e10e02aa46988717340b0d9d3, type: 2}
+  - {fileID: 11400000, guid: 9d0b67bb69c752d429a0b0967070e797, type: 2}
+  - {fileID: 11400000, guid: 7eab901695f51284a831e1c704cb9f2b, type: 2}
+  mouthNames:
+  - Thin
+  - Full
+  - Gap
+  shirts:
+  - name: Plain Black
+    picture: {fileID: 2800000, guid: 27e98c72530b2714bad0758ef59c3337, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.14, g: 0.13, b: 0.15, a: 1}
+    sleeves: 0
+  - name: Iron Prophet
+    picture: {fileID: 2800000, guid: 481928ab0059af8478e2b1237fd906cc, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.12, g: 0.11, b: 0.13, a: 1}
+    sleeves: 0
+  - name: Bonglords
+    picture: {fileID: 2800000, guid: aeb1d12efa08aa846972e82d2a393c9d, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.12, g: 0.11, b: 0.13, a: 1}
+    sleeves: 0
+  - name: Fourfold Fury
+    picture: {fileID: 2800000, guid: 7c84a8fb213befc488886e2f7d59bd66, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.36, g: 0.07, b: 0.08, a: 1}
+    sleeves: 0
+  - name: Skyforge
+    picture: {fileID: 2800000, guid: ac031feebbb21344c92f7fd085f099f4, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.11, g: 0.16, b: 0.3, a: 1}
+    sleeves: 0
+  - name: Slow End
+    picture: {fileID: 2800000, guid: 6bfd9109d3faaa849a11f41d66a98e92, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.24, g: 0.19, b: 0.16, a: 1}
+    sleeves: 0
+  - name: Velvet Venom
+    picture: {fileID: 2800000, guid: ccbceeba4a6fc0444a8adcbb972a6fda, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.11, g: 0.05, b: 0.09, a: 1}
+    sleeves: 0
+  - name: Goat
+    picture: {fileID: 2800000, guid: e1da56f88892c714cba09a0df9f19f1b, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.12, g: 0.11, b: 0.13, a: 1}
+    sleeves: 0
+  - name: Unreadable
+    picture: {fileID: 2800000, guid: 35fe64eb47538914ca16a45fdcd6bf04, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.12, g: 0.11, b: 0.13, a: 1}
+    sleeves: 0
+  - name: Ohm
+    picture: {fileID: 2800000, guid: 70c71338f04b05f40a3179166cc0092b, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.13, g: 0.23, b: 0.17, a: 1}
+    sleeves: 0
+  - name: Plain White
+    picture: {fileID: 2800000, guid: 203a8f503fae3624cab08e48a9abbbc6, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.77, g: 0.74, b: 0.7, a: 1}
+    sleeves: 0
+  - name: Security
+    picture: {fileID: 2800000, guid: 4f483a773157c7d4fafc25d3763988f5, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.84, g: 0.69, b: 0.14, a: 1}
+    sleeves: 0
+  jackets:
+  - name: Battle Denim
+    picture: {fileID: 2800000, guid: 627d21e071d2fd64a8939a56824065aa, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 1, g: 1, b: 1, a: 1}
+    sleeves: 0
+  - name: Battle Black
+    picture: {fileID: 2800000, guid: 121621f77f68b844f8ad952a77984f29, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 1, g: 1, b: 1, a: 1}
+    sleeves: 0
+  - name: Leather
+    picture: {fileID: 2800000, guid: 201a727ca2b7c2749920cffbfd78e563, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.12, g: 0.11, b: 0.12, a: 1}
+    sleeves: 1
+  - name: Flannel
+    picture: {fileID: 2800000, guid: c946d0f2249aaf94cbb0a7bcf97c3874, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 0.32, g: 0.07, b: 0.07, a: 1}
+    sleeves: 1
+  trousers:
+  - name: Black Denim
+    picture: {fileID: 2800000, guid: 2ee08feaf6892de438098e8f61b9ddc7, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 1, g: 1, b: 1, a: 1}
+    sleeves: 0
+  - name: Blue Denim
+    picture: {fileID: 2800000, guid: 76d6231179bf0694d85944cb67b12c46, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 1, g: 1, b: 1, a: 1}
+    sleeves: 0
+  - name: Ripped Denim
+    picture: {fileID: 2800000, guid: 2d7b3fa796f624e4f87ac726e74de3b6, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 1, g: 1, b: 1, a: 1}
+    sleeves: 0
+  - name: Camo
+    picture: {fileID: 2800000, guid: 7a0bf9c97424d4240bde8d57ea72623d, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 1, g: 1, b: 1, a: 1}
+    sleeves: 0
+  - name: Striped
+    picture: {fileID: 2800000, guid: b3b01036b31426741adcced78d775b80, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 1, g: 1, b: 1, a: 1}
+    sleeves: 0
+  - name: Leopard
+    picture: {fileID: 2800000, guid: 8bee6632fcf891d4eb156099111b6421, type: 3}
+    lines: {fileID: 0}
+    plain: {r: 1, g: 1, b: 1, a: 1}
+    sleeves: 0
+  skirt: {fileID: 2800000, guid: 6b1f3805497b0714689dbe3023ee4e1c, type: 3}
+  head: {fileID: 4300000, guid: 611cc71d8e627124daa5731d67dab79c, type: 2}
+  mouthPatch: {fileID: 4300000, guid: 391a627fa596e5449812c1d7c0d5fb0a, type: 2}
+  eyePatch: {fileID: 4300000, guid: 2a61d64350f6b554e98cec49b34e9391, type: 2}
+  spike: {fileID: 4300000, guid: 828f208428a607541b2d16a0a5357343, type: 2}
+  ring: {fileID: 4300000, guid: 7edca8f19039b1c43b980dfff5bbafcf, type: 2}
+  cloth: {fileID: 2100000, guid: 41d0034b504c5c74d8ea1a69c4a73fe4, type: 2}
+  faceCutout: {fileID: 2100000, guid: 68f1cad8c7a6998419a60b7f9a99ec35, type: 2}
+  mouth: {fileID: 2100000, guid: f8619311dfc9d4c4dac7a7d368abe817, type: 2}
+  eye: {fileID: 2100000, guid: 59de88cbd4e810b42bf91c33f2066f85, type: 2}
+  metal: {fileID: 2100000, guid: 7d03ac2fdd31e0f479a406df63a8e7b2, type: 2}

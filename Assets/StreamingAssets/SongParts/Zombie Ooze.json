@@ -1,0 +1,27 @@
+{
+    "version": 1,
+    "name": "Zombie Ooze",
+    "genre": "Death Metal",
+    "amp": true,
+    "tempo": 100,
+    "stepsPerBeat": 4,
+    "beatsPerMeasure": 4,
+    "measures": 2,
+    "frets": 24,
+    "tuning": [
+        64,
+        59,
+        55,
+        50,
+        45,
+        40
+    ],
+    "strings": [
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - 5 L L L - - - - - - 3 L L L | - - - - - - - - - - - - - - 4 L",
+        "5 L 3 L L L 6 L 5 L 4 L 1 L L L | 3 L 2 L - - - - 4 L 3 L 4 L 2 L",
+        "3 L 3 L L L 4 L 3 L 2 L 1 L L L | 1 L 0 L 0 0 0 L 2 L 1 L 2 L 2 L"
+    ]
+}

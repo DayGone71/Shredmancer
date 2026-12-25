@@ -1,0 +1,18 @@
+# Let Git detect text files and store them with one kind of line ending,
+# so scenes and scripts don't show up as changed when nothing changed.
+* text=auto eol=lf
+
+# Never touch these: they are pictures, sounds, fonts and models.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.tga binary
+*.psd binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.ttf binary
+*.otf binary
+*.fbx binary
+*.blend binary
+*.dll binary

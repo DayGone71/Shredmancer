@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d98beadf10c448f42b5e970d393f9180, type: 3}
+  m_Name: Ravah Mouths
+  m_EditorClassIdentifier: Assembly-CSharp::Shredmancer.Characters.MouthSet
+  pictures:
+  - {fileID: 2800000, guid: 877d04dbb5e7c0b4dbab4433fad54da4, type: 3}
+  - {fileID: 2800000, guid: 3e1f60698633a2849ba1b5e2eca06847, type: 3}
+  - {fileID: 2800000, guid: fab2a13abe802894bac2f4fac4a7d99d, type: 3}
+  - {fileID: 2800000, guid: 2ded92ed94f7ca541919bfe949b96dba, type: 3}
+  - {fileID: 2800000, guid: 80f3859b09e548946a0c5ef5bad6acb7, type: 3}
+  - {fileID: 2800000, guid: 163ab339b47109c4e84abee359addd3b, type: 3}
+  - {fileID: 2800000, guid: 3acf631d37064c84f81d8c1dee422d0b, type: 3}
+  - {fileID: 2800000, guid: 3cc27b54549fce0489bb698e3e9a89fe, type: 3}
+  lipDrop: []
+  chuckle: 0

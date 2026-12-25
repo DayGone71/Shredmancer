@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d98beadf10c448f42b5e970d393f9180, type: 3}
+  m_Name: Crowd Thin Mouths
+  m_EditorClassIdentifier: Assembly-CSharp::Shredmancer.Characters.MouthSet
+  pictures:
+  - {fileID: 2800000, guid: 1675b647746a0a245991d515fde0fa23, type: 3}
+  - {fileID: 2800000, guid: fb6f9cd556fc9dc4791727b283fe06e0, type: 3}
+  - {fileID: 2800000, guid: 44335fdcc83432a4eb30f69fc0d3fb2c, type: 3}
+  - {fileID: 2800000, guid: 2a472c7ef3ff0f6459ce23f4d3c872fa, type: 3}
+  - {fileID: 2800000, guid: 56e21fc87f58d624fb1f430c8eb13e37, type: 3}
+  - {fileID: 2800000, guid: 9ef9062a2fc0c7845bfbb4dc36a7e5d4, type: 3}
+  - {fileID: 2800000, guid: e9702c059e9c45e4794749d8dddd4e3a, type: 3}
+  lipDrop: []
+  chuckle: 0
