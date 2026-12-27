@@ -8,7 +8,7 @@ namespace Shredmancer.Days
 {
     // Makes the light outside follow the clock: the sky, the sun and the moon, the fog, and the lamps on the street.
     // It only works while the game runs and changes nothing in the scene itself, so the street stays built for night.
-    // In the flat it's the view from the window.
+    // In the flat and in the coffee shop it's the view from the window.
     //
     // The sun comes up over the city and goes down over the field behind the house. The moon goes the same way.
     public class SkyOverTime : MonoBehaviour
@@ -70,7 +70,7 @@ namespace Shredmancer.Days
         // Before anything in the scene starts.
         public static void Hang(string scene)
         {
-            if (scene != Places.Street && scene != Places.Room) return;
+            if (scene != Places.Street && scene != Places.Room && scene != Places.Coffee) return;
             var over = new GameObject("Sky Over Time").AddComponent<SkyOverTime>();
             over.nightAmbient = RenderSettings.ambientLight;
             over.nightFog = RenderSettings.fogColor;
@@ -149,7 +149,7 @@ namespace Shredmancer.Days
             return copy;
         }
 
-        // The flat: what's painted behind the window.
+        // The flat, and the coffee shop under it: what's painted behind the window.
         void TakeWindow()
         {
             foreach (Renderer thing in FindObjectsByType<Renderer>(FindObjectsSortMode.None))

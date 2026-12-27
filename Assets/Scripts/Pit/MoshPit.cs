@@ -124,6 +124,7 @@ namespace Shredmancer.Pit
                 Welcome(person);
                 if (moshes) inThePit.Add(person);
             }
+            RememberTheRounds();
             player.pit = this;
             people.Add(player);
             inThePit.Add(player);
@@ -499,7 +500,7 @@ namespace Shredmancer.Pit
         public PitPerson SomebodyToMosh(PitPerson who)
         {
             // You came here to be shoved, so they pick you more often than each other.
-            if (Random.value < (BlockDrill ? 1f : playerAppeal) && Reachable(who, player)) return player;
+            if (Random.value < (BlockDrill ? 1f : playerAppeal + 0.2f * Rowdy) && Reachable(who, player)) return player;
 
             PitPerson best = null;
             float bestAcross = float.NegativeInfinity;

@@ -29,6 +29,7 @@ namespace Shredmancer.Room
 
         public Bodies.BodyState body = new Bodies.BodyState(); // see Bodies/PlayerBody, which is the way to get at it
         public Hustle.HustleState hustle = new Hustle.HustleState(); // the Js, see Hustle/Pockets
+        public Drinks.DrinkState drinks = new Drinks.DrinkState(); // the rounds you bought, see Drinks/Drinking
 
         static PlayerSave current;
 

@@ -16,6 +16,7 @@ namespace Shredmancer.Days
         public static readonly Hours[] All =
         {
             new Hours { scene = Places.Store, name = "Jubilation", from = 10f, to = 19f },
+            new Hours { scene = Places.Coffee, name = "The coffee shop", from = 7f, to = 23f }, // Claude's guess
             new Hours { scene = Places.Club, name = "The Lion's Den", from = 19.1f, to = 2f }, // the board outside says doors at 6:66
             new Hours { scene = Places.Hall, name = "Minotaur's Maze", from = 20f, to = 3f },
         };

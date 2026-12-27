@@ -1,0 +1,66 @@
+# What the barista says at the Coffee Shop. Change anything you like, it's read again every time.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs. What coffee costs and does is in Scripts/Drinks/DrinkRules.cs.
+# {price coffee}, {price espresso} and {cash} are filled in by the game.
+# After "!buy coffee" the game goes on with "coffee", and after "!buy espresso" with "espresso". After that it's "menu" again.
+# Open mics and asking her to sing aren't built yet, she only talks around them. She has no name yet.
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== hello
+# CLAUDE WROTE THIS:
+Hi. You live upstairs. I know your footsteps. You pace in four four.
+-> menu
+
+== hello again
+# CLAUDE WROTE THIS:
+Hey, upstairs.
+-> menu
+
+== menu
+# CLAUDE WROTE THIS:
+What do you need?
+# CLAUDE WROTE THIS:
+> [can pay coffee] Coffee. {price coffee} -> !buy coffee
+# CLAUDE WROTE THIS:
+> [can pay espresso] Espresso. {price espresso} -> !buy espresso
+# CLAUDE WROTE THIS:
+> [broke] What's free? -> broke
+# CLAUDE WROTE THIS:
+> What's the difference? -> difference
+# CLAUDE WROTE THIS:
+> What's the microphone for? -> microphone
+# CLAUDE WROTE THIS:
+> Nothing, thanks. -> bye
+
+== coffee
+# CLAUDE WROTE THIS:
+Careful, it's hot. It's also a loan.
+
+== espresso
+# CLAUDE WROTE THIS:
+Small cup. Big opinions.
+
+== difference
+# CLAUDE WROTE THIS:
+Coffee holds your hand for three hours. Espresso shoves you out the door, and your hands shake.
+# CLAUDE WROTE THIS:
+You pay both of them back. Tired doesn't go away, it waits outside.
+-> menu
+
+== microphone
+# CLAUDE WROTE THIS:
+Open mic. We don't have a night for it yet. We have a stool.
+# CLAUDE WROTE THIS:
+I hum when I close up. That's not singing. Don't make that face.
+-> menu
+
+== broke
+# CLAUDE WROTE THIS:
+Water. And the chairs, until eleven.
+-> menu
+
+== bye
+# CLAUDE WROTE THIS:
+Mind the step.

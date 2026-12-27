@@ -70,6 +70,14 @@ namespace Shredmancer.Bodies
         public const float MunchiesOwe = 2.5f;               // but you owe this many times what you'd have used
         public const float MunchiesPerHour = 15f;            // and that's how fast it lands afterwards
 
+        // ---------- Coffee: energy that isn't yours ----------
+
+        // It comes at once. When the coffee stops working you pay it all back, and then some. Another cup puts that off.
+        public const float CoffeeOwes = 1.4f;                // you owe this many times what you got
+        public const float CrashPerHour = 15f;               // and that's how fast it goes
+        public const float MostJitters = 35f;                // calm that you can miss, however many you have
+        public const float WiredSleep = 0.5f;                // how well you sleep on it
+
         public const float Swaying = 3.5f;                   // degrees your view swims at 100
 
         // ---------- Getting hurt, and healing ----------

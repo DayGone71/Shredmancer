@@ -51,6 +51,7 @@ namespace Shredmancer.Crowd
         public string Best { get; private set; } = "";
         public string Worst { get; private set; } = "";
         public CrowdMove Pit => pit;
+        public float Rowdy { get; set; }            // the rounds somebody bought them, 0 to 1
 
         public CrowdRoom(SongTimeline song, IVenue venue, int roomFor, int seed)
         {
@@ -145,7 +146,7 @@ namespace Shredmancer.Crowd
             {
                 CrowdMind mind = minds[i];
                 if (mind.number % beats != inMeasure) continue;
-                mind.Feel(music, played, mind.place == CrowdPlace.Bar ? Room : around[Row(mind)]);
+                mind.Feel(music, played, mind.place == CrowdPlace.Bar ? Room : around[Row(mind)], Rowdy);
                 mind.Show(music, played, nods);
                 venue.Show(mind);
                 GoSomewhere(mind);
@@ -240,7 +241,7 @@ namespace Shredmancer.Crowd
             }
             if (count > 0) into /= count;
             // Easier to keep going than to start.
-            bool on = count > 0 && music.energy > 0.55f && into > (pit == CrowdMove.Watch ? 0.54f : 0.44f);
+            bool on = count > 0 && music.energy > 0.55f && into > (pit == CrowdMove.Watch ? 0.54f : 0.44f) - 0.08f * Rowdy;
             CrowdMove move = CrowdMove.Watch;
             // A circle has to run, so the song has to be fast and the drums have to drive it.
             if (on) move = music.tempo >= 140 && music.backbeats >= 1.6f ? CrowdMove.CirclePit

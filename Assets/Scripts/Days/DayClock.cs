@@ -89,6 +89,18 @@ namespace Shredmancer.Days
             clock.woken = false;
         }
 
+        // The hours until then are gone, and you were out for all of them. It's not a night's rest. See Drinks/Blackout.
+        public static void SkipTo(double until)
+        {
+            if (clock != null) clock.StopRace(!clock.waiting);
+            PlayerSave save = PlayerSave.Current;
+            if (until <= save.time) return;
+            PlayerBody.Sleep(until - save.time);
+            save.time = save.wokeAt = until;
+            save.rested = false;
+            save.Save();
+        }
+
         // ---------- Starting, and new scenes ----------
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

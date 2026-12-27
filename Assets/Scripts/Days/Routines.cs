@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Shredmancer.Characters;
+using Shredmancer.Drinks;
 using Shredmancer.Hustle;
 using Shredmancer.Lessons;
 using Shredmancer.Room;
@@ -51,6 +52,12 @@ namespace Shredmancer.Days
             {
                 name = "Vargoth", spot = typeof(VargothSpot),
                 stops = new[] { new Stop { scene = Places.Room, from = 17f, to = 9f, wait = "Vargoth is off work" } }
+            },
+
+            new Person // open to close, until there's somebody else to do it
+            {
+                name = "The barista", spot = typeof(OrderSpot), called = "Order: coffee",
+                stops = new[] { new Stop { scene = Places.Coffee, from = 7f, to = 23f } }
             },
 
             // Uncle Jay isn't in here because he's always on his couch.

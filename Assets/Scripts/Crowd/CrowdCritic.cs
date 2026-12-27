@@ -85,6 +85,7 @@ namespace Shredmancer.Crowd
                 CountHeads();
                 SendTheWaiting();
             }
+            room.Rowdy = pit.Rowdy;
             room.Follow(seconds);
             // The pit starts by itself when a band does. Not tonight: first they have to like it.
             if (seconds < 1.0 && pit.Move != room.Pit) pit.StartPit(room.Pit);

@@ -311,6 +311,10 @@ namespace Shredmancer.EditorTools
             NoShadow(Put("Bulb", home, Cushion(Vector3.one * 0.1f, 1f, 0f, 1, 1f), Glowing("Bulb Glow", null, new Color(1f, 0.86f, 0.58f)), new Vector3(0f, 2.33f, -0.35f)));
             Lamp("Door light", home, new Vector3(0f, 2.2f, -0.7f), new Color(1f, 0.76f, 0.48f), 1.3f, 5f);
 
+            // Downstairs from you, on the other side of the front door.
+            Marker(spots, "Coffee Door", Door(home, CoffeeShop.BuildFront(home).x, new Color(0.35f, 0.62f, 0.58f), "Coffee Door Paint", 440));
+            Read(spots, home, new Vector3(-3.05f, 0.5f, -1.0f), new Vector3(0.8f, 0.9f, 0.5f), "read the board", "It has a point."); // CLAUDE WROTE THIS: a placeholder
+
             for (int i = 0; i < 6; i++)
                 Put("Mailbox", home, Box(new Vector3(0.3f, 0.22f, 0.12f), 0.006f, 430 + i, 0.5f), steel, new Vector3(1.15f + i % 3 * 0.33f, 1.1f + i / 3 * 0.26f, -0.06f), new Vector3(0f, 0f, i == 4 ? 5f : 0f));
             Read(spots, home, new Vector3(1.48f, 1.35f, -0.1f), new Vector3(1.1f, 0.7f, 0.5f), "check the mail", "Rent. Power. Rent again. Under it, a grey feather.");

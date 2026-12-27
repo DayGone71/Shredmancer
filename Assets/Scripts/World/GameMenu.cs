@@ -60,6 +60,8 @@ namespace Shredmancer.World
         // And while something loads, because the old scene is still there behind the loading screen.
         public static bool IsOpen => menu != null && (menu.panel.activeSelf || menu.loading || Time.frameCount == menu.closedFrame);
 
+        public static bool IsLoading => menu != null && menu.loading;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Create()
         {

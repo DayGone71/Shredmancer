@@ -37,10 +37,10 @@ namespace Shredmancer.Pit
         public static void Decide(PitMosher person, bool music)
         {
             CrowdMood mood = person.Mood;
-            float taste = Taste(person.Number, 1), energy = Taste(person.Number, 2), nerve = Taste(person.Number, 3);
+            float taste = Taste(person.Number, 1), energy = Mathf.Clamp01(Taste(person.Number, 2) + 0.3f * person.Rowdy), nerve = Mathf.Clamp01(Taste(person.Number, 3) + 0.3f * person.Rowdy);
             mood.closeness = Mathf.Lerp(0.25f, 0.95f, nerve);
             mood.elbowRoom = Mathf.Lerp(0.25f, 0.75f, Taste(person.Number, 4));
-            mood.timing = Mathf.Lerp(0.55f, 1f, taste);
+            mood.timing = Mathf.Lerp(0.55f, 1f, taste) - 0.2f * person.Rowdy;
             mood.reach = Mathf.Clamp01(energy + Random.Range(-0.25f, 0.25f));
             if (!music)
             {

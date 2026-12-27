@@ -83,17 +83,19 @@ namespace Shredmancer.Crowd
             return genre == sworn ? 0.25f : 0.55f;
         }
 
-        // Once a measure. played: how well the band is doing, 0 to 1. around: how into it the people next to them are.
-        public void Feel(MeasureReading music, float played, float around)
+        // Once a measure. rowdy: how much everybody has been bought to drink, 0 to 1. played: how well the band is doing, 0 to 1. around: how into it the people next to them are.
+        public void Feel(MeasureReading music, float played, float around, float rowdy = 0f)
         {
             float taste = Taste(music.genre);
             // Everybody hears sloppy playing. A good ear hears more of it, and also what's great about it.
             float playing = 0.5f + (played - 0.5f) * (0.9f + 0.6f * ear);
+            playing += rowdy * 0.25f * (1f - 0.7f * ear) * Clamp(1.2f - playing); // after a few it all sounds better
             float want = (0.15f + 0.85f * music.energy) * (0.3f + 0.7f * taste);
             want *= 0.1f + 1.1f * Clamp(playing);
             // The same thing over and over wears off, unless you're locked in.
             want -= 0.03f * Math.Min(music.timesHeard, 4) * (1f - into);
             want += 0.3f * (around - into); // it's catching, both ways
+            want += 0.08f * rowdy;
             want += moved;
             moved *= 0.7f;
             into = Clamp(into + (Clamp(want) - into) * (want > into ? 0.17f : 0.2f));

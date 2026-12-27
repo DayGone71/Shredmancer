@@ -1,5 +1,6 @@
 using System;
 using Shredmancer.Days;
+using Shredmancer.Drinks;
 using Shredmancer.Pit;
 using Shredmancer.Room;
 using Shredmancer.World;
@@ -17,6 +18,7 @@ namespace Shredmancer.Bodies
     //   PlayerBody.Hit(...), Fell(...)   somebody ran into you, or you went down
     //   PlayerBody.Eat(45f, 10f)         how much it fills, and how good it is
     //   PlayerBody.Drink(20f), Smoke()   drinks raise the buzz and lend you breath, smokes hold the buzz and calm you
+    //   PlayerBody.Coffee(...)           energy now, less calm meanwhile, and you owe it back when it wears off
     //   PlayerBody.SmokeJ()              holds off hunger, which comes back bigger
     //   PlayerBody.Train(...)            stamina, strength or calm, for good
     // Whatever your body should matter for asks one of these, where 1 = a new game:
@@ -65,7 +67,7 @@ namespace Shredmancer.Bodies
             {
                 float buzz = State.buzz;
                 float loose = buzz < BodyRules.LooseAt ? buzz / BodyRules.LooseAt : Mathf.InverseLerp(BodyRules.DrunkFrom, BodyRules.LooseAt, buzz);
-                return Mathf.Clamp(State.calm + loose * BodyRules.LooseCalm + (State.smokeLeft > 0f ? BodyRules.SmokeCalm : 0f) + (IsTired ? BodyRules.TiredCalm : 0f), 0f, 100f);
+                return Mathf.Clamp(State.calm + loose * BodyRules.LooseCalm + (State.smokeLeft > 0f ? BodyRules.SmokeCalm : 0f) + (IsTired ? BodyRules.TiredCalm : 0f) - State.jitters, 0f, 100f);
             }
         }
 
@@ -130,6 +132,20 @@ namespace Shredmancer.Bodies
         public static void SmokeJ() => State.jLeft = BodyRules.JHours;
 
         public static void Drink(float points) => State.buzz = Keep(State.buzz + points);
+
+        // What's cold and goes down in one go.
+        public static void CatchBreath(float points) => breath = Keep(breath + points);
+
+        // lends: energy, right away. hours: how long until you have to pay for it. jitters: the calm it costs meanwhile.
+        public static void Coffee(float lends, float hours, float jitters)
+        {
+            BodyState body = State;
+            float got = Mathf.Min(lends, 100f - body.energy);
+            body.energy += got;
+            body.energyOwed += got * BodyRules.CoffeeOwes;
+            body.wiredLeft = Mathf.Max(body.wiredLeft, hours);
+            body.jitters = Mathf.Min(body.jitters + jitters, BodyRules.MostJitters);
+        }
 
         public static void Train(float stamina = 0f, float strength = 0f, float calm = 0f)
         {
@@ -200,13 +216,18 @@ namespace Shredmancer.Bodies
                 hours -= step;
                 float high = Mathf.Min(step, body.jLeft); // the part of this hour that you aren't hungry
                 body.jLeft -= high;
+                float wired = Mathf.Min(step, body.wiredLeft); // the part of this hour that a coffee still works
+                body.wiredLeft -= wired;
+                if (body.wiredLeft <= 0f) body.jitters = 0f;
+                float crash = Mathf.Min(body.energyOwed, (step - wired) * BodyRules.CrashPerHour);
+                body.energyOwed -= crash;
                 float perHour = asleep ? BodyRules.FoodPerHourAsleep : BodyRules.FoodPerHour;
                 body.foodOwed += high * perHour * BodyRules.MunchiesOwe;
                 float munchies = Mathf.Min(body.foodOwed, (step - high) * BodyRules.MunchiesPerHour);
                 body.foodOwed -= munchies;
                 body.food = Keep(body.food - (step - high) * perHour - munchies);
-                body.energy = Keep(asleep ? body.energy + step * BodyRules.EnergyPerHourAsleep
-                                          : body.energy - step * BodyRules.EnergyPerHour * (IsHungry ? BodyRules.HungryDrain : 1f));
+                body.energy = Keep(asleep ? body.energy + (step - wired + wired * BodyRules.WiredSleep) * BodyRules.EnergyPerHourAsleep - crash
+                                          : body.energy - step * BodyRules.EnergyPerHour * (IsHungry ? BodyRules.HungryDrain : 1f) - crash);
                 float held = Mathf.Min(step, body.smokeLeft); // the part of this hour that a smoke still holds it
                 body.smokeLeft -= held;
                 body.buzz = Keep(body.buzz - (step - held + held * BodyRules.SmokeHolds) * BodyRules.BuzzPerHour);
@@ -318,6 +339,7 @@ namespace Shredmancer.Bodies
             arrivedIn = scene;
             MirrorSpot.Hang(scene.name);
             EatSpot.Hang(scene.name);
+            OrderSpot.Hang(scene.name);
         }
 
         // ---------- Codes for the notepad ----------
@@ -389,7 +411,7 @@ namespace Shredmancer.Bodies
         {
             BodyState body = State;
             body.energy = body.food = body.foodQuality = breath = 100f;
-            body.buzz = body.smokeLeft = body.jLeft = body.foodOwed = debt = 0f;
+            body.buzz = body.smokeLeft = body.jLeft = body.foodOwed = body.wiredLeft = body.energyOwed = body.jitters = debt = 0f;
             for (int i = 0; i < 6; i++) body[(BodyPart)i] = 100f;
         }
     }

@@ -1,0 +1,79 @@
+# What the bartenders say, at The Lion's Den and in Minotaur's Maze. Change anything you like, it's read again every time.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs. What drinks cost and do is in Scripts/Drinks/DrinkRules.cs.
+# {price beer}, {price cold beer}, {price stout}, {price shot}, {price round} and {cash} are filled in by the game.
+# After "!buy beer" the game goes on with "beer", and so on. After that it's "menu" again, or "careful" when you've had a lot.
+# "last one" is the drink that ends the night: you wake up at home.
+# The bartenders are stand-ins without a name.
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== hello
+# CLAUDE WROTE THIS:
+New face. The board says what we've got. If it isn't on the board, it's a shot.
+-> menu
+
+== hello again
+# CLAUDE WROTE THIS:
+Still standing. Good.
+-> menu
+
+== menu
+# CLAUDE WROTE THIS:
+What'll it be?
+# CLAUDE WROTE THIS:
+> [can pay beer] Beer. {price beer} -> !buy beer
+# CLAUDE WROTE THIS:
+> [can pay cold beer] Cold beer. {price cold beer} -> !buy cold beer
+# CLAUDE WROTE THIS:
+> [can pay stout] Goat smoke stout. {price stout} -> !buy stout
+# CLAUDE WROTE THIS:
+> [can pay shot] A shot. {price shot} -> !buy shot
+# CLAUDE WROTE THIS:
+> [can pay round] A round for everybody. {price round} -> !buy round
+# CLAUDE WROTE THIS:
+> [broke] I'm a little short. -> broke
+# CLAUDE WROTE THIS:
+> I'm good. -> bye
+
+== beer
+# CLAUDE WROTE THIS:
+Room temperature. It's a warm room.
+
+== cold beer
+# CLAUDE WROTE THIS:
+Two dollars for the cold. You'll thank me in the pit.
+
+== stout
+# CLAUDE WROTE THIS:
+That's dinner. Don't ask the goat.
+
+== shot
+# CLAUDE WROTE THIS:
+Down. Don't look at it.
+
+== round
+# CLAUDE WROTE THIS:
+EVERYBODY! It's on this one!
+# CLAUDE WROTE THIS:
+You know they'll be like this all night now.
+-> menu
+
+== careful
+# CLAUDE WROTE THIS:
+Hey. How many of me are there? One more like that and somebody has to carry you home.
+-> menu
+
+== last one
+# CLAUDE WROTE THIS:
+There it is. Somebody get their legs.
+
+== broke
+# CLAUDE WROTE THIS:
+Then you're a little thirsty.
+-> bye
+
+== bye
+# CLAUDE WROTE THIS:
+Mind the floor.

@@ -57,6 +57,32 @@ namespace Shredmancer.Pit
         // Is there a hole in the crowd for people to throw themselves around in?
         bool PitOpen => Move != CrowdMove.Watch && Energy > 0.05f;
 
+        // ---- drinks, see Drinks/Drinking
+
+        // 0 to 1: how many rounds somebody bought them. They get into it sooner, come closer, fall over more,
+        // come for you more often, and forgive the band for longer.
+        public float Rowdy { get; set; }
+
+        // CLAUDE WROTE THESE: placeholders
+        static readonly string[] thanks = { "who bought this?", "to that one!", "CHEERS", "I love that person", "free beer. FREE BEER." };
+
+        // about: how much drunker everybody gets, of 1.
+        public void EverybodyDrinks(float about)
+        {
+            foreach (PitMosher person in crowd) person.Drunk = Mathf.Min(1f, person.Drunk + about * Random.Range(0.6f, 1.3f));
+            // Whoever's close enough to hear says something. Not all of them.
+            int said = 0, first = Random.Range(0, thanks.Length);
+            foreach (PitMosher person in crowd)
+                if (said < 3 && person.Say(thanks[(first + said) % thanks.Length])) said++;
+        }
+
+        // You went out for some air. They're still where you left them.
+        void RememberTheRounds()
+        {
+            Rowdy = Drinks.Drinking.RowdyIn(gameObject.scene.name);
+            foreach (PitMosher person in crowd) person.Drunk = Mathf.Min(1f, person.Drunk + Rowdy * Random.Range(0.5f, 1f));
+        }
+
         // ---- in and out
 
         // Returns how many are coming, which is less when the place is full.

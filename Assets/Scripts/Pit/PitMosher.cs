@@ -67,6 +67,7 @@ namespace Shredmancer.Pit
         public override bool Resting => Asleep && Time.time > pushedUntil;
         public override void Pushed() => pushedUntil = Time.time + 0.5f;
         public float Drunk { get; set; } // 0..1. They trip more
+        public float Rowdy => pit.Rowdy;     // what everybody had together
         public bool Watched { get; set; } // you're close enough to see the difference
 
         public override bool IsDown => state != State.Up;
