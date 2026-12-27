@@ -8,10 +8,10 @@ namespace Shredmancer.EditorTools
     // Her words are in StreamingAssets/Talk/Barista.txt, what she sells is in Scripts/Drinks/DrinkRules.
     public static partial class CharacterFactory
     {
-        // The brightest person in town. Mouth 5 is her clean voice, mouth 7 is the other one.
+        // The brightest person in town, and one of the shortest. Mouth 5 is her clean voice, mouth 7 is the other one.
         public static WindmillBody LizzySparks()
         {
-            var shape = new BodyShape(height: 1.05f, torso: 0.84f, shoulders: 0.85f, waist: 0.74f, hips: 1.20f, arms: 0.76f, legs: 1.0f,
+            var shape = new BodyShape(height: 0.951f, torso: 0.84f, shoulders: 0.85f, waist: 0.74f, hips: 1.20f, arms: 0.76f, legs: 1.0f,
                 glutes: 0.35f, bust: 0.42f, legLength: 1.08f, neck: 0.75f);
             Material skin = Plain("Lizzy Skin", new Color(0.925f, 0.745f, 0.643f), 0f, 0.3f);
             Material yellow = Printed("Lizzy Sleeve", "LizzySparks/Sleeve.png", 0.12f);

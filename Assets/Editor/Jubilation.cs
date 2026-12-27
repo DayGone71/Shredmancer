@@ -251,7 +251,7 @@ namespace Shredmancer.EditorTools
         {
             WindmillBody sammie = CharacterFactory.SammieRockbottom();
             Stand(sammie.transform, shop, SammiePlace, -90f);
-            var spot = VenueSetup.Spot<SammieSpot>(spots, "Sammie Spot", SammiePlace + new Vector3(-0.2f, 1.25f, 0f), new Vector3(1.0f, 1.1f, 0.8f));
+            var spot = VenueSetup.Spot<SammieSpot>(spots, "Sammie Spot", SammiePlace + new Vector3(-0.2f, 1.35f, 0f), new Vector3(1.0f, 1.3f, 0.8f));
             spot.prompt = "talk to Sammie Rockbottom";
             spot.body = sammie;
         }

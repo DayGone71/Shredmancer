@@ -71,8 +71,9 @@ namespace Shredmancer.EditorTools
 
             var cameraObject = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" };
             var camera = cameraObject.GetComponent<Camera>();
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.05f, 0.04f, 0.06f);
+            RenderSettings.skybox = HouseKit.NightSky(); // the city behind them
+            RenderSettings.reflectionIntensity = 0.3f;
+            camera.clearFlags = CameraClearFlags.Skybox;
             camera.fieldOfView = 34f;
             camera.nearClipPlane = 0.05f;
             cameraObject.transform.SetPositionAndRotation(new Vector3(0f, 1.15f, 7.4f), Quaternion.Euler(0f, 180f, 0f));
