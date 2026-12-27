@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Shredmancer.EditorTools
 {
     // Sets up the textures, makes the materials, and builds the characters.
-    public static class CharacterFactory
+    public static partial class CharacterFactory
     {
         const string Root = "Assets/Characters/";
         const string Generated = Root + "Generated/";

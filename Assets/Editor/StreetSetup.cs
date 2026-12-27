@@ -101,6 +101,8 @@ namespace Shredmancer.EditorTools
             BuildEnds(Group("Ends", street, Vector3.zero));
 
             Group("Player Start", spots, new Vector3(0f, Step, -Front + 1.3f), 0f);
+            PersonFactory.Refresh(); // for the hair, and for people who are made when the scene opens
+            Customers.PutOnStreet(street, spots);
 
             // One light is worth many small things, so glue everything together that stands still.
             foreach (Transform part in new[] { ground, laundry, club, hall, home, store, kingdom, things }) SceneMerger.Merge(part);

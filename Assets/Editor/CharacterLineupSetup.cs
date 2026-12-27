@@ -38,11 +38,14 @@ namespace Shredmancer.EditorTools
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.30f, 0.27f, 0.33f);
 
+            PersonFactory.Refresh(); // Sledge's hair needs them
+
             // From left to right on screen. The camera looks along -Z, so that is from +X to -X.
             WindmillBody[] cast =
             {
                 CharacterFactory.RavahNamah(), CharacterFactory.EtherAdah(), CharacterFactory.ChadLevi(),
                 CharacterFactory.Vargoth(), CharacterFactory.MikeJubal(), CharacterFactory.SammieRockbottom(),
+                CharacterFactory.UncleJay(), CharacterFactory.SledgeJackson(),
             };
             for (int i = 0; i < cast.Length; i++) cast[i].transform.position = new Vector3((cast.Length - 1) * 0.65f - i * 1.3f, 0f, 0f);
             foreach (HairLocks hair in Object.FindObjectsByType<HairLocks>(FindObjectsSortMode.None)) hair.Restart();

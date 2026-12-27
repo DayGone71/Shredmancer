@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Shredmancer.Characters;
 using Shredmancer.World;
 using UnityEngine;
 using static Shredmancer.EditorTools.BuildingKit;
@@ -75,7 +76,8 @@ namespace Shredmancer.EditorTools
             Transform tower = Group("Tower in the field", root, Vector3.zero);
             HouseYard.BuildTower(tower);
 
-            Finish(root, street, yard, doors, tower);
+            WindmillBody jay = Customers.PutJay(root, spots, living.Find("Couch"), Floor);
+            Finish(root, street, yard, doors, tower, jay.transform);
         }
 
         static Transform Room(Transform root, string name, float west, float east, float south, float north)
@@ -214,7 +216,7 @@ namespace Shredmancer.EditorTools
 
         // ---------- What's drawn from where ----------
 
-        static void Finish(Transform root, Transform street, Transform yard, Transform doors, Transform tower)
+        static void Finish(Transform root, Transform street, Transform yard, Transform doors, Transform tower, Transform jay)
         {
             Transform solid = Group("Solid", root, Vector3.zero);
             const int outdoors = 1 << StreetLayer | 1 << YardLayer | 1 << DoorLayer;
@@ -241,7 +243,7 @@ namespace Shredmancer.EditorTools
             places.Add(new RoomsInView.Place { name = "Tower", look = tower.gameObject, layer = TowerLayer, inside = new Bounds[0], sees = new int[0] });
             SceneMerger.SetLayer(tower, TowerLayer);
             view.places = places.ToArray();
-            view.walkers = new Transform[0]; // Jay, once he's here
+            view.walkers = new[] { jay };
 
             void Settle(Transform look, int layer, int lamps)
             {
