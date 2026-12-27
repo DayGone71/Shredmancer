@@ -732,7 +732,7 @@ namespace Shredmancer.EditorTools
                 floor.Point(OnDeck(along, -Wide - 0.15f), Vector2.zero);
                 floor.Point(OnDeck(along, Wide + 0.15f), Vector2.zero);
             }
-            floor.GridBack(1, Steps, 0);
+            floor.Grid(1, Steps, 0); // seen from above: from its back side you'd fall straight through
             Walkable("Deck", floor);
             var round = new Shape();
             const int Around = 20;
