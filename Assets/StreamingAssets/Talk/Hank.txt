@@ -1,0 +1,71 @@
+# What Hacky-Sack Hank says against his tree. His name is a placeholder too. Change anything you like, it's read again every time.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs.
+# {js}, {price}, {can sell}, {total}, {wants}, {sold}, {paid} and {cash} are filled in by the game.
+# "!sell one" and "!sell all" are what the game does. After those it goes on with "sold".
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== hello
+# CLAUDE WROTE THIS:
+You kick?
+# CLAUDE WROTE THIS:
+No? Nobody kicks. Hank. I'm four thousand and eleven without a drop. By myself.
+-> menu
+
+== hello again
+# CLAUDE WROTE THIS:
+Four thousand and twelve.
+-> menu
+
+== menu
+# CLAUDE WROTE THIS:
+You in?
+# CLAUDE WROTE THIS:
+> I've got something for you. -> deal
+# CLAUDE WROTE THIS:
+> Why don't you play with them? -> frisbee
+# CLAUDE WROTE THIS:
+> See you around. -> bye
+
+== deal
+# CLAUDE WROTE THIS:
+{price}. Okay. Hold the sack.
+# CLAUDE WROTE THIS:
+> [can sell] One for {price}. -> !sell one
+# CLAUDE WROTE THIS:
+> [can sell more] {can sell} for {total}. -> !sell all
+# CLAUDE WROTE THIS:
+> [had enough] I've got {js} left. -> enough
+# CLAUDE WROTE THIS:
+> [nothing on you] I'm out. -> nothing
+# CLAUDE WROTE THIS:
+> Never mind. -> menu
+
+== sold
+# CLAUDE WROTE THIS:
+Beautiful. Now nobody talk to me for eleven minutes.
+-> menu
+
+== enough
+# CLAUDE WROTE THIS:
+Two is balance. Three, I hit the tree.
+-> menu
+
+== nothing
+# CLAUDE WROTE THIS:
+It's all right. The sack provides.
+-> menu
+
+== frisbee
+# CLAUDE WROTE THIS:
+That's a cymbal, man. They're throwing a cymbal.
+# CLAUDE WROTE THIS:
+I respect it. I just don't trust it.
+-> menu
+
+== bye
+# CLAUDE WROTE THIS:
+Keep it off the ground.
+-> end

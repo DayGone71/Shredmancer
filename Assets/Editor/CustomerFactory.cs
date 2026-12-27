@@ -205,19 +205,37 @@ namespace Shredmancer.EditorTools
             Block(sledge.gameObject);
             Buyer(spots, "sledge", place, false, new Vector3(0.9f, 2.4f, 1.0f), street).body = sledge;
 
-            Buyer(spots, "linda", Group("Linda's bench", spots, new Vector3(-2.75f, Pavement + 0.47f, -3.73f), 0f), true, new Vector3(0.9f, 1.5f, 1.0f), street);
+            Buyer(spots, "linda", Group("Linda's bench", spots, new Vector3(-2.75f, Pavement + BenchTop, -3.73f), 0f), true, new Vector3(0.9f, 1.5f, 1.0f), street);
             Buyer(spots, "todd", Group("Todd's wall", spots, new Vector3(-7.5f, Pavement, 5.30f), 180f), false, new Vector3(0.9f, 2.2f, 1.0f), street);
         }
 
+        // Two on a bench and one against a tree. Who's there when is in Days/Routines.
+        public static void PutInPark(Transform park, Transform spots)
+        {
+            Buyer(spots, "doreen", OnBench("Doreen's bench", 10), true, new Vector3(0.9f, 1.5f, 1.0f), park);
+            Buyer(spots, "marv", OnBench("Marv's bench", 7), true, new Vector3(0.9f, 1.5f, 1.0f), park);
+            Buyer(spots, "hank", spots.Find("Hacky Tree"), false, new Vector3(1.0f, 2.2f, 1.0f), park);
+
+            Transform OnBench(string name, int bench)
+            {
+                Transform place = spots.Find("Bench " + bench);
+                return Group(name, spots, place.position + Vector3.up * BenchTop, place.eulerAngles.y);
+            }
+        }
+
+        const float BenchTop = 0.47f;
+
+        // place: the top of the seat, or their feet.
         static BuyerSpot Buyer(Transform spots, string id, Transform place, bool sits, Vector3 size, Transform street)
         {
             Vector3 middle = place.position + place.forward * 0.1f;
-            middle.y = Pavement + size.y / 2f;
+            float floor = place.position.y - (sits ? BenchTop : 0f);
+            middle.y = floor + size.y / 2f;
             var spot = VenueSetup.Spot<BuyerSpot>(spots, "Buyer: " + id, middle, size);
             spot.customer = id;
             spot.place = place;
             spot.sits = sits;
-            spot.floor = Pavement;
+            spot.floor = floor;
             spot.among = street;
             return spot;
         }

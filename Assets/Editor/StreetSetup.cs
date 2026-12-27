@@ -422,14 +422,20 @@ namespace Shredmancer.EditorTools
             Block("End block", ends, new Vector3(End + 0.5f, 2f, 0f), new Vector3(1f, 6f, Front * 2f + 2f));
             for (int z = -1; z <= 1; z += 2)
                 Put("Dark building", ends, Box(new Vector3(11f, z > 0 ? 9f : 7f, 8f), 0f, 800, 3f), shadow, new Vector3(End + 8.5f, 0f, z * (Front + 4f)));
-            for (int i = 0; i < 4; i++) // barriers across the road
+            // The way into the park, and what you see of it from here.
+            Transform way = Group("Park Gate", ends, new Vector3(End - 0.25f, 0f, 0f), -90f); // +Z comes back into the street
+            ParkGate.Build(Group("Gate", way, Vector3.zero, 180f));
+            Transform park = Group("Park", ends, Vector3.zero);
+            Put("Path", park, Sheet(4f, 15f, 0f, VenueSetup.Tiles(4f, 15f, 2f)), Park.Gravel, new Vector3(End + 7.4f, 0.02f, 0f), new Vector3(90f, 90f, 0f));
+            Put("Grass", park, Sheet(12f, 15f, 0f, VenueSetup.Tiles(12f, 15f, 3f)), HouseKit.Paint("Grass", 0.04f, new Color(1.02f, 1.08f, 0.92f), "Park Grass"), new Vector3(End + 7.4f, 0.015f, 0f), new Vector3(90f, 90f, 0f));
+            Park.TreesAt(park, new Vector3(20.2f, 0f, -4.1f), new Vector3(21.4f, 0f, 3.7f), new Vector3(24.6f, 0f, -3.3f), new Vector3(25.5f, 0f, 4.2f), new Vector3(28.6f, 0f, -1.2f), new Vector3(29.4f, 0f, 2.2f), new Vector3(28.8f, 0f, -4.4f));
+            for (int side = -1; side <= 1; side += 2) // railings from the gate to the houses
             {
-                Transform barrier = Group("Barrier", ends, new Vector3(End - 0.1f, 0f, -2.6f + i * 1.75f), 90f + 10f * (Random(801, i) - 0.5f));
-                foreach (float y in new[] { 0.45f, 0.85f })
-                for (int stripe = 0; stripe < 6; stripe++)
-                    Put("Stripe", barrier, Box(new Vector3(0.25f, 0.18f, 0.04f), 0.003f, 810 + stripe, 0.5f), stripe % 2 == 0 ? Surface("Barrier Red", "Enamel", new Color(0.75f, 0.14f, 0.1f), 0.3f) : white, new Vector3(-0.625f + stripe * 0.25f, y, 0f));
-                foreach (float x in new[] { -0.6f, 0.6f }) Put("Leg", barrier, Box(new Vector3(0.05f, 1.08f, 0.36f), 0.004f, 820, 0.5f), steel, new Vector3(x, 0f, 0f));
+                const float From = ParkGate.Half + 0.62f;
+                for (float z = From + 0.12f; z < Front + 0.1f; z += 0.19f) Put("Railing", park, Box(new Vector3(0.025f, 1.75f, 0.025f), 0f, 830, 0.5f), steel, new Vector3(End - 0.25f, 0f, side * z));
+                foreach (float y in new[] { 0.2f, 1.55f }) Put("Rail", park, Box(new Vector3(0.03f, 0.045f, Front - From), 0f, 831, 0.5f), steel, new Vector3(End - 0.25f, y, side * (From + Front) / 2f));
             }
+            SceneMerger.Merge(park);
         }
 
         // ---------- Pictures from Assets/Street ----------

@@ -1,0 +1,73 @@
+# What Midnight Marv says on the bench across from the stone. His name is a placeholder too. Change anything you like, it's read again every time.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs.
+# {js}, {price}, {can sell}, {total}, {wants}, {sold}, {paid} and {cash} are filled in by the game.
+# "!sell one" and "!sell all" are what the game does. After those it goes on with "sold".
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== hello
+# CLAUDE WROTE THIS:
+You're early. Everybody's early. It's not up yet.
+# CLAUDE WROTE THIS:
+Marvin. They call me Midnight. I didn't ask them to.
+-> menu
+
+== hello again
+# CLAUDE WROTE THIS:
+It moved again.
+-> menu
+
+== menu
+# CLAUDE WROTE THIS:
+Quickly. I'm watching something.
+# CLAUDE WROTE THIS:
+> I've got something for you. -> deal
+# CLAUDE WROTE THIS:
+> What are you watching? -> stone
+# CLAUDE WROTE THIS:
+> See you around. -> bye
+
+== deal
+# CLAUDE WROTE THIS:
+{price}. Put it on the bench. Don't stand in the light.
+# CLAUDE WROTE THIS:
+> [can sell] One for {price}. -> !sell one
+# CLAUDE WROTE THIS:
+> [can sell more] {can sell} for {total}. -> !sell all
+# CLAUDE WROTE THIS:
+> [had enough] I've got {js} left. -> enough
+# CLAUDE WROTE THIS:
+> [nothing on you] I'm out. -> nothing
+# CLAUDE WROTE THIS:
+> Never mind. -> menu
+
+== sold
+# CLAUDE WROTE THIS:
+Good. That'll hold till four.
+-> menu
+
+== enough
+# CLAUDE WROTE THIS:
+I need to stay sharp. Two sharp.
+-> menu
+
+== nothing
+# CLAUDE WROTE THIS:
+Then why did you walk all the way out here at this hour. Think about that.
+-> menu
+
+== stone
+# CLAUDE WROTE THIS:
+The shadow. Look which way it's pointing.
+# CLAUDE WROTE THIS:
+Now look where the moon is. Right. Now you know, and I'm sorry.
+# CLAUDE WROTE THIS:
+There's a black stone in the paving. At midnight, stand on that and look up.
+-> menu
+
+== bye
+# CLAUDE WROTE THIS:
+Don't walk home in a straight line.
+-> end

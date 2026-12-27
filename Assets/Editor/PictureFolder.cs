@@ -42,18 +42,47 @@ namespace Shredmancer.EditorTools
             return material;
         }
 
+        // A picture with see-through parts that stays full from far away: leaves, fences.
+        public Material Cutout(string texture)
+        {
+            Material material = Print(texture, 0.05f);
+            string path = folder + texture + ".png";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null && !importer.mipMapsPreserveCoverage)
+            {
+                importer.alphaIsTransparency = true;
+                importer.mipMapsPreserveCoverage = true;
+                importer.alphaTestReferenceValue = 0.4f;
+                importer.SaveAndReimport();
+            }
+            material.SetOverrideTag("RenderType", "TransparentCutout");
+            material.SetFloat("_Mode", 1f);
+            material.SetFloat("_Cutoff", 0.4f);
+            material.EnableKeyword("_ALPHATEST_ON");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            return material;
+        }
+
+        // Half see-through and not lit: shadows and light that are only painted.
+        public Material Shade(string texture)
+        {
+            Material material = Saved(texture, Color.white, 0f, "Sprites/Default");
+            material.mainTexture = Load(texture + ".png", false);
+            return material;
+        }
+
         // turn: 0 = seen from -Z, 180 = seen from +Z, 90 = on the +X wall, -90 = on the -X wall.
         public Transform Pin(string texture, Transform parent, float width, float height, Vector3 position, float turn, float tilt = 0f, float curl = 0f) =>
             PracticeRoomKit.Put(texture, parent, PracticeRoomMeshes.Sheet(width, height, curl, VenueKit.Whole), Print(texture), position, new Vector3(0f, turn, tilt));
 
-        Material Saved(string name, Color color, float smoothness)
+        Material Saved(string name, Color color, float smoothness, string shader = "Standard")
         {
             Directory.CreateDirectory(folder + "Materials");
             string path = folder + "Materials/" + name + ".mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
-                material = new Material(Shader.Find("Standard"));
+                material = new Material(Shader.Find(shader));
                 AssetDatabase.CreateAsset(material, path);
             }
             material.color = color;

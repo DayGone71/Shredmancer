@@ -53,6 +53,7 @@ namespace Shredmancer.EditorTools
                 (CharacterFactory.SledgeJackson(), "Bandmate, guitar"),
                 (CharacterFactory.SammieRockbottom(), "Bandmate, whatever is missing"),
                 (CharacterFactory.LizzySparks(), "Bandmate, vocals"),
+                (CharacterFactory.LeoPitt(), "Bandmate, vocals and acoustic guitar"),
             };
             WindmillBody[] cast = System.Array.ConvertAll(people, person => person.body);
             for (int i = 0; i < cast.Length; i++) cast[i].transform.position = CharacterLineup.Place(i, cast.Length);

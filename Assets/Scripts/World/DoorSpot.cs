@@ -48,7 +48,7 @@ namespace Shredmancer.World
                 spot.door = door;
                 spot.prompt = door.prompt;
                 spot.boxCentre = new Vector3(0f, 1.05f, 0f);
-                spot.boxSize = new Vector3(1.1f, 2.1f, 1.1f);
+                spot.boxSize = new Vector3(1.1f, 2.1f, door.wide);
                 if (door.marker == arriveAt)
                 {
                     PutPlayerAt(marker.transform, StepsIn);

@@ -160,9 +160,9 @@ namespace Shredmancer.Gig
         public void ShowStats(StrumJudge you) =>
             stats.text = you == null ? "<size=45%>Autopilot" : $"{WindmillRank.Name(you.LockedShare, you.Steadiness, you.AllLocked)}\n<size=45%>Streak {you.Streak}";
 
-        public void ShowRoom(float howMuch)
+        public void ShowRoom(float howMuch, string who = "THE ROOM")
         {
-            roomText.text = "THE ROOM   " + WindmillHud.Percent(howMuch);
+            roomText.text = who + "   " + WindmillHud.Percent(howMuch);
             roomBar.rectTransform.sizeDelta = new Vector2(400f * Mathf.Clamp01(howMuch), 12f);
         }
     }

@@ -76,6 +76,22 @@ namespace Shredmancer.Days
                 name = "Two-Beer Todd", spot = typeof(BuyerSpot), called = "Buyer: todd",
                 stops = new[] { new Stop { scene = Places.Street, from = 18f, to = 2f } }
             },
+            // Leo Pitt comes and goes by himself, because you can watch him do it. See Outdoors/Busker.
+            new Person
+            {
+                name = "Duck-Pond Doreen", spot = typeof(BuyerSpot), called = "Buyer: doreen",
+                stops = new[] { new Stop { scene = Places.Park, from = 8f, to = 17f } }
+            },
+            new Person
+            {
+                name = "Hacky-Sack Hank", spot = typeof(BuyerSpot), called = "Buyer: hank",
+                stops = new[] { new Stop { scene = Places.Park, from = 12f, to = 20f } }
+            },
+            new Person
+            {
+                name = "Midnight Marv", spot = typeof(BuyerSpot), called = "Buyer: marv",
+                stops = new[] { new Stop { scene = Places.Park, from = 21f, to = 4f } }
+            },
         };
 
         class Here

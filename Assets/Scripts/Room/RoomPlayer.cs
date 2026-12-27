@@ -10,7 +10,7 @@ namespace Shredmancer.Room
     //   E              use what you're looking at
     //   Left Shift     hold: the reticle stays on that thing and only your head turns, so you can
     //                  use it with E while watching something else. Let go and you look back at it.
-    //                  It does nothing when there's nothing to use, so Shift can also be for running.
+    //                  While you walk, Shift is for running instead.
     //   Esc            let go of the mouse (click to grab it again)
     [RequireComponent(typeof(CharacterController))]
     public class RoomPlayer : MonoBehaviour
@@ -22,6 +22,13 @@ namespace Shredmancer.Room
         public float reach = 2.2f;          // metres
 
         public const int WallLayer = 19;    // walls and windows from BuildingKit. You can't use things through these.
+
+        // Running is Left Shift, everywhere. Where there's a crowd, PitPlayer does it and turns this off.
+        [System.NonSerialized] public bool runsByItself = true;
+        const float RunSpeed = 1.9f;        // times walking speed
+        const float RunCosts = 2.2f;         // breath per second, out of 100. You get it back when you walk
+        const float WindedBelow = 35f;      // from there on you slow down
+        bool walking;
 
         [Header("How far the head turns while you hold Shift (degrees)")]
         public float headTurn = 80f;
@@ -124,7 +131,7 @@ namespace Shredmancer.Room
             if (held == null) Walk(kb);
 
             RoomSpot spot = held != null ? held : FindSpot();
-            if (held == null && eyesOn == null && spot != null && kb.leftShiftKey.wasPressedThisFrame) Hold(spot);
+            if (held == null && eyesOn == null && spot != null && !walking && kb.leftShiftKey.wasPressedThisFrame) Hold(spot);
 
             hud.ShowPrompt(spot != null ? "E    " + spot.prompt + (held == null ? ShiftHint : "") : grabbed ? "" : "Click to look around");
             if (held != null) hud.PinReticle(view, heldPoint);
@@ -189,8 +196,15 @@ namespace Shredmancer.Room
             float sideways = Pressed(kb.dKey.isPressed || kb.rightArrowKey.isPressed) - Pressed(kb.aKey.isPressed || kb.leftArrowKey.isPressed);
             float forwards = Pressed(kb.wKey.isPressed || kb.upArrowKey.isPressed) - Pressed(kb.sKey.isPressed || kb.downArrowKey.isPressed);
             Vector3 direction = Vector3.ClampMagnitude(new Vector3(sideways, 0f, forwards), 1f); // diagonals aren't faster
+            walking = direction != Vector3.zero;
+            float speed = walkSpeed;
+            if (runsByItself && walking && kb.leftShiftKey.isPressed)
+            {
+                speed *= Mathf.Lerp(1.25f, RunSpeed, PlayerBody.Breath / WindedBelow);
+                PlayerBody.Spend(RunCosts * Time.deltaTime);
+            }
             bool wasOnFloor = body.isGrounded;
-            body.SimpleMove(transform.rotation * (eyesOn.HasValue ? new Vector3(direction.z, 0f, -direction.x) : direction) * walkSpeed); // adds gravity by itself
+            body.SimpleMove(transform.rotation * (eyesOn.HasValue ? new Vector3(direction.z, 0f, -direction.x) : direction) * speed); // adds gravity by itself
             if (wasOnFloor && !body.isGrounded) StayOnStairs();
         }
 

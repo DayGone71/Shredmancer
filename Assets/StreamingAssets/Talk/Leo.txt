@@ -1,0 +1,70 @@
+# What Leo Pitt says on the bridge. His name is dDd's, and so is who he is. Change anything you like, it's read again every time.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs.
+# {tip}, {cash} and {next} are filled in by the game. "!tip" is what the game does. After that it goes on with "tipped".
+# He sings, and later he can be asked to join the band. None of that is in here yet.
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== hello
+# CLAUDE WROTE THIS:
+Mind the case. That's the treasury.
+# CLAUDE WROTE THIS:
+Leo Pitt. This is my bridge. I also sleep near it.
+-> menu
+
+== hello again
+# CLAUDE WROTE THIS:
+You may approach.
+-> menu
+
+== menu
+# CLAUDE WROTE THIS:
+Speak.
+# CLAUDE WROTE THIS:
+> [can tip] Here's {tip} for the case. -> !tip
+# CLAUDE WROTE THIS:
+> [not can tip] I'd tip you, but I'm broke. -> broke
+# CLAUDE WROTE THIS:
+> Can I play your guitar? -> guitar
+# CLAUDE WROTE THIS:
+> What's with the crown? -> crown
+# CLAUDE WROTE THIS:
+> What's that stone? -> stone
+# CLAUDE WROTE THIS:
+> I'll let you play. -> bye
+
+== tipped
+# CLAUDE WROTE THIS:
+The crown thanks you. So does lunch.
+-> menu
+
+== broke
+# CLAUDE WROTE THIS:
+Then sit. Listening is free. It's the leaving that costs.
+-> menu
+
+== guitar
+# CLAUDE WROTE THIS:
+When I'm not on it, she stands right there. Play her clean, she's never met an amp.
+# CLAUDE WROTE THIS:
+What lands in the case while you're playing is yours. That's the law of the bridge. I wrote it.
+-> menu
+
+== crown
+# CLAUDE WROTE THIS:
+Guitar strings. Every one of them broke in the middle of something good.
+-> menu
+
+== stone
+# CLAUDE WROTE THIS:
+Older than the park. They built the park so there'd be something around it.
+# CLAUDE WROTE THIS:
+I don't play facing away from it. I tried once.
+-> menu
+
+== bye
+# CLAUDE WROTE THIS:
+Go on, then. Walk like somebody's watching.
+-> end

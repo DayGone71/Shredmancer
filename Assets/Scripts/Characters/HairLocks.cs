@@ -15,6 +15,7 @@ namespace Shredmancer.Characters
         public float length = 0.5f;
         public float rootWidth = 0.10f;
         [Range(0.9f, 1f)] public float swing = 0.988f; // higher = wilder
+        public bool dreads;      // round, lumpy and as thick at the end as at the root
 
         const int Points = 8;
         const int Sides = 6;
@@ -189,11 +190,11 @@ namespace Shredmancer.Characters
                     outward = Vector3.Cross(side, along); // carried down the lock so it doesn't twist
 
                     float t = (float)p / (Points - 1);
-                    float halfWidth = rootWidth * 0.5f * Mathf.Sqrt(Mathf.Max(0.02f, 1f - t * t));
+                    float halfWidth = rootWidth * 0.5f * (dreads ? p == Points - 1 ? 0.45f : 0.9f + 0.3f * Mathf.Sin(i * 2.4f + p * 2.1f) : Mathf.Sqrt(Mathf.Max(0.02f, 1f - t * t)));
                     for (int s = 0; s <= Sides; s++)
                     {
                         float angle = s * 2f * Mathf.PI / Sides;
-                        Vector3 offset = side * (Mathf.Cos(angle) * halfWidth) + outward * (Mathf.Sin(angle) * halfWidth * 0.45f);
+                        Vector3 offset = side * (Mathf.Cos(angle) * halfWidth) + outward * (Mathf.Sin(angle) * halfWidth * (dreads ? 0.9f : 0.45f));
                         vertices[v++] = transform.InverseTransformPoint(now[n] + offset);
                     }
                 }

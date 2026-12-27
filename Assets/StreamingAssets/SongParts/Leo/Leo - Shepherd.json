@@ -1,0 +1,27 @@
+{
+    "version": 1,
+    "name": "Leo - Shepherd",
+    "genre": "",
+    "amp": false,
+    "tempo": 92,
+    "stepsPerBeat": 4,
+    "beatsPerMeasure": 4,
+    "measures": 8,
+    "frets": 20,
+    "tuning": [
+        64,
+        59,
+        55,
+        50,
+        45,
+        40
+    ],
+    "strings": [
+        "- - - - - - - - - - - - 0 L L L | - - - - - - - - - - - - 1 L L L | - - - - - - - - - - - - 0 L L L | - - - - - - - - - - - - 3 L L L | - - - - - - - - - - - - 0 L L L | - - - - - - 1 L L L L L L L 1 L | - - - - - - - - - - - - 0 L L L | - - - - - - - - 0 L L L L L L L",
+        "1 L L L L L 1 L L L L L L L 1 L | 1 L L L L L 1 L L L L L L L 1 L | 1 L L L L L 1 L L L L L L L 1 L | 0 L L L L L 0 L L L L L L L 0 L | 1 L L L L L 1 L L L L L L L 1 L | 3 L L L 3 L L L L L L L 3 L L L | 0 L L L L L 0 L L L L L L L 0 L | 0 L L L L L L L 0 L L L L L L L",
+        "- - - - 2 L L L L L 2 L L L L L | - - - - 2 L L L L L 2 L L L L L | - - - - 0 L L L L L 0 L L L L L | - - - - 0 L L L L L 0 L L L L L | - - - - 2 L L L L L 2 L L L L L | - - 2 L L L L L L L 2 L L L L L | - - - - 1 L L L L L 1 L L L L L | 1 L L L L L L L 1 L L L L L L L",
+        "- - 2 L L L L L L L L L L L L L | - - 3 L L L L L L L L L L L L L | - - 2 L L L L L L L L L L L L L | - - 0 L L L L L L L L L L L L L | - - 2 L L L L L L L L L L L L L | 0 L L L L L L L 0 L L L L L L L | - - 2 L L L L L L L L L L L L L | 2 L L L L L 2 L L L L L L L L L",
+        "0 L L L L L L L 0 L L L L L L L | - - - - - - - - 3 L L L L L L L | 3 L L L L L L L 3 L L L L L L L | - - - - - - - - 2 L L L L L L L | 0 L L L L L L L 0 L L L L L L L | - - - - - - - - - - - - - - - - | - - - - - - - - 2 L L L L L L L | - - - - 2 L L L L L L L L L L L",
+        "- - - - - - - - - - - - - - - - | 1 L L L L L L L L L L L L L L L | - - - - - - - - - - - - - - - - | 3 L L L L L L L L L L L L L L L | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | 0 L L L L L L L L L L L L L L L | 0 L L L L L L L L L L L L L L L"
+    ]
+}
