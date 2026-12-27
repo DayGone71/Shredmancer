@@ -42,6 +42,13 @@ namespace Shredmancer.Drinks
             Vector3 size = on.rotation * counter.size; // the box itself never turns, so its sides have to
             spot.boxCentre = Vector3.zero;
             spot.boxSize = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+            if (counter.person != null)
+            {
+                GameObject person = GameObject.Find(counter.person);
+                if (person != null) spot.body = person.GetComponent<WindmillBody>();
+                else Debug.LogWarning($"[Drinks] {counter.person} isn't in this scene yet: build it again with Shredmancer > Scenes. The drinks still work.");
+                return;
+            }
             if (!PersonBuilder.Ready)
             {
                 Debug.LogWarning($"[Drinks] {counter.name} can't be made without the person parts: run Shredmancer > Refresh Person Parts. The drinks still work.");

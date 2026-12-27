@@ -1,4 +1,5 @@
 using System.IO;
+using Shredmancer.Characters;
 using Shredmancer.Drinks;
 using Shredmancer.Gear;
 using TMPro;
@@ -81,6 +82,10 @@ namespace Shredmancer.EditorTools
             BuildWindow(room);
             Transform counter = Group("Coffee Counter", shop, Counter, -90f); // OrderSpot looks for it by this name
             BuildCounter(counter);
+            DrinkRules.Counter order = System.Array.Find(DrinkRules.Counters, c => c.id == "coffee");
+            WindmillBody lizzy = CharacterFactory.LizzySparks();
+            lizzy.transform.SetParent(shop, false);
+            lizzy.transform.SetPositionAndRotation(counter.TransformPoint(order.stands), counter.rotation);
             BuildCounterWall(room);
             BuildOpenMic(room);
             BuildWalls(room);

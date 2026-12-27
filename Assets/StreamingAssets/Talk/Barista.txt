@@ -1,8 +1,8 @@
-# What the barista says at the Coffee Shop. Change anything you like, it's read again every time.
+# What Lizzy Sparks says at the Coffee Shop. Change anything you like, it's read again every time.
 # How it works is explained at the top of Scripts/Talk/TalkScript.cs. What coffee costs and does is in Scripts/Drinks/DrinkRules.cs.
 # {price coffee}, {price espresso} and {cash} are filled in by the game.
 # After "!buy coffee" the game goes on with "coffee", and after "!buy espresso" with "espresso". After that it's "menu" again.
-# Open mics and asking her to sing aren't built yet, she only talks around them. She has no name yet.
+# Lizzy is bright, and nobody would guess what that voice can do. Open mics and asking Lizzy to sing aren't built yet, so it's only hinted at.
 #
 # Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
 # Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
@@ -10,17 +10,19 @@
 
 == hello
 # CLAUDE WROTE THIS:
-Hi. You live upstairs. I know your footsteps. You pace in four four.
+Hi! You're upstairs! I'm Lizzy, I'm downstairs!
+# CLAUDE WROTE THIS:
+I can hear you practice. Don't stop. The cups like it.
 -> menu
 
 == hello again
 # CLAUDE WROTE THIS:
-Hey, upstairs.
+Upstairs! You're back!
 -> menu
 
 == menu
 # CLAUDE WROTE THIS:
-What do you need?
+What can I get you?
 # CLAUDE WROTE THIS:
 > [can pay coffee] Coffee. {price coffee} -> !buy coffee
 # CLAUDE WROTE THIS:
@@ -32,35 +34,42 @@ What do you need?
 # CLAUDE WROTE THIS:
 > What's the microphone for? -> microphone
 # CLAUDE WROTE THIS:
+> What's the black badge? -> badge
+# CLAUDE WROTE THIS:
 > Nothing, thanks. -> bye
 
 == coffee
 # CLAUDE WROTE THIS:
-Careful, it's hot. It's also a loan.
+Careful, it's hot! Also it's a loan!
 
 == espresso
 # CLAUDE WROTE THIS:
-Small cup. Big opinions.
+Tiny cup! Terrible idea! Enjoy!
 
 == difference
 # CLAUDE WROTE THIS:
-Coffee holds your hand for three hours. Espresso shoves you out the door, and your hands shake.
+Coffee holds your hand for three hours. Espresso pushes you down the stairs, but you get there faster!
 # CLAUDE WROTE THIS:
-You pay both of them back. Tired doesn't go away, it waits outside.
+You pay them both back later. Nobody ever asks me about that part.
 -> menu
 
 == microphone
 # CLAUDE WROTE THIS:
-Open mic. We don't have a night for it yet. We have a stool.
+Open mic! There's no night for it yet, but there's a stool, and I believe in the stool.
 # CLAUDE WROTE THIS:
-I hum when I close up. That's not singing. Don't make that face.
+I only sing when I close up. The upstairs neighbor thought it was the pipes.
+-> menu
+
+== badge
+# CLAUDE WROTE THIS:
+Oh, that's my favorite band! It says... well, it says something. They're very sweet people.
 -> menu
 
 == broke
 # CLAUDE WROTE THIS:
-Water. And the chairs, until eleven.
+Water! And any chair you like, until eleven!
 -> menu
 
 == bye
 # CLAUDE WROTE THIS:
-Mind the step.
+Okay, bye! Mind the step!

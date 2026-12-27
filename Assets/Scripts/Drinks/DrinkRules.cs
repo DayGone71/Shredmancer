@@ -31,7 +31,8 @@ namespace Shredmancer.Drinks
             public string[] drinks;
             public Vector3 stands;   // whoever serves, measured from that object
             public Vector3 middle, size; // the box to look at, measured the same way
-            public Func<PersonRecipe> look;
+            public Func<PersonRecipe> look; // for a stand-in, who is made when the scene opens
+            public string person;           // or somebody with a body of their own: what they're called in the scene
         }
 
         public static readonly Drink[] Drinks =
@@ -57,8 +58,8 @@ namespace Shredmancer.Drinks
                           stands = BehindTheBar, middle = BarMiddle, size = BarSize, look = Maze },
             new Counter { id = "maze 2", scene = Places.Hall, on = "Second bar", name = "The other bartender", prompt = "order a drink", file = "Bartender", drinks = Liquor,
                           stands = BehindTheBar, middle = BarMiddle, size = BarSize, look = OtherMaze },
-            new Counter { id = "coffee", scene = Places.Coffee, on = "Coffee Counter", name = "The barista", prompt = "talk to the barista", file = "Barista", drinks = new[] { "coffee", "espresso" },
-                          stands = new Vector3(-0.1f, 0f, -0.62f), middle = new Vector3(-0.1f, 1.45f, -0.55f), size = new Vector3(1.2f, 1.1f, 0.5f), look = Barista },
+            new Counter { id = "coffee", scene = Places.Coffee, on = "Coffee Counter", name = "Lizzy Sparks", prompt = "talk to Lizzy", file = "Barista", drinks = new[] { "coffee", "espresso" },
+                          stands = new Vector3(-0.1f, 0f, -0.62f), middle = new Vector3(-0.1f, 1.45f, -0.55f), size = new Vector3(1.2f, 1.1f, 0.5f), person = "Lizzy Sparks" },
         };
 
         public static Drink Find(string id) => Array.Find(Drinks, drink => drink.id == id);
@@ -121,22 +122,6 @@ namespace Shredmancer.Drinks
             twin.hair.tips = new Color(0.12f, 0.24f, 0.62f);
             twin.eyeColour = new Color(0.45f, 0.30f, 0.12f);
             return twin;
-        }
-
-        // She sings. Nobody has asked her yet.
-        static PersonRecipe Barista()
-        {
-            var hair = new HairStyle { type = HairType.Wavy, roots = new Color(0.07f, 0.05f, 0.06f), tips = new Color(0.15f, 0.42f, 0.40f) };
-            hair.Set(null, 0.28f);
-            hair.Set(d => d.z > 0.30f && d.y > 0.30f && Mathf.Abs(d.x) < 0.55f, 0.12f);
-            return new PersonRecipe
-            {
-                name = "The barista",
-                height = 0.98f, torso = 0.9f, shoulders = 0.88f, waist = 0.84f, hips = 1.12f, bust = 0.35f, arms = 0.78f, legs = 0.95f, neck = 0.8f,
-                skin = new Color(0.56f, 0.37f, 0.27f), eyeColour = new Color(0.20f, 0.42f, 0.38f),
-                eyes = 4, brows = 0, nose = 0, mouth = 1, hair = hair,
-                shirt = 9, trousers = 1, cut = PersonRecipe.Cut.LongSleeves, shoes = PersonRecipe.Shoes.RedTrainers, earrings = true, choker = true,
-            };
         }
     }
 

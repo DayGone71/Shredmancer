@@ -56,7 +56,7 @@ namespace Shredmancer.Days
 
             new Person // open to close, until there's somebody else to do it
             {
-                name = "The barista", spot = typeof(OrderSpot), called = "Order: coffee",
+                name = "Lizzy Sparks", spot = typeof(OrderSpot), called = "Order: coffee",
                 stops = new[] { new Stop { scene = Places.Coffee, from = 7f, to = 23f } }
             },
 
