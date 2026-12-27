@@ -1,0 +1,101 @@
+# What you read when you press E on things in and around Uncle Jay's house.
+# Change anything you like, it's read again every time you press E.
+# With more than one line under a name, every press shows the next one.
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== mailbox
+# CLAUDE WROTE THIS:
+Rent. Power. A coupon for bowling shoes, circled.
+
+== car
+# CLAUDE WROTE THIS:
+You know what colour it is. You've never heard it start.
+
+== tyre swing
+# CLAUDE WROTE THIS:
+It still swings by itself for a while after you stop.
+
+== shed
+# CLAUDE WROTE THIS:
+Locked. It hums, and it smells like a very relaxed forest.
+
+== patched fence
+# CLAUDE WROTE THIS:
+Jay fixed it the same night. He never said what came through.
+
+== field
+# CLAUDE WROTE THIS:
+Grass all the way down to the dark.
+# CLAUDE WROTE THIS:
+Somewhere out there a red light blinks. It never blinks back.
+
+== lawn chairs
+# CLAUDE WROTE THIS:
+One for him, one for you. The view hasn't moved.
+
+== porch photo
+# CLAUDE WROTE THIS:
+You and Jay, the summer you moved in.
+
+== attic
+# CLAUDE WROTE THIS:
+The hatch gives an inch, then something up there pulls it shut.
+
+== recliner
+# CLAUDE WROTE THIS:
+It leans back all by itself. It's used to someone heavier.
+
+== tray
+# CLAUDE WROTE THIS:
+Seven. He counts them, so don't.
+
+== trophies
+# CLAUDE WROTE THIS:
+Third place. Third place. Third place. The ball has never been used.
+
+== phone
+# CLAUDE WROTE THIS:
+A dial tone, and very quietly, somebody else's breathing.
+
+== pot
+# CLAUDE WROTE THIS:
+Beans. There's a note on the lid with your name on it.
+
+== calendar
+# CLAUDE WROTE THIS:
+The first is circled three times.
+
+== rent
+# CLAUDE WROTE THIS:
+It's lighter than it should be.
+
+== your bed
+# CLAUDE WROTE THIS:
+Not tired.
+
+== notebooks
+# CLAUDE WROTE THIS:
+Band names. Eleven pages of band names.
+
+== empty corner
+# CLAUDE WROTE THIS:
+Room for a guitar here. And something loud next to it.
+
+== mirror
+# CLAUDE WROTE THIS:
+The mirror needs a second to find you.
+
+== jays photo
+# CLAUDE WROTE THIS:
+The same picture as in the hall. This one has been held a lot.
+
+== bowling bag
+# CLAUDE WROTE THIS:
+Heavy. It doesn't roll like a ball.
+
+== safe
+# CLAUDE WROTE THIS:
+Locked. The plant on top is fake. The dust on it is real.

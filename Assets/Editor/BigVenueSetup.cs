@@ -27,7 +27,7 @@ namespace Shredmancer.EditorTools
 
         // Metres. The stage stands exactly where it does in the club, so the band faces +Z.
         const float Side = 13f, Back = VenueSetup.Back, Front = 24f, Height = 6.4f;
-        const float DeskZ = 17f, BarZ = 8f, MerchZ = 8f, EntranceX = 6f;
+        const float DeskZ = 17f, BarZ = 8f, SecondBarZ = 14.1f, MerchZ = 8f, EntranceX = 6f;
 
         const int Frames = 4;
         const float FirstFrame = -2.4f, FrameGap = 6.6f; // these miss the bar, the merch and the door
@@ -77,7 +77,8 @@ namespace Shredmancer.EditorTools
 
             VenueProps.Prepare();
             Transform props = Group("Props", venue, Vector3.zero);
-            VenueProps.BuildBar(Group("Bar", props, new Vector3(Side, 0f, BarZ), -90f));
+            VenueProps.BuildBar(Group("Bar", props, new Vector3(Side, 0f, BarZ), -90f), "NeonMaze", "Permit_Maze");
+            VenueProps.BuildBar(Group("Second bar", props, new Vector3(-Side, 0f, SecondBarZ), 90f), "NeonMaze", "Permit_Again", 60);
             VenueProps.BuildDesks(Group("Sound and light", props, Desks));
             VenueProps.BuildMerch(Group("Merch table", props, new Vector3(-Side + 0.55f, 0f, MerchZ), 90f));
             VenueProps.BuildBackstageDoor(Group("Backstage door", props, new Vector3(-Side, 0f, VenueProps.BackstageDoorZ), 90f));
@@ -108,6 +109,9 @@ namespace Shredmancer.EditorTools
             RoomPlayer player = RoomGameplaySetup.BuildPlayer(start, RoomGameplaySetup.BuildHud());
 
             VenueSetup.BuildSpots(venue, band, Desks, Bar, Door);
+            var tips = VenueSetup.Spot<ReadSpot>(venue, "Second dipping cup", new Vector3(-Side + 1.54f, 1.2f, SecondBarZ - 0.05f), new Vector3(0.35f, 0.4f, 0.35f));
+            tips.prompt = "tip this bar too";
+            tips.line = "Another dipping cup. Or the same one. You could have sworn you came from the other side.";
             PitSetup.Place(venue, band, player, new PitSetup.Floor
             {
                 area = new Rect(-9f, 0.6f, 18f, 14f), middle = new Vector3(0f, 0f, 5.5f), radius = 2.5f, stage = new Vector3(0f, 0f, -2f), crowdSize = 120,
@@ -127,8 +131,9 @@ namespace Shredmancer.EditorTools
         static CrowdSpot[] HangOuts()
         {
             var places = new PitSetup.HangOuts();
+            places.Bar(new Vector3(-Side, 0f, SecondBarZ), 90f);
             places.Bar(new Vector3(Side, 0f, BarZ));
-            foreach (float z in new[] { 1.3f, 2.7f, 5.6f, 12.4f, 14.3f, 20.2f }) places.Wall(new Vector3(-Side, 0f, z), 90f); // between the frames
+            foreach (float z in new[] { 1.3f, 2.7f, 5.6f, 20.2f }) places.Wall(new Vector3(-Side, 0f, z), 90f); // between the frames
             foreach (float z in new[] { 1.6f, 3.1f, 12.7f, 14.9f, 19.6f }) places.Wall(new Vector3(Side, 0f, z), -90f);
             foreach (float x in new[] { -8.5f, -4.6f, 1.2f }) places.Wall(new Vector3(x, 0f, Front), 180f);
             places.Friends(CrowdMove.Chat, new Vector3(-6.2f, 0f, 17.6f), 3, 40f);
@@ -207,7 +212,7 @@ namespace Shredmancer.EditorTools
             {
                 float z = i < 5 ? 0.2f + i * 0.86f : 12.2f + (i - 5) * 0.86f;
                 if (Mathf.Abs(z - FirstFrame - Mathf.Round((z - FirstFrame) / FrameGap) * FrameGap) < 0.55f) continue;
-                VenueProps.Poster(walls, bands[i % 6], new Vector3(-Side + 0.015f, 1.65f + 0.12f * Random(97, i), z), -90f, i + 40);
+                if (i < 5) VenueProps.Poster(walls, bands[i % 6], new Vector3(-Side + 0.015f, 1.65f + 0.12f * Random(97, i), z), -90f, i + 40);
                 if (i >= 5) VenueProps.Poster(walls, bands[(i + 2) % 6], new Vector3(Side - 0.015f, 1.65f + 0.12f * Random(98, i), z), 90f, i + 60);
             }
         }

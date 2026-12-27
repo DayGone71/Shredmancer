@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -9,6 +10,32 @@ namespace Shredmancer.Pit
     // as its bones, so it moves exactly the same but is drawn once per material.
     public static class PartMerger
     {
+        // Everybody is made of the same few balls and capsules, and asking Unity for a mesh copies it every time.
+        class Shape
+        {
+            public Vector3[] vertices, normals;
+            public Vector2[] uvs;
+            public Vector4[] tangents;
+            public int[] triangles;
+        }
+
+        static readonly ConditionalWeakTable<Mesh, Shape> known = new ConditionalWeakTable<Mesh, Shape>();
+
+        static Shape Read(Mesh mesh)
+        {
+            if (known.TryGetValue(mesh, out Shape shape)) return shape;
+            int count = mesh.vertexCount;
+            shape = new Shape { vertices = mesh.vertices, normals = mesh.normals, uvs = mesh.uv, tangents = mesh.tangents, triangles = mesh.triangles };
+            if (shape.uvs.Length != count) shape.uvs = new Vector2[count];
+            if (shape.tangents == null || shape.tangents.Length != count)
+            {
+                shape.tangents = new Vector4[count];
+                for (int i = 0; i < count; i++) shape.tangents[i] = new Vector4(1f, 0f, 0f, 1f);
+            }
+            if (mesh.name == "Sphere" || mesh.name == "Capsule" || mesh.name == "Cylinder") known.Add(mesh, shape); // the rest is only used once
+            return shape;
+        }
+
         // Parts with a script on them (hair, mouths) stay as they are.
         public static void Merge(Transform root, Transform middle)
         {
@@ -36,24 +63,21 @@ namespace Shredmancer.Pit
                     pieces.Add(new List<int>());
                 }
 
-                int first = vertices.Count, count = mesh.vertexCount;
-                foreach (int corner in mesh.triangles) pieces[piece].Add(first + corner);
-                vertices.AddRange(mesh.vertices);
+                Shape shape = Read(mesh);
+                int first = vertices.Count;
+                List<int> triangles = pieces[piece];
+                foreach (int corner in shape.triangles) triangles.Add(first + corner);
+                vertices.AddRange(shape.vertices);
+                uvs.AddRange(shape.uvs);
+                tangents.AddRange(shape.tangents);
 
                 // Bones that are stretched would bend the shading, so bend it the other way first.
                 Vector3 size = filter.transform.lossyScale;
-                foreach (Vector3 normal in mesh.normals)
+                foreach (Vector3 normal in shape.normals)
                     normals.Add(new Vector3(normal.x / (size.x * size.x), normal.y / (size.y * size.y), normal.z / (size.z * size.z)).normalized);
 
-                Vector2[] uv = mesh.uv;
-                Vector4[] tangent = mesh.tangents;
                 var weight = new BoneWeight { boneIndex0 = bones.Count, weight0 = 1f };
-                for (int i = 0; i < count; i++)
-                {
-                    uvs.Add(uv.Length == count ? uv[i] : Vector2.zero);
-                    tangents.Add(tangent != null && tangent.Length == count ? tangent[i] : new Vector4(1f, 0f, 0f, 1f));
-                    weights.Add(weight);
-                }
+                for (int i = 0; i < shape.vertices.Length; i++) weights.Add(weight);
                 bones.Add(filter.transform);
                 Object.DestroyImmediate(renderer);
                 Object.DestroyImmediate(filter);

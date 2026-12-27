@@ -22,9 +22,17 @@ namespace Shredmancer.Characters
         public void Show(EyeLook newLook)
         {
             look = newLook;
+            Show(look.Picture());
+        }
+
+        // closed: 0 = wide open, 1 = shut. The lids need to know the colour of the skin.
+        public void Lower(float closed, Color skin) => Show(closed <= 0f ? look.Picture() : look.PictureWithLids(skin, closed));
+
+        void Show(Texture2D picture)
+        {
             // Everyone shares one material. This changes the picture for this character only.
             if (block == null) block = new MaterialPropertyBlock();
-            block.SetTexture("_MainTex", look.Picture());
+            block.SetTexture("_MainTex", picture);
             // The mesh counts in hundreds of face pixels, and the picture is four irises across.
             float across = 4f * irisSize;
             block.SetVector("_MainTex_ST", new Vector4(100f / across, 100f / across, 0.5f - offset.x / across, 0.5f + offset.y / across));

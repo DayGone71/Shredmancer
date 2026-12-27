@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace Shredmancer.Characters
 {
     // Paints a head texture by stacking see-through pictures on a skin colour. The eyes are left as
-    // holes, because the eyeballs are a layer of their own.
+    // holes, because the eyeballs are a layer of their own. It's a lot of pixels, so every processor core
+    // paints some of the rows.
     public static class PersonFace
     {
         // Every picture covers this window of the 2048 x 1024 head texture (counted from the bottom left).
@@ -22,13 +24,15 @@ namespace Shredmancer.Characters
             Color32[] grain = Pixels(parts.skinGrain);
             var tones = new Color32[256];
             for (int i = 0; i < 256; i++) tones[i] = recipe.skin * (i / 225f);
-            for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
+            Parallel.For(0, height, y =>
             {
-                Color32 tone = tones[grain[y * step / 2 * 1024 + x * step / 2].r];
-                tone.a = 255;
-                pixels[y * width + x] = tone;
-            }
+                for (int x = 0; x < width; x++)
+                {
+                    Color32 tone = tones[grain[y * step / 2 * 1024 + x * step / 2].r];
+                    tone.a = 255;
+                    pixels[y * width + x] = tone;
+                }
+            });
 
             var white = new Color32(255, 255, 255, 255);
             Lay(parts.noses[recipe.nose].picture, white);
@@ -46,7 +50,7 @@ namespace Shredmancer.Characters
             void Lay(Texture2D picture, Color32 tint)
             {
                 Color32[] layer = Pixels(picture);
-                for (int y = 0; y < WindowHeight / step; y++)
+                Parallel.For(0, WindowHeight / step, y =>
                 {
                     int from = y * step * WindowWidth, to = (y + WindowY / step) * width + WindowX / step;
                     for (int x = 0; x < WindowWidth / step; x++)
@@ -61,18 +65,20 @@ namespace Shredmancer.Characters
                         if (a > under.a) under.a = ink.a;
                         pixels[to + x] = under;
                     }
-                }
+                });
             }
 
             void Cut(Texture2D opening)
             {
                 Color32[] layer = Pixels(opening);
-                for (int y = 0; y < WindowHeight / step; y++)
-                for (int x = 0; x < WindowWidth / step; x++)
+                Parallel.For(0, WindowHeight / step, y =>
                 {
-                    byte hole = layer[y * step * WindowWidth + x * step].a;
-                    if (hole > 0) pixels[(y + WindowY / step) * width + WindowX / step + x].a = (byte)(255 - hole);
-                }
+                    for (int x = 0; x < WindowWidth / step; x++)
+                    {
+                        byte hole = layer[y * step * WindowWidth + x * step].a;
+                        if (hole > 0) pixels[(y + WindowY / step) * width + WindowX / step + x].a = (byte)(255 - hole);
+                    }
+                });
             }
         }
 

@@ -3,15 +3,15 @@ using UnityEngine;
 
 namespace Shredmancer.Pit
 {
-    // Somebody lying on top of the crowd, and the people holding them up. The hands belong to whoever is
-    // close: they walk along underneath, and hand over to the next ones when they can't keep up.
+    // Somebody lying on top of the crowd. Nobody carries them anywhere: everyone who's within reach puts
+    // their hands up, and passes them on to whoever is next. No people there, no hands, and down they come.
     // It starts as a promise (hands go up where somebody is about to land) and becomes a ride with Board.
     public class CrowdSurf
     {
-        const int MostHands = 7, EnoughHands = 2;
-        const float Reach = 1.15f;      // how close you have to be to carry any of the weight
+        const int MostHands = 9, EnoughHands = 2;
+        const float Reach = 0.80f;      // from your middle to their body
         const float SlipTime = 0.45f;   // seconds without enough hands before they go through
-        const float LookAround = 7f;    // how far away people come from
+        const float Head = -0.70f, Feet = 0.85f; // along the body, from the belt
 
         public Vector3 position;        // on the floor, under their belt
         public Vector3 velocity;
@@ -20,6 +20,9 @@ namespace Shredmancer.Pit
         public float height;            // of the hands, in metres
         public float sideways;          // -1..1, how much of their weight hangs over the edge
         public float time;              // seconds they've been up
+        public float pace = 1.05f;      // metres per second, with enough hands
+        public bool steered;            // somebody else decides on the heading
+        public PitPerson goal;          // who they're being passed to, or null
         public bool Riding { get; private set; }
         public int Hands { get; private set; }    // that actually hold them, right now
         public bool Slipped => Riding && slack > SlipTime;
@@ -27,7 +30,8 @@ namespace Shredmancer.Pit
         public readonly PitPerson rider;
         readonly MoshPit pit;
         readonly List<PitMosher> carriers = new List<PitMosher>();
-        float slack, nextLook;
+        float slack, nextLook, nextTurn;
+        Vector3 turnTo;
 
         public CrowdSurf(MoshPit pit, PitPerson rider, Vector3 where)
         {
@@ -42,6 +46,7 @@ namespace Shredmancer.Pit
             Riding = true;
             height = from;
             velocity = MoshPit.Flat(speed);
+            turnTo = heading;
             time = slack = 0f;
         }
 
@@ -51,39 +56,54 @@ namespace Shredmancer.Pit
             carriers.Clear();
         }
 
-        // Three pairs along the body, and one at the head.
-        public Vector3 PlaceOf(PitMosher person)
+        // The part of their body that's closest to somebody.
+        Vector3 Nearest(Vector3 place) =>
+            position + along * Mathf.Clamp(Vector3.Dot(MoshPit.Flat(place - position), along), Head, Feet);
+
+        public float DistanceTo(Vector3 place) => MoshPit.Flat(place - Nearest(place)).magnitude;
+
+        // Where to stand to hold them up: next to them, but no further than a step from your own place.
+        public Vector3 PlaceFor(PitMosher person)
         {
-            int i = carriers.IndexOf(person);
-            if (i < 0) return person.position;
-            Vector3 across = new Vector3(along.z, 0f, -along.x);
-            float apart = rider is PitPlayer ? 0.48f : 0.38f; // so you don't get their hair in your eyes
-            if (i == 6) return position - along * 1.15f;
-            return position + across * (i % 2 == 0 ? -apart : apart) + along * (i / 2 == 0 ? 0f : i / 2 == 1 ? 0.72f : -0.66f);
+            Vector3 close = Nearest(person.stood), aside = MoshPit.Flat(person.stood - close);
+            float apart = rider is PitPlayer ? 0.48f : 0.36f; // so you don't get their hair in your eyes
+            if (aside.magnitude < 0.05f) aside = new Vector3(along.z, 0f, -along.x);
+            Vector3 step = close + aside.normalized * apart - person.stood;
+            Vector3 place = person.stood + Vector3.ClampMagnitude(MoshPit.Flat(step), Riding ? 0.7f : 1.5f); // for a dive they have time to get there
+            if (pit.player.Over != this) return place;
+            // You're under there too, and you'd like to see something.
+            Vector3 fromYou = MoshPit.Flat(place - pit.player.position);
+            return fromYou.magnitude < 1.05f ? pit.player.position + (fromYou.sqrMagnitude > 0.01f ? fromYou.normalized : pit.player.Facing) * 1.05f : place;
         }
 
         public void Step(float dt)
         {
             if (Time.time >= nextLook)
             {
-                nextLook = Time.time + 0.25f;
+                nextLook = Time.time + 0.15f;
                 FindHands();
             }
 
             Hands = 0;
             foreach (PitMosher person in carriers)
-                if (!person.IsDown && MoshPit.Flat(person.position - position).magnitude < Reach) Hands++;
+                if (!person.IsDown && DistanceTo(person.position) < Reach) Hands++;
+            PitPlayer you = pit.player;
+            if (Riding && rider != you)
+            {
+                if (you.Over == this) Hands += 2;
+                else if (DistanceTo(you.position) < Reach) you.TakeOver(this);
+            }
             if (!Riding) return;
 
             time += dt;
             slack = Hands >= EnoughHands ? Mathf.Max(0f, slack - 2f * dt) : slack + dt;
-            float goal = HandHeight() * (Hands >= EnoughHands ? 1f : 0.72f);
-            height = Mathf.MoveTowards(height, goal, dt * (0.25f + 2.5f * Mathf.Abs(goal - height)));
+            float up = HandHeight() * (Hands >= EnoughHands ? 1f : 0.72f);
+            height = Mathf.MoveTowards(height, up, dt * (0.25f + 2.5f * Mathf.Abs(up - height)));
 
             // Where the crowd takes them, and where their weight pulls them.
-            float pace = 1.05f * Mathf.Clamp01(Hands / 4f);
+            if (!steered) FollowTheHands(dt);
             Vector3 across = Vector3.Cross(Vector3.up, heading);
-            velocity = Vector3.MoveTowards(velocity, heading * pace + across * (sideways * 0.7f), dt * 3f);
+            velocity = Vector3.MoveTowards(velocity, heading * (pace * Mathf.Clamp01(Hands / 4f)) + across * (sideways * 0.7f), dt * 3f);
             position += velocity * dt;
 
             Rect room = pit.area;
@@ -96,6 +116,28 @@ namespace Shredmancer.Pit
             position = Vector3.MoveTowards(position, kept, dt * 3f);
         }
 
+        // People pass them to where there are people.
+        void FollowTheHands(float dt)
+        {
+            if (Time.time >= nextTurn)
+            {
+                nextTurn = Time.time + 0.4f;
+                float best = float.NegativeInfinity;
+                for (int i = 0; i < 12; i++)
+                {
+                    Vector3 way = Quaternion.Euler(0f, i * 30f, 0f) * heading;
+                    Vector3 next = position + way * 1.4f, further = position + way * 2.6f;
+                    if (!pit.area.Contains(new Vector2(next.x, next.z))) continue;
+                    float score = Mathf.Min(4, pit.HandsAt(next, 1f, this)) + 0.5f * Mathf.Min(4, pit.HandsAt(further, 1f, this)) + 1.5f * Vector3.Dot(way, heading);
+                    if (goal != null) score += 4f * Vector3.Dot(way, MoshPit.Flat(goal.position - position).normalized);
+                    if (score <= best) continue;
+                    best = score;
+                    turnTo = way;
+                }
+            }
+            heading = Vector3.RotateTowards(heading, turnTo, 1.6f * dt, 0f).normalized;
+        }
+
         // Arms stretched, and high enough to clear the tallest head.
         float HandHeight()
         {
@@ -106,7 +148,9 @@ namespace Shredmancer.Pit
                 tallest = Mathf.Max(tallest, person.height);
             }
             float average = carriers.Count > 0 ? sum / carriers.Count : 1.75f;
-            return pit.Floor + Mathf.Clamp(Mathf.Max(average * 1.12f, tallest * 1.04f), 1.75f, 2.2f);
+            float up = Mathf.Max(average * 1.12f, tallest * 1.04f);
+            if (pit.player.Over == this) up = Mathf.Max(up, 1.98f); // clear of your eyes
+            return pit.Floor + Mathf.Clamp(up, 1.75f, 2.2f);
         }
 
         void FindHands()
@@ -114,14 +158,23 @@ namespace Shredmancer.Pit
             for (int i = carriers.Count - 1; i >= 0; i--)
             {
                 PitMosher person = carriers[i];
-                bool tooSlow = Riding && MoshPit.Flat(person.position - position).magnitude > 2f;
-                if (person.CanCarry(this) && !tooSlow) continue;
+                if (person.CanCarry(this) && DistanceTo(person.stood) < (Riding ? 1.6f : 2.4f)) continue;
                 person.StopCarrying(this);
                 carriers.RemoveAt(i);
             }
+            // Those just ahead see it coming.
+            Vector3 ahead = velocity * 0.5f;
             while (carriers.Count < MostHands)
             {
-                PitMosher next = pit.Nearest(position + velocity * 0.6f, Riding ? 2.5f : LookAround, person => person.CanCarry(this) && !carriers.Contains(person));
+                PitMosher next = null;
+                float best = Riding ? 1.4f : 2.2f;
+                foreach (PitMosher person in pit.Crowd)
+                {
+                    float distance = DistanceTo(person.position - ahead);
+                    if (distance >= best || !person.CanCarry(this) || carriers.Contains(person)) continue;
+                    best = distance;
+                    next = person;
+                }
                 if (next == null) return;
                 carriers.Add(next);
                 next.Carry(this);

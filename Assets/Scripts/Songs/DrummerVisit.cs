@@ -188,6 +188,21 @@ namespace Shredmancer.Songs
             return (riffName.Length > room ? riffName.Substring(0, room).TrimEnd() : riffName) + ending;
         }
 
+        // What the part is called in the song while you're only listening. The song may have another part with that
+        // name already, and other measures may be playing it, so it never takes that one's place.
+        public string TrialName()
+        {
+            string wanted = PartName(), name = wanted;
+            for (int number = 2; IsTaken(name); number++) name = $"{wanted} {number}";
+            return name;
+        }
+
+        bool IsTaken(string name)
+        {
+            Riff there = original.GetBlock(Instruments.Drums, name);
+            return there != null && there.ToAsciiTab() != PartAsRiff().ToAsciiTab();
+        }
+
         // ---------- On screen ----------
 
         public string DrummerName => drummer.name;

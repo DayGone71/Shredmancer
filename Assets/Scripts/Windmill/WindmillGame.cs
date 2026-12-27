@@ -10,7 +10,7 @@ namespace Shredmancer.Windmill
     //   Space        start / stop
     //   W D X A      one whirl, clockwise as you see it
     //   V            duel on / off
-    //   C            switch character (in a duel, the other one is your opponent)
+    //   C            switch opponent. Without a saved character: switch between playing as Vargoth and as Chad
     //   1 2 3        quarter notes, 8ths, 16ths (one whirl per beat)
     //   F            pick a riff to windmill to, or just the metronome
     //   - and =      tempo down / up (numpad - and + too)
@@ -67,6 +67,10 @@ namespace Shredmancer.Windmill
         SongPartPanel riffPanel;
         TabPlayer guitar;
         int encoreWinner; // -1 = nobody
+        WindmillBody standIn;    // whoever stands in your place in a visit until you've saved a character
+        WindmillBody[] rivals;   // on the stage, once you play as yourself: everybody you can duel
+        int rivalAt;
+        float roomForYou;        // the camera stands this much further back if you're tall
 
         // Set by whoever hosts the duel, for example the practice room.
         Func<int, int, string> onDuelOver; // gets the result and your rank level, returns a line to show
@@ -118,8 +122,37 @@ namespace Shredmancer.Windmill
             }
             Prepare();
             if (Visiting) return; // StartVisit has set everything up
+            TakeTheStage();
             hud.message.text = Invitation();
             RefreshSetup();
+        }
+
+        // With a saved character you play as yourself, in Chad's place. Chad then waits for his turn as your opponent.
+        void TakeTheStage()
+        {
+            WindmillBody you = PlayerFighter.Build(bodies[1].transform, bodies[1].gameObject.layer);
+            if (you == null) return;
+            rivals = (WindmillBody[])bodies.Clone();
+            rivals[1].gameObject.SetActive(false);
+            bodies[1] = you;
+            current = 1;
+            float extra = Mathf.Max(0f, you.GetComponent<Person>().height - 1.95f);
+            roomForYou = extra * 1.6f;
+            view.lookHeight += extra * 0.5f;
+            hud.help.text = hud.help.text.Replace("switch character", "switch opponent");
+        }
+
+        void NextRival()
+        {
+            Transform place = bodies[0].transform;
+            rivalAt = (rivalAt + 1) % rivals.Length;
+            WindmillBody next = rivals[rivalAt];
+            next.transform.SetPositionAndRotation(place.position, place.rotation);
+            place.gameObject.SetActive(false);
+            next.gameObject.SetActive(true);
+            foreach (HairLocks hair in next.GetComponentsInChildren<HairLocks>()) hair.Restart();
+            bodies[0] = next;
+            ChangeSetup(duel, current);
         }
 
         void Prepare()
@@ -133,14 +166,18 @@ namespace Shredmancer.Windmill
         }
 
         // A duel somewhere else than in the windmill scene. You're the second body, against the first.
-        public void StartVisit(string riffChoice, Func<int, int, string> duelOver, Action<string> leave)
+        // alone = nobody else, just you. Then you're the first body, and duelOver isn't needed.
+        public void StartVisit(string riffChoice, Func<int, int, string> duelOver, Action<string> leave, bool alone = false)
         {
             onDuelOver = duelOver;
             onLeave = leave;
             Prepare();
             hud.help.text = "Esc: leave     Space: start / stop     F: riff     - =: tempo     1 2 3: quarters, 8ths, 16ths     M: click     G: lights";
             Array.Clear(stances, 0, stances.Length);
-            ChangeSetup(true, 1);
+            int you = alone ? 0 : 1;
+            if (standIn == null) standIn = bodies[you];
+            bodies[you] = PlayerFighter.Replace(standIn);
+            ChangeSetup(!alone, you);
             ChooseRiff(riffChoice);
         }
 
@@ -223,7 +260,11 @@ namespace Shredmancer.Windmill
 
             if (Playing) return; // the rest has to wait until the round is over
             if (!Visiting && kb.vKey.wasPressedThisFrame) ChangeSetup(!duel, current);
-            if (!Visiting && kb.cKey.wasPressedThisFrame) ChangeSetup(duel, Other);
+            if (!Visiting && kb.cKey.wasPressedThisFrame)
+            {
+                if (rivals != null) NextRival();
+                else ChangeSetup(duel, Other);
+            }
             if (kb.digit1Key.wasPressedThisFrame) SetSteps(1);
             if (kb.digit2Key.wasPressedThisFrame) SetSteps(2);
             if (kb.digit3Key.wasPressedThisFrame) SetSteps(4);
@@ -280,7 +321,7 @@ namespace Shredmancer.Windmill
 
         string Invitation() => duel
             ? $"<size=70%>You are {bodies[current].name}\nSPACE to duel {bodies[Other].name}"
-            : "<size=70%>SPACE to windmill, V for a duel";
+            : Visiting ? "<size=70%>SPACE to windmill, ESC to leave" : "<size=70%>SPACE to windmill, V for a duel";
 
         void ChangeSetup(bool isDuel, int character)
         {
@@ -303,7 +344,7 @@ namespace Shredmancer.Windmill
             if (view == null) return;
             Vector3 middle = (bodies[current].transform.position + bodies[Other].transform.position) * 0.5f;
             view.target = duel ? middle : bodies[current].transform.position;
-            view.stepBack = duel ? duelStepBack : 0f;
+            view.stepBack = (duel ? duelStepBack : 0f) + roomForYou;
         }
 
         string TitleOf(int body) => bodies[body].name + (body == current ? "  (you)" : "");
@@ -344,7 +385,7 @@ namespace Shredmancer.Windmill
                     hud.ShowDuellistHit(side, hit);
                     PinHead(rival, hit, step);
                 };
-                opponent = new WindmillOpponent(rival.judge, skills[side], stepSeconds, steps, UnityEngine.Random.Range(0, int.MaxValue));
+                opponent = new WindmillOpponent(rival.judge, skills[rivals != null ? rivalAt : side], stepSeconds, steps, UnityEngine.Random.Range(0, int.MaxValue));
             }
             double firstBeat = metronome.Begin(bpm, stepsPerBeat, roundBeats, riff != null);
             if (riff == null) return;

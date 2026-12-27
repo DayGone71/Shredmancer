@@ -59,6 +59,7 @@ namespace Shredmancer.Pit
             aloftClock += frame;
             switch (aloft)
             {
+                case Aloft.No when Over != null: HoldThemUp(frame, canPress ? kb : null); break;
                 case Aloft.No: OnYourFeet(space); break;
                 case Aloft.Climbing: Climb(); break;
                 case Aloft.Diving: Dive(frame); break;
@@ -197,19 +198,12 @@ namespace Shredmancer.Pit
                 there = (kb.wKey.isPressed || kb.upArrowKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed || kb.downArrowKey.isPressed ? 1f : 0f);
             }
 
-            // A pencil on its tip, with hands pushing at it. It gets harder the longer you're up.
-            float tired = 1f + surf.time / 30f;
-            nextJostle -= frame;
-            if (nextJostle <= 0f)
-            {
-                nextJostle = Random.Range(0.7f, 1.5f) / tired;
-                leanSpeed += Random.Range(-1f, 1f) * jostling * tired * (surf.Hands < 4 ? 1.5f : 1f);
-            }
-            leanSpeed += (lean * tipping + shift * shifting - leanSpeed * 1.3f) * frame;
-            lean += leanSpeed * frame;
+            // It gets harder the longer you're up.
+            Tip(frame, shift, 1f + surf.time / 30f, surf.Hands < 4 ? 1.5f : 1f);
 
             // Your weight takes you sideways, as you see it.
             Vector3 look = MoshPit.Flat(transform.forward).normalized;
+            surf.steered = there != 0f; // or else the crowd decides
             if (there != 0f) surf.heading = Vector3.RotateTowards(surf.heading, look * there, 1.6f * frame, 0f).normalized;
             surf.sideways = Mathf.Clamp(lean, -1f, 1f) * Vector3.Dot(transform.right, Vector3.Cross(Vector3.up, surf.heading));
             surf.along = Vector3.RotateTowards(surf.along, surf.heading, 0.6f * frame, 0f);
@@ -238,6 +232,19 @@ namespace Shredmancer.Pit
             }
         }
 
+        // A pencil on its tip, with hands pushing at it.
+        void Tip(float frame, float shift, float tired, float shaky)
+        {
+            nextJostle -= frame;
+            if (nextJostle <= 0f)
+            {
+                nextJostle = Random.Range(0.7f, 1.5f) / tired;
+                leanSpeed += Random.Range(-1f, 1f) * jostling * tired * shaky;
+            }
+            leanSpeed += (lean * tipping + shift * shifting - leanSpeed * 1.3f) * frame;
+            lean += leanSpeed * frame;
+        }
+
         void Report(string what)
         {
             float seconds = surf.time;
@@ -257,6 +264,7 @@ namespace Shredmancer.Pit
         void LetGoOfTheCrowd()
         {
             StopWaiting();
+            LetThemGo();
             if (!body.enabled) Land();
             lean = leanSpeed = 0f;
             if (aloft != Aloft.No) Begin(Aloft.No);
@@ -280,6 +288,7 @@ namespace Shredmancer.Pit
         // Up in the air on both sides, or on the edge of the stage.
         Vector3 ArmsAloft(Vector3 rest)
         {
+            if (Over != null) return new Vector3(0.24f, 0.30f + 0.02f * Mathf.Sin(Time.time * 7f), 0.42f);
             if (aloft == Aloft.Climbing) return new Vector3(0.26f, -0.45f, 0.5f);
             return new Vector3(0.36f, -0.05f + 0.05f * Mathf.Sin(Time.time * 4f), 0.55f);
         }

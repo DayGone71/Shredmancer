@@ -11,7 +11,7 @@ namespace Shredmancer.Pit
     // bumps into whom. What each of them wants is in PitMosher.
     [DefaultExecutionOrder(50)] // after the band and the player have moved
     [RequireComponent(typeof(PitSounds))]
-    public class MoshPit : MonoBehaviour
+    public partial class MoshPit : MonoBehaviour
     {
         [System.Serializable]
         public class Lane
@@ -97,6 +97,8 @@ namespace Shredmancer.Pit
             if (cast == null) cast = GetComponent<PitCast>();
             lamp = GetComponentInChildren<Light>();
             if (lamp != null) lampLevel = lamp.intensity;
+            FindTheDoor();
+            MeetTheBarGuy();
             var hangers = SpotsToFill(hangingAround);
             int atTheEdge = Mathf.Min(crowdSize * 2 / 5, Mathf.RoundToInt(5f * radius)); // about a metre and a half each
             for (int i = 0; i < moshers + hangers.Count + crowdSize; i++)
@@ -119,9 +121,7 @@ namespace Shredmancer.Pit
                 person.mass = cast.MassOf(body);
                 person.radius = size;
                 person.Join(this, body, moshes, home, (float)i / Mathf.Max(1, moshers), spot, stillMaterial != null ? still : null);
-                crowd.Add(person);
-                people.Add(person);
-                HelpSpot.Make(person, transform);
+                Welcome(person);
                 if (moshes) inThePit.Add(person);
             }
             player.pit = this;
@@ -130,6 +130,31 @@ namespace Shredmancer.Pit
             if (stillMaterial == null) return;
             still.Finish(transform, stillMaterial);
             foreach (PitMosher person in crowd) person.Sleep(); // moshers don't
+            SendSomeHome();
+        }
+
+        void Welcome(PitMosher person)
+        {
+            crowd.Add(person);
+            people.Add(person);
+            person.Number = nextNumber++;
+            CrowdHabits.Decide(person, false);
+            HelpSpot.Make(person, transform);
+        }
+
+        // Others come and go. He's always there, with a beer, at the end of the bar, listening.
+        void MeetTheBarGuy()
+        {
+            CrowdSpot place = System.Array.FindLast(spots, spot => spot.move == CrowdMove.HangAtBar);
+            WindmillBody body = place != null ? cast.MakeBarGuy() : null;
+            if (body == null) return;
+            body.transform.SetParent(transform, false);
+            BarGuy = body.gameObject.AddComponent<PitMosher>();
+            BarGuy.mass = cast.MassOf(body);
+            BarGuy.radius = cast.RadiusOf(body);
+            BarGuy.IsBarGuy = true;
+            BarGuy.Join(this, body, false, Vector3.zero, 0f, place, null); // no simple copy: he's worth it
+            Welcome(BarGuy);
         }
 
         void OnDestroy() => still.Clear();
@@ -142,13 +167,13 @@ namespace Shredmancer.Pit
         {
             Move = move;
             BlockDrill = false;
-            pretend = move != CrowdMove.Watch && !band.Started;
+            pretend = move != CrowdMove.Watch && !MusicPlays;
             foreach (PitMosher person in crowd) if (person.Recruit) person.LeavePit();
             InTheMiddle = null;
             if (move != CrowdMove.CirclePit) return;
 
             // One in the middle, and as many around them as there's room for.
-            InTheMiddle = crowd.Count > 0 && crowd[0].Moshes ? crowd[0] : null;
+            InTheMiddle = crowd.Find(person => person.Moshes);
             int runners = Mathf.Min(circleRunners, Mathf.RoundToInt(2f * Mathf.PI * radius * 0.8f / 0.95f));
             var free = new List<PitMosher>(crowd);
             free.RemoveAll(person => person.Moshes || person.Busy || !person.OnTheFloor);
@@ -159,6 +184,8 @@ namespace Shredmancer.Pit
         // Asks one person to do something. False if there's no free spot for it.
         public bool Send(PitMosher person, CrowdMove move)
         {
+            if (person.IsBarGuy) return false; // he's fine where he is
+            if (move == CrowdMove.Leave) return Leave(person);
             if (move == CrowdMove.ClimbStage || move == CrowdMove.StageDive || move == CrowdMove.Crowdsurf)
             {
                 if (!person.OnTheFloor) return false;
@@ -173,7 +200,8 @@ namespace Shredmancer.Pit
             }
             if (move == CrowdMove.Watch || move == CrowdMove.Jump)
             {
-                if (!person.OnTheFloor && FindSpot(person.radius, false, out Vector3 place)) person.BackToTheFloor(place);
+                Vector3 place = person.home;
+                if (!person.OnTheFloor && BetterPlace(person, true, ref place)) person.BackToTheFloor(place);
                 person.LeavePit();
                 person.Jumps = move == CrowdMove.Jump;
                 return true;
@@ -188,7 +216,7 @@ namespace Shredmancer.Pit
         // The same, for whoever stands closest to you with nothing better to do. Null if nobody can.
         public PitMosher SendSomebody(CrowdMove move)
         {
-            PitMosher nearest = Nearest(player.transform.position, float.PositiveInfinity, person => !person.Moshes && person.OnTheFloor && !person.IsDown && !person.Busy);
+            PitMosher nearest = Nearest(player.transform.position, float.PositiveInfinity, person => !person.Moshes && person.OnTheFloor && !person.IsDown && !person.Busy && !person.Leaving);
             return nearest != null && Send(nearest, move) ? nearest : null;
         }
 
@@ -334,6 +362,9 @@ namespace Shredmancer.Pit
             float time = Mathf.Min(Time.deltaTime, 0.05f);
             if (time <= 0f) return;
             ListenToTheBand();
+            ComeAndGo();
+            Habits();
+            SettleTheCrowd();
             SendHelp();
             WakeTheCrowd();
 
@@ -348,7 +379,7 @@ namespace Shredmancer.Pit
         // From the stage you only see shapes in the dark. Nobody needs their details, or a shadow.
         void DimForTheStage()
         {
-            float goal = player.OnStage ? 1f : 0f;
+            float goal = player.OnStage || SeenFromStage ? 1f : 0f;
             if (dark == goal) return;
             dark = Mathf.MoveTowards(dark, goal, Time.deltaTime * 1.5f);
             still.Darken(dark);
@@ -357,16 +388,18 @@ namespace Shredmancer.Pit
 
         void ListenToTheBand()
         {
-            // They'd calmed down, but this is a new song.
-            if (band.Started && !bandWasPlaying && Move == CrowdMove.Watch) StartPit(CrowdMove.Mosh);
+            // They'd calmed down, but this is a new song. When somebody directs, a pit is theirs to open.
+            if (!Directed && band.Started && !bandWasPlaying && Move == CrowdMove.Watch) StartPit(CrowdMove.Mosh);
             bandWasPlaying = band.Started;
-            Playing = band.Started;
+            Playing = MusicPlays;
             if (Playing)
             {
-                BeatsPerNod = band.BeatsPerNod;
-                Beat = (float)(band.Beats % (64.0 * BeatsPerNod)); // wrapped, or it gets too coarse after a long song
-                Pace = Mathf.Clamp(band.Tempo / 130f, 0.8f, 1.25f);
-                SecondsPerNod = 60f * BeatsPerNod / Mathf.Max(30f, band.Tempo);
+                bool other = ListensElsewhere;
+                float tempo = other ? otherTempo : band.Tempo;
+                BeatsPerNod = other ? tempo > band.halfTimeAbove ? 2 : 1 : band.BeatsPerNod;
+                Beat = (float)((other ? otherBeats : band.Beats) % (64.0 * BeatsPerNod)); // wrapped, or it gets too coarse after a long song
+                Pace = Mathf.Clamp(tempo / 130f, 0.8f, 1.25f);
+                SecondsPerNod = 60f * BeatsPerNod / Mathf.Max(30f, tempo);
             }
             else if (pretend)
             {
@@ -515,7 +548,7 @@ namespace Shredmancer.Pit
             foreach (PitMosher person in crowd)
             {
                 if (catchers >= MostCatchers) break;
-                if (!person.Asleep || SomebodyFallingOut(person, 0.8f, 1.8f) == null) continue;
+                if (!person.Asleep || !person.OnTheFloor || SomebodyFallingOut(person, 0.8f, 1.8f) == null) continue;
                 person.Wake();
                 catchers++;
             }
@@ -523,7 +556,7 @@ namespace Shredmancer.Pit
             if (Time.time < nextNearby) return;
             nextNearby = Time.time + 0.2f;
             foreach (PitMosher person in crowd) person.Watched = false;
-            if (player.OnStage) return;
+            if (player.OnStage || SeenFromStage) return;
             for (int i = 0; i < closeUps; i++)
             {
                 PitMosher nearest = null;
@@ -556,7 +589,7 @@ namespace Shredmancer.Pit
                 foreach (PitMosher person in crowd)
                 {
                     float distance = Flat(person.position - fallen.position).magnitude;
-                    if (person.IsDown || person.Busy || distance > best) continue;
+                    if (person.IsDown || person.Busy || person.Leaving || person.IsBarGuy || distance > best) continue;
                     nearest = person;
                     best = distance;
                 }

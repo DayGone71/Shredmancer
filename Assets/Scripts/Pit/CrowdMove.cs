@@ -9,6 +9,7 @@ namespace Shredmancer.Pit
         Watch, Mosh, CirclePit, Jump,          // on the floor, with the band
         LeanOnWall, HangAtBar, Chat, Smoke,    // away from it all, in a CrowdSpot
         ClimbStage, StageDive, Crowdsurf,      // off the floor. They come back down by themselves
+        Leave,                                 // through the door. See MoshPit.Leave
     }
 
     // Somewhere to hang around: a bit of wall, a place at the bar, or a place in a circle of friends.

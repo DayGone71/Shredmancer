@@ -20,14 +20,14 @@ namespace Shredmancer.Playing
         {
             public Image plate;
             public TMP_Text name, fret;
-            public Color rest = Metal;
+            public Color rest = Metal, bright = Metal; // bright is for the next one
             public bool held, next;
 
             public void Paint()
             {
-                plate.color = held ? Lit : next ? Color.Lerp(Metal, Draw.Orange, 0.55f) : rest;
-                name.color = held ? Draw.Ink : Draw.Bone;
-                if (fret != null) fret.color = held ? Draw.Ink : Draw.Faint;
+                plate.color = held ? Lit : next ? bright : rest;
+                name.color = held || next ? Draw.Ink : Draw.Bone;
+                if (fret != null) fret.color = held || next ? Draw.Ink : Draw.Faint;
             }
         }
 
@@ -54,12 +54,13 @@ namespace Shredmancer.Playing
                 RectTransform rowRect = Draw.NewRect("Row " + row, root, 0f, Top(row), 1000f, Size);
                 rowObjects[row] = rowRect.gameObject;
                 strings[row] = Draw.NewText("Strings", rowRect, -20f, 0f, 100f, Size, 19f, TextAlignmentOptions.Left);
-                strings[row].color = NoteFeed.RowColors[row];
+                strings[row].color = Draw.Faint;
                 string names = FretKeys.Names[row];
                 for (int column = 0; column < names.Length; column++)
                 {
                     Cap cap = AddCap(rowRect, KeyX(row, column), 0f, Size, names[column].ToString(), true);
-                    cap.rest = Color.Lerp(Metal, NoteFeed.RowColors[row], 0.22f);
+                    cap.bright = NoteFeed.KeyColor(column);
+                    cap.rest = Color.Lerp(Metal, cap.bright, 0.3f);
                     frets[row, column] = cap;
                 }
 
@@ -131,7 +132,20 @@ namespace Shredmancer.Playing
                 if (cap != null) cap.next = false;
             if (strum != null)
                 foreach (Press press in strum.presses) frets[press.row, press.column].next = true;
+            if (strum != null) Recolour(strum);
             foreach (Cap cap in frets) cap?.Paint();
+        }
+
+        // When the colours count keys, they're different for every strum. The keys your hand doesn't cover are gray.
+        void Recolour(Strum strum)
+        {
+            for (int row = 0; row < FretKeys.Rows; row++)
+                for (int column = 0; column < FretKeys.Names[row].Length; column++)
+                {
+                    Cap cap = frets[row, column];
+                    cap.bright = NoteLooks.ColorOf(column, strum);
+                    cap.rest = NoteLooks.Current == NoteLook.Still || NoteLooks.Covers(column, strum) ? Color.Lerp(Metal, cap.bright, 0.3f) : Metal;
+                }
         }
 
         public void HoldFret(int row, int column, bool down) => Hold(frets[row, column], down);

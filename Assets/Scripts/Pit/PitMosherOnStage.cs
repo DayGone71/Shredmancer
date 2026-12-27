@@ -20,17 +20,19 @@ namespace Shredmancer.Pit
         CrowdSurf carrying;   // carried by them, and others
 
         public override bool Present => trip == Trip.None || trip == Trip.WalkToStage || trip == Trip.WaitForLift;
-        public bool Lifting => carrying != null;
+        public Vector3 stood;  // where they were when they put their hands up
+        public float Tipped { get; set; } // degrees, by whoever is trying to keep them up
 
         // ---- holding somebody up
 
         public bool CanCarry(CrowdSurf who) =>
-            who.rider != this && (carrying == null || carrying == who) && trip == Trip.None && spot == null && !IsDown && calm <= 0f && helping == null;
+            (who == null || who.rider != this) && (carrying == null || carrying == who) && trip == Trip.None && spot == null && !Leaving && !IsDown && calm <= 0f && helping == null;
 
         public void Carry(CrowdSurf who)
         {
             Wake();
             carrying = who;
+            stood = position;
             shoveClock = -1f;
             target = null;
         }
@@ -44,11 +46,11 @@ namespace Shredmancer.Pit
 
         void HoldThemUp()
         {
-            Vector3 way = MoshPit.Flat(carrying.PlaceOf(this) - position);
-            wish = Vector3.ClampMagnitude(way * 4f, 2.6f) + (carrying.Riding ? carrying.velocity : Vector3.zero);
+            Vector3 way = MoshPit.Flat(carrying.PlaceFor(this) - position);
+            wish = Vector3.ClampMagnitude(way * 4f, 2.6f);
             Vector3 them = MoshPit.Flat(carrying.position - position);
             Look(carrying.Riding && them.magnitude > 0.35f ? them : carrying.Riding ? carrying.heading : pit.stage - position);
-            bool near = them.magnitude < 1.7f;
+            bool near = carrying.DistanceTo(position) < 1.5f;
             figure.arms = near ? PitFigure.Arms.Lift : PitFigure.Arms.Hang;
             figure.liftTo = carrying.Riding ? carrying.height - pit.Floor : height * 1.12f;
             if (near && Random.value < 0.01f) Show(MouthShape.Ah);
@@ -59,7 +61,7 @@ namespace Shredmancer.Pit
         // False if they can't: no way up is free.
         public bool LeaveTheFloor(CrowdMove move)
         {
-            if (trip != Trip.None || IsDown) return false;
+            if (trip != Trip.None || IsDown || Leaving) return false;
             MoshPit.Lane free = null;
             if (move != CrowdMove.Crowdsurf)
             {
@@ -78,6 +80,7 @@ namespace Shredmancer.Pit
             {
                 trip = Trip.WaitForLift;
                 surf = pit.StartSurf(this, position);
+                if (Random.value < 0.4f && pit.player.Present) HeadFor(pit.player);
                 return true;
             }
             lane = free;
@@ -187,6 +190,12 @@ namespace Shredmancer.Pit
             }
             bool ready = tripMove == CrowdMove.StageDive ? tripClock > 1.6f && surf.Hands >= 4 || tripClock > 6f : tripClock > 7f;
             if (!ready) return;
+            if (tripMove == CrowdMove.StageDive && surf.Hands < 3 && Random.value < 0.65f)
+            {
+                tripMove = CrowdMove.ClimbStage; // on second thoughts. The rest find out the hard way
+                pit.EndSurf(surf);
+                surf = null;
+            }
             figure.standsStill = false; // long legs
             velocity = Vector3.zero;
             NextStep(Trip.RunUp);
@@ -247,15 +256,17 @@ namespace Shredmancer.Pit
             figure.carried = surf.height + 0.10f * size;
             figure.lay = Mathf.MoveTowards(figure.lay, 1f, dt * 1.8f);
             figure.arms = PitFigure.Arms.Surf;
-            surf.sideways = 0.5f * Mathf.Sin(tripClock * 0.9f + quirk);
-            figure.roll = 16f * Mathf.Sin(tripClock * 1.7f + quirk);
+            bool onYou = pit.player.Over == surf;
+            if (!onYou) surf.sideways = 0.3f * Mathf.Sin(tripClock * 0.9f + quirk);
+            figure.roll = onYou ? Tipped : 16f * Mathf.Sin(tripClock * 1.7f + quirk);
+            if (tripClock > 14f) surf.goal = null; // never got there
             // Feet first, more or less.
             surf.along = Vector3.RotateTowards(surf.along, surf.heading, 0.5f * dt, 0f);
             Look(surf.along);
             if (Random.value < 0.4f * dt) Show(Random.value < 0.5f ? MouthShape.Laugh : MouthShape.Scream);
 
             if (surf.Slipped) FallThrough(surf.velocity);
-            else if (tripClock > rideFor)
+            else if (tripClock > rideFor && !onYou && surf.goal == null)
             {
                 tripFrom = Vector3.up * figure.carried;
                 pit.EndSurf(surf);
@@ -276,6 +287,19 @@ namespace Shredmancer.Pit
             hornsFor = 2f;
             Show(MouthShape.Laugh);
             EndTrip();
+        }
+
+        // Up there and on the way to somebody. False if they're not going up.
+        public bool HeadFor(PitPerson who)
+        {
+            if (surf == null) return false;
+            surf.goal = who;
+            return true;
+        }
+
+        public void Drop(Vector3 speed)
+        {
+            if (trip == Trip.Surf) FallThrough(speed);
         }
 
         void FallThrough(Vector3 speed)

@@ -1,0 +1,12 @@
+# The skill tree. You see it when you breathe on a mirror.
+# It's empty on purpose. As long as it is, the glass is blank, and you can only draw on it.
+#
+# How to fill it in:
+#   == The name of a branch
+#   The first skill: what it does
+#   The next one up: what it does
+#
+# The first skill of a branch sits at the trunk, and each line after it is one step further out.
+# About 5 branches of 5 skills fit well. The part after the : is for later, the mirror only shows names.
+# It's read again every time you look, so you can change this while the game runs.
+# Lines that start with # never show.

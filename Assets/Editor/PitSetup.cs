@@ -72,11 +72,12 @@ namespace Shredmancer.EditorTools
             // Their back against it. facing: away from the wall, in degrees.
             public void Wall(Vector3 place, float facing) => Add(CrowdMove.LeanOnWall, place, facing);
 
-            // For the bar in VenueProps, when it stands against the wall on the +X side: between the stools, and one past them.
-            public void Bar(Vector3 bar)
+            // For the bar in VenueProps: between the stools, and one past them. Bar Guy gets the last place of the last bar.
+            // turn: like the bar itself, -90 against the wall on the +X side and 90 against the one on the -X side.
+            public void Bar(Vector3 bar, float turn = -90f)
             {
                 const float edge = 1.69f; // of the counter, from the wall
-                foreach (float along in new[] { -1.01f, -0.03f, 0.95f, 1.86f }) Add(CrowdMove.HangAtBar, bar + new Vector3(-edge, 0f, along), 90f);
+                foreach (float along in new[] { -1.01f, -0.03f, 0.95f, 1.86f }) Add(CrowdMove.HangAtBar, bar + Quaternion.Euler(0f, turn, 0f) * new Vector3(along, 0f, edge), turn + 180f);
             }
 
             // A few people in a circle, looking at each other. For chatting or for smoking.

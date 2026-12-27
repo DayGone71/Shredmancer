@@ -49,7 +49,8 @@ namespace Shredmancer.EditorTools
         }
 
         // Built facing +Z with the wall behind it, then turned to face the room.
-        public static void BuildBar(Transform bar)
+        // sign is the neon behind the bar and permit the paper beside it. Another number for stock puts other bottles on the shelves.
+        public static void BuildBar(Transform bar, string sign = "NeonLion", string permit = "Permit", int stock = 0)
         {
             Put("Counter", bar, Box(new Vector3(3.9f, 1.02f, 0.5f), 0.012f, 600, 0.9f), dark, new Vector3(0f, 0f, 1.35f), default, true);
             Put("Counter top", bar, Box(new Vector3(4.05f, 0.06f, 0.66f), Even, 601, 0.8f), pale, new Vector3(0f, 1.02f, 1.36f));
@@ -62,7 +63,7 @@ namespace Shredmancer.EditorTools
                 Put("Shelf", bar, Box(new Vector3(3.3f, 0.035f, 0.24f), 0.008f, 603 + shelf, 0.8f), dark, new Vector3(0f, y, 0.14f), new Vector3(0f, 0f, shelf == 1 ? 0.8f : 0f));
                 for (int i = 0; i < 17; i++)
                 {
-                    int n = shelf * 20 + i;
+                    int n = shelf * 20 + i + stock;
                     if (Random(70, n) < 0.14f) continue; // drunk
                     float tall = 0.24f + 0.10f * Random(71, n), wide = 0.034f + 0.014f * Random(72, n);
                     int color = Mathf.FloorToInt(Random(73, n) * 3.99f);
@@ -100,12 +101,12 @@ namespace Shredmancer.EditorTools
             }
 
             Hang("Board_Drinks", bar, 1.0f, 0.63f, new Vector3(-1.15f, 2.95f, 0.05f), 180f, 1.5f, 0f);
-            Hang("Permit", bar, 0.3f, 0.4f, new Vector3(1.86f, 1.75f, 0.03f), 180f, -3f);
+            Hang(permit, bar, 0.3f, 0.4f, new Vector3(1.86f, 1.75f, 0.03f), 180f, -3f);
 
-            // The lion is asleep. That's why anybody comes out again.
-            Transform sign = Put("Neon lion", bar, Sheet(2.3f, 1.15f, 0f, Whole), Lit("NeonLion", Color.white * 1.2f), new Vector3(0.75f, 3.25f, 0.08f), new Vector3(0f, 180f, 0f));
-            NoShadow(sign);
-            Flicker(Lamp("Neon light", bar, new Vector3(0.75f, 3.1f, 0.8f), new Color(1f, 0.36f, 0.12f), 3f, 8f), sign, 0.06f, 9f, 0.2f);
+            // The lion is asleep. That's why anybody comes out again. The bull in the big hall is not.
+            Transform neon = Put("Neon sign", bar, Sheet(2.3f, 1.15f, 0f, Whole), Lit(sign, Color.white * 1.2f), new Vector3(0.75f, 3.25f, 0.08f), new Vector3(0f, 180f, 0f));
+            NoShadow(neon);
+            Flicker(Lamp("Neon light", bar, new Vector3(0.75f, 3.1f, 0.8f), new Color(1f, 0.36f, 0.12f), 3f, 8f), neon, 0.06f, 9f, 0.2f);
         }
 
         // Whoever works here stands at the back and looks over the pit at the stage.

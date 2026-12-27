@@ -1,0 +1,294 @@
+{
+    "version": 1,
+    "name": "Skeletal",
+    "tracks": [
+        {
+            "name": "Lead guitar",
+            "instrument": "Guitar"
+        },
+        {
+            "name": "Rhythm guitar",
+            "instrument": "Guitar"
+        },
+        {
+            "name": "Bass",
+            "instrument": "Bass"
+        },
+        {
+            "name": "Drums",
+            "instrument": "Drums"
+        }
+    ],
+    "sections": [
+        {
+            "kind": "Intro",
+            "tempo": 120,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Skeletal Intro #1",
+                        "Skeletal Intro #2",
+                        "Skeletal Intro #3",
+                        "Skeletal Intro #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Intro",
+            "tempo": 120,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Skeletal Intro #1",
+                        "Skeletal Intro #2",
+                        "Skeletal Intro #3",
+                        "Skeletal Intro #4"
+                    ]
+                },
+                {
+                    "track": "Rhythm guitar",
+                    "bars": [
+                        "Skeletal Intro Rhythm #1",
+                        "Skeletal Intro Rhythm #2",
+                        "Skeletal Intro Rhythm #3",
+                        "Skeletal Intro Rhythm #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Verse",
+            "tempo": 180,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Skeletal Verse 1 #1",
+                        "Skeletal Verse 1 #2",
+                        "Skeletal Verse 1 #3",
+                        "Skeletal Verse 1 #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Verse",
+            "tempo": 180,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Skeletal Verse 2 #1",
+                        "Skeletal Verse 2 #2",
+                        "Skeletal Verse 2 #3",
+                        "Skeletal Verse 2 #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Pre-chorus",
+            "tempo": 120,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Skeletal Pre-Chorus #1",
+                        "Skeletal Pre-Chorus #2",
+                        "Skeletal Pre-Chorus #3",
+                        "Skeletal Pre-Chorus #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Verse",
+            "tempo": 180,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Skeletal Verse 1 #1",
+                        "Skeletal Verse 1 #2",
+                        "Skeletal Verse 1 #3",
+                        "Skeletal Verse 1 #4"
+                    ]
+                }
+            ]
+        },
+        {
+            "kind": "Verse",
+            "tempo": 180,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "rows": [
+                {
+                    "track": "Lead guitar",
+                    "bars": [
+                        "Skeletal Verse 2 #1",
+                        "Skeletal Verse 2 #2",
+                        "Skeletal Verse 2 #3",
+                        "Skeletal Verse 2 #4"
+                    ]
+                }
+            ]
+        }
+    ],
+    "blocks": [
+        {
+            "version": 1,
+            "name": "Skeletal Intro",
+            "instrument": "Guitar",
+            "genre": "",
+            "amp": true,
+            "tempo": 120,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                64,
+                59,
+                55,
+                50,
+                45,
+                40
+            ],
+            "strings": [
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - 7 L - - | - - - - - - - - - - - - - - - - | 7 L - - - - 7 L - - - - 7 L L L",
+                "0 0 0 0 3 4 0 0 0 0 0 0 3 4 6 7 | 0 0 0 0 3 4 0 6 7 0 0 0 - - 4 L | 0 0 0 0 3 4 0 6 7 0 0 0 4 0 3 L | - - 4 4 L 4 - - 4 L 4 L - - 3 L"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Skeletal Verse 1",
+            "instrument": "Guitar",
+            "genre": "",
+            "amp": true,
+            "tempo": 180,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                64,
+                59,
+                55,
+                50,
+                45,
+                40
+            ],
+            "strings": [
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - 6 L | 7 7 - - - - 7 7 - - - - 7 7 - -",
+                "0 0 0 L 0 L 0 0 0 L 0 L 6 6 7 7 | 0 0 0 L 0 L 0 0 0 L 0 L 4 4 4 4 | 0 0 0 L 0 L 0 L 0 L 3 L 4 L - - | - - 4 4 0 0 - - 4 4 0 0 - - 4 4"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Skeletal Verse 2",
+            "instrument": "Guitar",
+            "genre": "",
+            "amp": true,
+            "tempo": 180,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                64,
+                59,
+                55,
+                50,
+                45,
+                40
+            ],
+            "strings": [
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - 4 4 - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - 7 7 - - - - - - - - | 6 6 - - - - 6 6 - - - - - - - -",
+                "0 0 0 L 0 L 0 0 0 L 0 L 6 6 7 7 | 0 0 0 L 0 L 0 0 0 L 0 L 4 4 4 4 | 0 0 0 L 0 L - - 4 4 0 0 3 3 4 4 | - - 7 7 6 6 - - 7 7 6 6 - - 6 6"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Skeletal Pre-Chorus",
+            "instrument": "Guitar",
+            "genre": "",
+            "amp": true,
+            "tempo": 120,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                64,
+                59,
+                55,
+                50,
+                45,
+                40
+            ],
+            "strings": [
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - 4 - - - - - - - | - - - - - - - - - - - - - - - -",
+                "5 - - - - - 5 - 5 - - - - - - - | 2 - - - - - 2 - 2 - - - - - - 4 | 5 - - - - - 5 - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - 3 0 3 0 3 - 3 - 3 0 3 0 3 0 - | - - - - - - - - - - - - - - - - | 2 - - - - - 2 - 2 - - - - - 1 1",
+                "- 7 0 7 0 7 - 7 - 7 0 7 0 7 5 0 | - - - - - - - - - - - - - - - - | - 7 0 7 0 7 - 7 - 7 0 7 0 7 5 0 | - 1 0 1 0 1 - 1 - 1 0 1 0 1 - -"
+            ]
+        },
+        {
+            "version": 1,
+            "name": "Skeletal Intro Rhythm",
+            "instrument": "Guitar",
+            "genre": "",
+            "amp": true,
+            "tempo": 120,
+            "stepsPerBeat": 4,
+            "beatsPerMeasure": 4,
+            "measures": 4,
+            "frets": 24,
+            "tuning": [
+                64,
+                59,
+                55,
+                50,
+                45,
+                40
+            ],
+            "strings": [
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - 7 L - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+                "0 0 0 0 3 4 0 0 0 0 0 0 3 4 6 7 | 0 0 0 0 3 4 0 6 7 0 0 0 - - 4 L | 0 0 0 0 3 4 0 6 7 0 0 0 4 0 3 L | 4 L 1 1 L 1 4 L 1 L 1 L 4 L 0 L"
+            ]
+        }
+    ]
+}

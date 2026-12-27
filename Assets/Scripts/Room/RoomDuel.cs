@@ -1,4 +1,5 @@
 using Shredmancer.Characters;
+using Shredmancer.Days;
 using Shredmancer.Windmill;
 using UnityEngine;
 
@@ -15,7 +16,7 @@ namespace Shredmancer.Room
         [Header("Only there during a duel")]
         public GameObject duelHud;
         public GameObject duelCamera;
-        public WindmillBody fighter; // you, seen from outside
+        public WindmillBody fighter; // stands in for you, see PlayerFighter
 
         [Header("Paused during a duel, like the props' own flicker")]
         public Behaviour[] paused;
@@ -27,8 +28,9 @@ namespace Shredmancer.Room
         {
             finishedOne = false;
             Switch(true);
-            fighter.GetComponentInChildren<HairLocks>().Restart();
+            foreach (HairLocks hair in fighter.GetComponentsInChildren<HairLocks>()) hair.Restart();
             game.StartVisit(riff, Pay, End);
+            PlayerFighter.Fit(duelCamera.GetComponent<Camera>(), fighter);
         }
 
         // Returns the line about money for the results. result: above 0 = you won, 0 = dead heat.
@@ -57,7 +59,10 @@ namespace Shredmancer.Room
             show.Rest();
             Switch(false);
             player.hud.ShowWallet();
-            if (finishedOne) vargoth.ReactTo(lastResult);
+            if (!finishedOne) return;
+            DayClock.Pass(DayRules.DuelHours);
+            Bodies.PlayerBody.Tire(Bodies.BodyRules.DuelCosts);
+            vargoth.ReactTo(lastResult);
         }
 
         void Switch(bool duelling)

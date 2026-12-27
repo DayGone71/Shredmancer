@@ -1,0 +1,32 @@
+# What Vargoth says when you talk to him. Change anything you like, it's read again every time you press E.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs.
+# {riff} is the riff you picked, {part} is the drum part you kept.
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== menu
+# CLAUDE WROTE THIS:
+Speak. The candle is short.
+# CLAUDE WROTE THIS:
+> Duel me. -> !duel
+# CLAUDE WROTE THIS:
+> I need drums for a riff. -> !drums
+# CLAUDE WROTE THIS:
+> Nothing. -> end
+
+== drums kept
+# CLAUDE WROTE THIS:
+Then it is written. "{part}" is with your drum parts now.
+# CLAUDE WROTE THIS:
+Put it in a song. Songs are how riffs are buried.
+# CLAUDE WROTE THIS:
+> Another riff. -> !drums
+# CLAUDE WROTE THIS:
+> That's all. -> end
+
+== drums left
+# CLAUDE WROTE THIS:
+The drums will wait. They are better at it than you.
+-> menu

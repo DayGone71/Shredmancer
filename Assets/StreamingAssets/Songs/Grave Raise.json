@@ -27,7 +27,7 @@
             "measures": 4,
             "rows": [
                 {
-                    "track": "Rhythm guitar",
+                    "track": "Lead guitar",
                     "bars": [
                         "Grave Raise #1",
                         "Grave Raise #2",
@@ -53,7 +53,7 @@
             "measures": 4,
             "rows": [
                 {
-                    "track": "Rhythm guitar",
+                    "track": "Lead guitar",
                     "bars": [
                         "Grave Raise #1",
                         "Grave Raise #2",
@@ -297,94 +297,6 @@
                         "Grave Rise 2, Bone Hammer #2",
                         "Grave Rise 2, Bone Hammer #3",
                         "Grave Rise 2, Bone Hammer #4"
-                    ]
-                }
-            ]
-        },
-        {
-            "kind": "Bridge",
-            "tempo": 85,
-            "beatsPerMeasure": 4,
-            "measures": 4,
-            "rows": [
-                {
-                    "track": "Lead guitar",
-                    "bars": [
-                        "Grave Rise 3 #1",
-                        "Grave Rise 3 #2",
-                        "Grave Rise 3 #3",
-                        "Grave Rise 3 #4"
-                    ]
-                },
-                {
-                    "track": "Rhythm guitar",
-                    "bars": [
-                        "Grave Rise 3 #1",
-                        "Grave Rise 3 #2",
-                        "Grave Rise 3 #3",
-                        "Grave Rise 3 #4"
-                    ]
-                },
-                {
-                    "track": "Bass",
-                    "bars": [
-                        "Grave Rise 3 bass #1",
-                        "Grave Rise 3 bass #2",
-                        "Grave Rise 3 bass #3",
-                        "Grave Rise 3 bass #4"
-                    ]
-                },
-                {
-                    "track": "Drums",
-                    "bars": [
-                        "Grave Rise 3, Winter Blast 4 #1",
-                        "Grave Rise 3, Winter Blast 4 #2",
-                        "Grave Rise 3, Winter Blast 4 #3",
-                        "Grave Rise 3, Winter Blast 4 #4"
-                    ]
-                }
-            ]
-        },
-        {
-            "kind": "Bridge",
-            "tempo": 85,
-            "beatsPerMeasure": 4,
-            "measures": 4,
-            "rows": [
-                {
-                    "track": "Lead guitar",
-                    "bars": [
-                        "Grave Rise 3 #1",
-                        "Grave Rise 3 #2",
-                        "Grave Rise 3 #3",
-                        "Grave Rise 3 #4"
-                    ]
-                },
-                {
-                    "track": "Rhythm guitar",
-                    "bars": [
-                        "Grave Rise 3 #1",
-                        "Grave Rise 3 #2",
-                        "Grave Rise 3 #3",
-                        "Grave Rise 3 #4"
-                    ]
-                },
-                {
-                    "track": "Bass",
-                    "bars": [
-                        "Grave Rise 3 bass #1",
-                        "Grave Rise 3 bass #2",
-                        "Grave Rise 3 bass #3",
-                        "Grave Rise 3 bass #4"
-                    ]
-                },
-                {
-                    "track": "Drums",
-                    "bars": [
-                        "Grave Rise 3, Winter Blast 3 #1",
-                        "Grave Rise 3, Winter Blast 3 #2",
-                        "Grave Rise 3, Winter Blast 3 #3",
-                        "Grave Rise 3, Winter Blast 3 #4"
                     ]
                 }
             ]
@@ -925,74 +837,6 @@
                 "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
                 "0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 -",
                 "0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 -"
-            ]
-        },
-        {
-            "version": 1,
-            "name": "Grave Rise 3, Winter Blast 4",
-            "instrument": "Drums",
-            "genre": "",
-            "amp": false,
-            "tempo": 85,
-            "stepsPerBeat": 4,
-            "beatsPerMeasure": 4,
-            "measures": 4,
-            "frets": 24,
-            "tuning": [
-                49,
-                51,
-                46,
-                42,
-                48,
-                45,
-                41,
-                38,
-                36
-            ],
-            "strings": [
-                "0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
-                "- - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 -",
-                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
-                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
-                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
-                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
-                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
-                "- 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0",
-                "0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 -"
-            ]
-        },
-        {
-            "version": 1,
-            "name": "Grave Rise 3, Winter Blast 3",
-            "instrument": "Drums",
-            "genre": "",
-            "amp": false,
-            "tempo": 85,
-            "stepsPerBeat": 4,
-            "beatsPerMeasure": 4,
-            "measures": 4,
-            "frets": 24,
-            "tuning": [
-                49,
-                51,
-                46,
-                42,
-                48,
-                45,
-                41,
-                38,
-                36
-            ],
-            "strings": [
-                "0 - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
-                "- - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - - - - -",
-                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
-                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
-                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
-                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
-                "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
-                "- 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 | - 0 - 0 - 0 - 0 - 0 - 0 0 0 0 0",
-                "0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - 0 - | 0 - 0 - 0 - 0 - 0 - 0 - 0 - - -"
             ]
         },
         {

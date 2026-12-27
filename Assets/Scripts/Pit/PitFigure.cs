@@ -10,7 +10,7 @@ namespace Shredmancer.Pit
     // Elbows and knees are worked out when it's drawn.
     public class PitFigure
     {
-        public enum Arms { Hang, Guard, WindUp, Push, Horns, Flail, Reach, Block, Crossed, Counter, CounterDrink, Drink, Smoke, Talk, Lift, Climb, Surf }
+        public enum Arms { Hang, Guard, WindUp, Push, Horns, Flail, Reach, Block, Crossed, Counter, CounterDrink, Drink, Smoke, Talk, Lift, Climb, Surf, Check, Brace }
         public enum Stance { Stand, Wall, Counter }
 
         // What the body should be doing. The mosher fills this in.
@@ -18,6 +18,7 @@ namespace Shredmancer.Pit
         public Arms arms;
         public Vector3 reachFor;       // for Arms.Reach, in the world
         public float nod;              // 0..1, head down
+        public CrowdMotion motion;     // what the music does to them
         public float jump;             // metres off the floor
         public float crouch;           // 0..1
         public Stance stance;          // what they lean on when they stand still
@@ -28,6 +29,7 @@ namespace Shredmancer.Pit
         public float lay;              // 0 = upright, 1 = flat on their back in the air
         public float roll;             // degrees, while they lie there
         public float slump;            // 0..1, the head hangs
+        public float shoulder;         // -1 = the left one goes first, 1 = the right one. For Arms.Check and Arms.Brace
         public float gesture;          // 0..1, the right hand: a drag, a sip, or making a point
         public float muscles = 1f;     // 0 = ragdoll
         public float muscleGoal = 1f, muscleSpeed = 1f;
@@ -265,6 +267,7 @@ namespace Shredmancer.Pit
             float settled = stance == Stance.Stand ? 0f : Mathf.Clamp01(1f - pace * 3f);
             float wall = stance == Stance.Wall ? settled : 0f, counter = stance == Stance.Counter ? settled : 0f;
             Vector3 lean = Vector3.ClampMagnitude(moving * 0.07f, 0.35f) + Vector3.forward * (0.06f + 0.18f * nod + 0.25f * crouch - 0.24f * wall + 0.34f * counter);
+            lean += new Vector3(-Mathf.Tan(motion.lean * Mathf.Deg2Rad), 0f, Mathf.Tan(motion.bend * Mathf.Deg2Rad));
             float back = -0.13f * wall - 0.10f * counter; // of the hips
             float feet = 0.13f * wall - 0.12f * counter;
             float hips = Mathf.Lerp(hipHeight + 0.08f - 0.05f * Mathf.Min(pace, 2f), 0.42f, crouch) + jump;
@@ -277,13 +280,20 @@ namespace Shredmancer.Pit
             if (carried <= 0f && jump <= 0f && crouch <= 0f) goalHips = hips;
             if (carried > 0f) hips = (carried - floor.y) / size;
             float twist = Mathf.Sin(stepPhase) * Mathf.Min(pace * 0.03f, 0.1f);
+            bool first = arms == Arms.Check || arms == Arms.Brace;
+            if (first)
+            {
+                twist = shoulder * 0.17f;
+                lean += new Vector3(shoulder * 0.12f, 0f, 0.12f);
+            }
 
             float wide = body.shoulderWidth;
             for (int side = 0; side < 2; side++)
             {
                 float s = side == 0 ? -1f : 1f;
-                goal[HipL + side] = new Vector3(s * body.hipWidth, hips, back);
+                goal[HipL + side] = new Vector3(s * body.hipWidth - 0.045f * motion.weight, hips, back);
                 goal[ShoulderL + side] = new Vector3(s * wide, hips + ShoulderHeight, back + s * twist) + lean * ShoulderHeight;
+                if (first) goal[ShoulderL + side].y -= 0.05f * Mathf.Max(0f, s * shoulder); // it drops
                 goal[HandL + side] = HandGoal(side, s, hips, wide, lean, twist) + Vector3.forward * (arms == Arms.Counter || arms == Arms.CounterDrink ? 0f : back);
 
                 // Feet swing past each other, and lift on the way forward.
@@ -296,6 +306,8 @@ namespace Shredmancer.Pit
                 if (footUp && side == 1) goal[FootR] = Vector3.Lerp(goal[FootR], new Vector3(s * body.hipWidth, 0.44f, -0.22f), wall);
             }
             goal[Head] = new Vector3(0f, hips + headHeight - 0.05f * nod - 0.13f * slump, back + 0.16f * nod + 0.24f * slump + 0.12f * wall) + lean * headHeight;
+            Vector3 neck = Vector3.up * (headHeight - ShoulderHeight);
+            goal[Head] += Quaternion.Euler(motion.pitch, 0f, motion.roll) * neck - neck;
 
             if (lay > 0f) LieBack(new Vector3(0f, hips, back));
             for (int i = 0; i < Count; i++) goal[i] = floor + turn * (goal[i] * size);
@@ -344,6 +356,15 @@ namespace Shredmancer.Pit
                     break;
                 case Arms.Block: // forearms up, chin down
                     hand = new Vector3(s * 0.09f, shoulder + 0.12f, 0.30f);
+                    break;
+                case Arms.Check: // elbows in, everything behind the shoulder
+                    hand = new Vector3(s * wide * 0.35f, shoulder - 0.32f, 0.24f);
+                    break;
+                case Arms.Brace when s * this.shoulder > 0f: // one forearm up
+                    hand = new Vector3(s * wide * 0.55f, shoulder + 0.10f, 0.30f);
+                    break;
+                case Arms.Brace:
+                    hand = new Vector3(s * wide * 0.8f, shoulder - 0.25f, 0.24f);
                     break;
                 case Arms.Crossed:
                     hand = new Vector3(s * -0.12f, shoulder - 0.25f - 0.05f * side, 0.27f + 0.03f * side + Mathf.Max(body.chestDepth, body.bellyDepth * 0.7f));

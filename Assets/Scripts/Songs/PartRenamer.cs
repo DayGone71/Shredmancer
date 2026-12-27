@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Shredmancer.Playing;
 using Shredmancer.Room;
 using Shredmancer.Tab;
 
@@ -53,6 +54,19 @@ namespace Shredmancer.Songs
                 catch (Exception)
                 {
                     notUpdated.Add(songName);
+                }
+            }
+
+            foreach (Change change in changes)
+            {
+                if (change.instrument != Instruments.Guitar) continue;
+                try
+                {
+                    ChartBook.Rename(change.from, change.to);
+                }
+                catch (Exception e)
+                {
+                    UnityEngine.Debug.LogWarning($"[Charts] The keys of \"{change.from}\" kept the old name: {e.Message}");
                 }
             }
 

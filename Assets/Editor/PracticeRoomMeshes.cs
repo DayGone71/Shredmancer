@@ -161,7 +161,8 @@ namespace Shredmancer.EditorTools
         static float Wave(Vector3 p, int seed) =>
             (Mathf.Sin(p.x * 1.9f + seed * 1.3f + p.z) + Mathf.Sin(p.y * 2.3f + seed * 2.1f - p.x) + Mathf.Sin(p.z * 2.1f + seed * 0.7f + p.y)) / 3f;
 
-        class Shape
+        // Collects points and squares, for shapes that aren't in here.
+        public class Shape
         {
             readonly List<Vector3> points = new List<Vector3>();
             readonly List<Vector2> uvs = new List<Vector2>();

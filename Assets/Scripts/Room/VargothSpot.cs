@@ -1,10 +1,13 @@
 using Shredmancer.Characters;
+using Shredmancer.Music;
+using Shredmancer.Talk;
 using Shredmancer.Windmill;
 using UnityEngine;
 
 namespace Shredmancer.Room
 {
-    // Vargoth: pick a riff, then duel them to it.
+    // Vargoth: duel them to a riff, or ask them for a drum part. What they say while you talk is in
+    // StreamingAssets/Talk/Vargoth.txt.
     public class VargothSpot : RoomSpot
     {
         public WindmillBody body;
@@ -38,7 +41,22 @@ namespace Shredmancer.Room
             player.hud.Say(greeting);
         }
 
-        public override void Use(RoomPlayer player) =>
-            player.hud.Panel.AskWhichRiff(PlayerSave.Current.lastRiff, duel.Begin, WindmillGame.MetronomeOnly);
+        DrumTalk drums;
+
+        void Start() => prompt = "talk to " + Bandmate.Vargoth.name;
+
+        public override void Use(RoomPlayer player)
+        {
+            hasSpoken = true;
+            if (drums == null) drums = DrumTalk.Create();
+            TalkScreen talk = null;
+            var guide = new TalkGuide();
+            guide.actions["duel"] = () => talk.Close(() => player.hud.Panel.AskWhichRiff(PlayerSave.Current.lastRiff, duel.Begin, WindmillGame.MetronomeOnly));
+            guide.actions["drums"] = () => drums.Begin(talk, player, Bandmate.Vargoth);
+            guide.words["riff"] = () => drums.RiffName;
+            guide.words["part"] = () => drums.KeptName;
+            talk = TalkScreen.Open(player, "Vargoth", Bandmate.Vargoth.name, body.transform, guide);
+            talk.Go("menu");
+        }
     }
 }

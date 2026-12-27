@@ -8,25 +8,39 @@ using UnityEngine.UI;
 
 namespace Shredmancer.Playing
 {
-    // The notes coming towards the line. There's a lane for each row of the keyboard, in the same order as the
-    // keyboard has them. It reads like tab, from left to right, or the other way round when it's flipped.
+    // The notes, and the line that says when to play them. There's a lane for each row of the keyboard, in the same order as the
+    // keyboard has them, and a colour for each finger: the first key of every row is red, the next one orange...
+    // It reads like tab, from left to right, or the other way round when it's flipped.
+    //
+    // Letters that move blur, so the notes stand still and the line moves over them. New notes appear where it has
+    // been. The other two looks (see NoteLook) have notes that move, only as fast as the closest two of them need,
+    // and colours that count keys. They also have your hand next to the line: a frame around the four keys it
+    // covers, which slides to the next place before you need it there.
     public class NoteFeed
     {
-        public const float Height = HandHeight + FretKeys.Rows * LaneHeight;
-        const float LaneHeight = 64f, LineAt = 300f, Speed = 560f; // pixels, and pixels per second
-        const float NoteWidth = 46f, NoteHeight = 56f, HandHeight = 30f;
-        const double KeepSeconds = 0.5; // how long a note goes on past the line
+        public const float Height = HandHeight + FretKeys.Rows * 64f;
+        const float HandHeight = 30f, LineAt = 300f, Slowest = 220f, Fastest = 560f; // pixels, and pixels per second
+        const float StillMargin = 60f;   // around the notes when they stand still
+        const double StillKeep = 0.4;    // then a note is gone this long after the line passes it
+        const float TailHeight = 14f;
+        const float LetterRoom = 1.3f;   // a line of text is about 1.15 times as high as its size
+        const float HandWidth = 340f, HandLineAt = 410f, MostKeyPitch = 56f; // the hand next to the line
+        const double SlideSeconds = 0.25, WarnSeconds = 1.5;
+        static readonly float[] LaneHeights = { 0f, 100f, 100f, 85f, 64f }; // with that many rows
 
-        public static readonly Color[] RowColors =
+        static readonly Color[] KeyColors =
         {
-            new Color(0.80f, 0.27f, 0.13f), new Color(0.80f, 0.55f, 0.12f), new Color(0.45f, 0.58f, 0.24f), new Color(0.46f, 0.36f, 0.68f)
+            new Color(0.93f, 0.33f, 0.27f), new Color(0.98f, 0.60f, 0.18f), new Color(0.45f, 0.80f, 0.35f), new Color(0.36f, 0.70f, 0.98f), new Color(0.76f, 0.55f, 0.98f),
+            new Color(0.98f, 0.56f, 0.76f), new Color(0.25f, 0.82f, 0.76f), new Color(0.78f, 0.66f, 0.50f), new Color(0.68f, 0.76f, 0.88f), new Color(0.80f, 0.86f, 0.32f)
         };
-        static readonly Color Gold = new Color(1f, 0.80f, 0.32f), Steel = new Color(0.86f, 0.83f, 0.76f), Rust = new Color(0.85f, 0.42f, 0.15f), Blood = new Color(0.35f, 0.05f, 0.06f);
+        public static Color KeyColor(int column) => KeyColors[column];
+
+        static readonly Color Gold = new Color(1f, 0.80f, 0.32f), Steel = new Color(0.86f, 0.83f, 0.76f), Rust = new Color(0.58f, 0.32f, 0.16f), Blood = new Color(0.35f, 0.05f, 0.06f);
 
         class NoteBox
         {
             public Image box, tail;
-            public TMP_Text key, fret;
+            public TMP_Text key;
         }
 
         // Everything of one strum, used again for another one when it's off the screen.
@@ -47,11 +61,20 @@ namespace Shredmancer.Playing
         readonly List<int> gone = new List<int>();
         readonly float width;
 
+        readonly Image handPlate;
+        readonly RectTransform handFrame, nextFrame;
+        readonly TMP_Text[,] handKeys = new TMP_Text[FretKeys.Rows, FretKeys.MostColumns];
+        float keyPitch;
+        int handShows = -1; // for which strum the hand's keys are coloured
+
         PlayPiece piece;
         List<Strum> strums;
         double[] times;
         Hit?[] results;
+        double longest; // of all the notes, in seconds
         int rows;
+        float laneHeight, noteWidth, noteHeight, speed;
+        double stillSpan; // how much music fits on the screen when the notes stand still, 0 when they move
         bool flipped;
         float flash;
 
@@ -61,36 +84,93 @@ namespace Shredmancer.Playing
             root = Draw.NewImage("Feed", parent, x, y, width, Height, new Color(0f, 0f, 0f, 0.35f)).rectTransform;
             root.gameObject.AddComponent<RectMask2D>();
             for (int row = 0; row < FretKeys.Rows; row++)
-                lanes[row] = Draw.NewImage("Lane", root, 0f, 0f, width, LaneHeight - 4f, new Color(1f, 1f, 1f, 0.04f));
+                lanes[row] = Draw.NewImage("Lane", root, 0f, 0f, width, 10f, new Color(1f, 1f, 1f, 0.04f));
             moving = Draw.NewRect("Notes", root, 0f, 0f, width, Height);
+            handPlate = Draw.NewImage("Hand", root, 0f, 0f, HandWidth, Height, new Color(0.06f, 0.05f, 0.06f, 1f));
+            for (int row = 0; row < FretKeys.Rows; row++)
+                for (int column = 0; column < FretKeys.Names[row].Length; column++)
+                {
+                    handKeys[row, column] = Draw.NewText("Key", handPlate.transform, 0f, 0f, 40f, 40f, 28f, TextAlignmentOptions.Center);
+                    handKeys[row, column].text = FretKeys.Names[row][column].ToString();
+                }
+            nextFrame = NewFrame(new Color(1f, 1f, 1f, 0.4f), 2f);
+            handFrame = NewFrame(Draw.Orange, 5f);
             line = Draw.NewImage("Line", root, LineAt - 3f, HandHeight, 6f, Height - HandHeight, Draw.Bone);
         }
+
+        // Four bars around nothing. Its size comes later.
+        RectTransform NewFrame(Color color, float thick)
+        {
+            RectTransform frame = Draw.NewRect("Frame", handPlate.transform, 0f, 0f, 10f, 10f);
+            for (int side = 0; side < 4; side++)
+            {
+                RectTransform bar = Draw.NewImage("Side", frame, 0f, 0f, thick, thick, color).rectTransform;
+                bool upright = side < 2;
+                float end = side % 2;
+                bar.anchorMin = upright ? new Vector2(end, 0f) : new Vector2(0f, end);
+                bar.anchorMax = upright ? new Vector2(end, 1f) : new Vector2(1f, end);
+                bar.pivot = new Vector2(0.5f, 0.5f);
+                bar.anchoredPosition = Vector2.zero;
+                bar.sizeDelta = new Vector2(thick, thick);
+            }
+            return frame;
+        }
+
+        // Without the lanes this level doesn't use, for when there's something to see behind it.
+        public float ShownHeight => HandHeight + rows * laneHeight;
+        public void HideSpareLanes() => root.sizeDelta = new Vector2(width, ShownHeight);
 
         public bool Flipped
         {
             get => flipped;
-            set
-            {
-                flipped = value;
-                line.rectTransform.anchoredPosition = new Vector2(Place(0.0) - 3f, -HandHeight);
-            }
+            set => flipped = value; // counts from the next Load, like Still
         }
 
         public void Load(PlayPiece newPiece)
         {
-            foreach (int index in shown.Keys) Free(shown[index]);
-            shown.Clear();
+            Recolour();
             piece = newPiece;
             strums = piece.strums;
             times = piece.times;
             results = new Hit?[strums.Count];
             rows = FretKeys.RowsFor(piece.level);
+            longest = 0.0;
+            foreach (Strum strum in strums) longest = Math.Max(longest, piece.LengthOf(strum));
+            ChooseSize();
+            LayOutHand();
             for (int row = 0; row < FretKeys.Rows; row++)
             {
                 lanes[row].gameObject.SetActive(row < rows);
                 lanes[row].rectTransform.anchoredPosition = new Vector2(0f, -LaneTop(row));
+                lanes[row].rectTransform.sizeDelta = new Vector2(width, laneHeight - 4f);
             }
-            line.rectTransform.sizeDelta = new Vector2(6f, rows * LaneHeight);
+            line.rectTransform.sizeDelta = new Vector2(6f, rows * laneHeight);
+        }
+
+        // Big notes that move slowly, as far as the closest two leave room for it.
+        void ChooseSize()
+        {
+            laneHeight = LaneHeights[rows];
+            noteHeight = laneHeight - 8f;
+            double closest = double.MaxValue;
+            for (int i = 1; i < times.Length; i++) closest = Math.Min(closest, times[i] - times[i - 1]);
+            speed = Mathf.Clamp((float)(laneHeight / closest), Slowest, Fastest);
+            noteWidth = Mathf.Clamp((float)(closest * speed) - 4f, 40f, laneHeight - 8f);
+
+            stillSpan = 0.0;
+            if (NoteLooks.Current != NoteLook.Still) return;
+            // Whole measures, so every beat keeps its place on the screen.
+            double measure = piece.measures[0].steps * piece.measures[0].secondsPerStep, fits = (width - 2f * StillMargin) / speed;
+            stillSpan = Math.Max(1.0, Math.Floor(fits / measure)) * measure;
+            speed = (float)((width - 2f * StillMargin) / stillSpan);
+        }
+
+        // The colours mean something else now. The next Show draws the notes again.
+        public void Recolour()
+        {
+            foreach (StrumView view in shown.Values) Free(view);
+            shown.Clear();
+            handShows = -1;
         }
 
         public void Mark(int index, Hit hit)
@@ -107,41 +187,151 @@ namespace Shredmancer.Playing
             flash = Mathf.Max(0f, flash - Time.unscaledDeltaTime * 7f);
             line.color = Color.Lerp(Draw.Bone, Gold, flash);
 
-            double ahead = (width - LineAt + NoteWidth) / Speed;
+            bool still = stillSpan > 0.0;
+            double keep = still ? StillKeep : (HandLineAt - HandWidth + noteWidth) / speed; // until it's under the hand
+            double ahead = still ? stillSpan - keep - noteWidth / speed : (width - HandLineAt + noteWidth) / speed;
+            line.rectTransform.anchoredPosition = new Vector2(Place(now, now) - 3f, -HandHeight);
             gone.Clear();
             foreach (int index in shown.Keys)
-                if (times[index] < now - KeepSeconds || times[index] > now + ahead) gone.Add(index);
+                if (EndOf(index) < now - keep || times[index] > now + ahead) gone.Add(index);
             foreach (int index in gone)
             {
                 Free(shown[index]);
                 shown.Remove(index);
             }
 
-            int first = Array.BinarySearch(times, now - KeepSeconds);
+            int first = Array.BinarySearch(times, now - keep - longest);
             if (first < 0) first = ~first;
             for (int i = first; i < times.Length && times[i] <= now + ahead; i++)
             {
+                if (EndOf(i) < now - keep) continue;
                 if (!shown.TryGetValue(i, out StrumView view)) shown[i] = view = Fill(i);
-                view.rect.anchoredPosition = new Vector2(Place(times[i] - now), 0f);
+                view.rect.anchoredPosition = new Vector2(Place(times[i], now), 0f);
+                if (still) Consume(view, i, now);
             }
-            ShowBeats(now, ahead);
+            ShowBeats(now, keep, ahead);
+            if (!still) ShowHand(now);
         }
 
-        float Place(double secondsAhead) => flipped ? width - LineAt - (float)secondsAhead * Speed : LineAt + (float)secondsAhead * Speed;
+        // ---------- Your hand, next to the line ----------
+
+        // Every row of keys in its own lane, with the frame for your hand around them.
+        void LayOutHand()
+        {
+            bool counts = NoteLooks.Current != NoteLook.Still;
+            handPlate.gameObject.SetActive(counts);
+            if (!counts) return;
+            handShows = -1;
+            handPlate.rectTransform.anchoredPosition = new Vector2(flipped ? width - HandWidth : 0f, 0f);
+            handPlate.rectTransform.sizeDelta = new Vector2(HandWidth, ShownHeight);
+
+            int most = 0;
+            for (int row = 0; row < rows; row++) most = Math.Max(most, FretKeys.ColumnsFor(piece.level, row));
+            keyPitch = Mathf.Min(MostKeyPitch, (HandWidth - 20f) / most);
+            for (int row = 0; row < FretKeys.Rows; row++)
+                for (int column = 0; column < FretKeys.Names[row].Length; column++)
+                {
+                    TMP_Text key = handKeys[row, column];
+                    bool used = row < rows && column < FretKeys.ColumnsFor(piece.level, row);
+                    key.gameObject.SetActive(used);
+                    if (!used) continue;
+                    key.rectTransform.anchoredPosition = new Vector2(10f + column * keyPitch, -LaneTop(row));
+                    key.rectTransform.sizeDelta = new Vector2(keyPitch, laneHeight - 4f);
+                    key.fontSize = keyPitch * 0.8f;
+                }
+            foreach (RectTransform frame in new[] { handFrame, nextFrame })
+                frame.sizeDelta = new Vector2(Math.Min(NoteLooks.HandKeys, most) * keyPitch - 2f, rows * laneHeight - 8f);
+        }
+
+        void ShowHand(double now)
+        {
+            if (strums.Count == 0) return;
+            int next = Array.BinarySearch(times, now);
+            if (next < 0) next = ~next;
+            next = Math.Min(next, strums.Count - 1);
+
+            // It moves right after the last strum in the old place, so it's there in time for the next one.
+            float at = strums[next].handAt;
+            if (next > 0 && strums[next - 1].handAt != strums[next].handAt)
+            {
+                double room = Math.Min(SlideSeconds, (times[next] - times[next - 1]) * 0.6);
+                float done = Mathf.Clamp01((float)((now - times[next - 1]) / room));
+                at = Mathf.Lerp(strums[next - 1].handAt, strums[next].handAt, done * done * (3f - 2f * done));
+            }
+            handFrame.anchoredPosition = FramePlace(at);
+
+            int move = next;
+            while (move < strums.Count && strums[move].handAt == strums[next].handAt && times[move] < now + WarnSeconds) move++;
+            bool warns = move < strums.Count && strums[move].handAt != strums[next].handAt && times[move] < now + WarnSeconds;
+            nextFrame.gameObject.SetActive(warns);
+            if (warns) nextFrame.anchoredPosition = FramePlace(strums[move].handAt);
+
+            if (handShows == next) return;
+            handShows = next;
+            for (int row = 0; row < rows; row++)
+                for (int column = 0; column < FretKeys.ColumnsFor(piece.level, row); column++)
+                {
+                    Color color = NoteLooks.ColorOf(column, strums[next]);
+                    bool reachable = NoteLooks.Covers(column, strums[next]) || (strums[next].hasOpen && column == 0);
+                    color.a = reachable ? 1f : 0.3f;
+                    handKeys[row, column].color = color;
+                }
+        }
+
+        Vector2 FramePlace(float column) => new Vector2(11f + column * keyPitch, -(HandHeight + 2f));
+
+        // ---------- ----------
+
+        // When its trail ends.
+        double EndOf(int index) => times[index] + piece.LengthOf(strums[index]);
+
+        // Where on the screen a moment is, when it's now.
+        float Place(double time, double now)
+        {
+            float x = stillSpan > 0.0 ? StillMargin + (float)(time - Math.Floor(time / stillSpan) * stillSpan) * speed : HandLineAt + (float)(time - now) * speed;
+            return flipped ? width - x : x;
+        }
+
+        // When the notes stand still, the line eats the trail, and the note is gone soon after.
+        void Consume(StrumView view, int index, double now)
+        {
+            float eaten = Mathf.Max(0f, (float)(now - times[index]) * speed), tail = TailOf(strums[index]);
+            bool passed = now > times[index] + StillKeep;
+            view.stem.gameObject.SetActive(!passed && strums[index].presses.Length > 1);
+            for (int i = 0; i < strums[index].presses.Length; i++)
+            {
+                view.notes[i].box.gameObject.SetActive(!passed);
+                view.notes[i].tail.gameObject.SetActive(tail > eaten);
+                SetTail(view.notes[i], eaten, tail);
+            }
+        }
+
+        void SetTail(NoteBox note, float from, float to)
+        {
+            RectTransform tail = note.tail.rectTransform;
+            tail.anchoredPosition = new Vector2(flipped ? -to : from, tail.anchoredPosition.y);
+            tail.sizeDelta = new Vector2(Mathf.Max(0f, to - from), TailHeight);
+        }
+
+        // Short notes have none.
+        float TailOf(Strum strum) => (float)(piece.LengthOf(strum) * (strum.lengthSteps - 1) / strum.lengthSteps) * speed;
 
         // The bottom row of the keyboard is the bottom lane.
-        float LaneTop(int row) => HandHeight + (rows - 1 - row) * LaneHeight;
+        float LaneTop(int row) => HandHeight + (rows - 1 - row) * laneHeight;
 
-        void ShowBeats(double now, double ahead)
+        void ShowBeats(double now, double keep, double ahead)
         {
             int used = 0;
-            for (int m = piece.measures.IndexOf(piece.MeasureAt(now - KeepSeconds)); m < piece.measures.Count && piece.measures[m].seconds <= now + ahead; m++)
+            for (int m = piece.measures.IndexOf(piece.MeasureAt(now - keep)); m < piece.measures.Count && piece.measures[m].seconds <= now + ahead; m++)
                 for (int beat = 0; beat < piece.measures[m].beats; beat++)
-                    ShowBeat(used++, piece.measures[m].seconds + beat * piece.measures[m].steps * piece.measures[m].secondsPerStep / piece.measures[m].beats - now, beat == 0);
+                {
+                    double time = piece.measures[m].seconds + beat * piece.measures[m].steps * piece.measures[m].secondsPerStep / piece.measures[m].beats;
+                    if (time >= now - keep && time <= now + ahead) ShowBeat(used++, Place(time, now), beat == 0);
+                }
             for (; used < beatLines.Count; used++) beatLines[used].gameObject.SetActive(false);
         }
 
-        void ShowBeat(int used, double secondsAhead, bool first)
+        void ShowBeat(int used, float x, bool first)
         {
             if (used == beatLines.Count)
             {
@@ -150,8 +340,8 @@ namespace Shredmancer.Playing
             }
             Image image = beatLines[used];
             image.gameObject.SetActive(true);
-            image.rectTransform.anchoredPosition = new Vector2(Place(secondsAhead), -HandHeight);
-            image.rectTransform.sizeDelta = new Vector2(2f, rows * LaneHeight);
+            image.rectTransform.anchoredPosition = new Vector2(x, -HandHeight);
+            image.rectTransform.sizeDelta = new Vector2(2f, rows * laneHeight);
             image.color = new Color(1f, 1f, 1f, first ? 0.35f : 0.1f);
         }
 
@@ -162,7 +352,8 @@ namespace Shredmancer.Playing
             StrumView view = spare.Count > 0 ? spare.Pop() : Make();
             view.rect.gameObject.SetActive(true);
             Strum strum = strums[index];
-            float tail = (float)(piece.LengthOf(strum) * (strum.lengthSteps - 1) / strum.lengthSteps) * Speed;
+            float tail = TailOf(strum);
+            bool counts = NoteLooks.Current != NoteLook.Still;
 
             for (int i = 0; i < view.notes.Length; i++)
             {
@@ -172,29 +363,37 @@ namespace Shredmancer.Playing
                 note.tail.gameObject.SetActive(used && tail > 0f);
                 if (!used) continue;
                 Press press = strum.presses[i];
-                float top = LaneTop(press.row) + (LaneHeight - 4f - NoteHeight) * 0.5f;
-                note.box.rectTransform.anchoredPosition = new Vector2(-NoteWidth * 0.5f, -top);
-                note.tail.rectTransform.anchoredPosition = new Vector2(flipped ? -tail : 0f, -(top + NoteHeight * 0.5f - 6f));
-                note.tail.rectTransform.sizeDelta = new Vector2(tail, 12f);
+                float top = LaneTop(press.row) + (laneHeight - 4f - noteHeight) * 0.5f;
+                note.box.rectTransform.anchoredPosition = new Vector2(-noteWidth * 0.5f, -top);
+                note.box.rectTransform.sizeDelta = new Vector2(noteWidth, noteHeight);
+                note.tail.rectTransform.anchoredPosition = new Vector2(0f, -(top + (noteHeight - TailHeight) * 0.5f));
+                SetTail(note, 0f, tail);
                 note.key.text = FretKeys.Names[press.row][press.column].ToString();
-                note.fret.text = press.fret == 0 ? "open" : press.fret.ToString(); // on Easy the key isn't the fret, but it helps you learn it
+                note.key.fontSize = Mathf.Min(noteHeight * 0.85f, noteWidth * 0.95f);
+                // Text that's taller than its own rect isn't drawn at all, so this one is taller than the note.
+                float room = note.key.fontSize * LetterRoom;
+                note.key.rectTransform.anchoredPosition = new Vector2(0f, (room - noteHeight) * 0.5f);
+                note.key.rectTransform.sizeDelta = new Vector2(noteWidth, room);
             }
 
             view.stem.gameObject.SetActive(strum.presses.Length > 1);
             if (strum.presses.Length > 1)
             {
-                float top = LaneTop(strum.presses[strum.presses.Length - 1].row) + LaneHeight * 0.5f, bottom = LaneTop(strum.LowestRow) + LaneHeight * 0.5f;
+                float top = LaneTop(strum.presses[strum.presses.Length - 1].row) + laneHeight * 0.5f, bottom = LaneTop(strum.LowestRow) + laneHeight * 0.5f;
                 view.stem.rectTransform.anchoredPosition = new Vector2(-4f, -top);
                 view.stem.rectTransform.sizeDelta = new Vector2(8f, bottom - top);
             }
 
-            bool moves = strum.handMoved && index > 0;
+            int slides = index > 0 ? strum.handAt - strums[index - 1].handAt : 0; // the hand next to the line
+            bool moves = counts ? slides != 0 : strum.handMoved && index > 0;
             view.hand.gameObject.SetActive(moves);
             view.handLine.gameObject.SetActive(moves);
             if (moves)
             {
-                view.hand.text = $"HAND TO FRET {strum.hand}";
-                view.handLine.rectTransform.sizeDelta = new Vector2(3f, HandHeight + rows * LaneHeight);
+                view.hand.text = !counts ? $"HAND TO FRET {strum.hand}" : $"HAND {Math.Abs(slides)} {(slides > 0 ? "RIGHT" : "LEFT")}";
+                view.handLine.rectTransform.anchoredPosition = new Vector2(-noteWidth * 0.5f - 6f, 0f);
+                view.handLine.rectTransform.sizeDelta = new Vector2(3f, HandHeight + rows * laneHeight);
+                view.hand.rectTransform.anchoredPosition = new Vector2(-noteWidth * 0.5f + 4f, -2f);
             }
             Colour(view, index);
             return view;
@@ -205,7 +404,7 @@ namespace Shredmancer.Playing
             Strum strum = strums[index];
             for (int i = 0; i < strum.presses.Length; i++)
             {
-                Color color = RowColors[strum.presses[i].row];
+                Color color = NoteLooks.ColorOf(strum.presses[i].column, strum);
                 Hit? result = results[index];
                 if (result != null)
                     color = result == Hit.Locked ? Gold : result == Hit.Steady ? Steel : result == Hit.Missed || result == Hit.WrongKey ? Blood : Rust;
@@ -218,19 +417,17 @@ namespace Shredmancer.Playing
         StrumView Make()
         {
             var view = new StrumView { rect = Draw.NewRect("Strum", moving, 0f, 0f, 0f, 0f), notes = new NoteBox[FretKeys.Rows] };
-            view.handLine = Draw.NewImage("Hand Line", view.rect, -NoteWidth * 0.5f - 6f, 0f, 3f, 10f, Draw.Orange);
-            view.hand = Draw.NewText("Hand", view.rect, -NoteWidth * 0.5f + 4f, 2f, 240f, HandHeight - 4f, 20f, TextAlignmentOptions.Left);
+            view.handLine = Draw.NewImage("Hand Line", view.rect, 0f, 0f, 3f, 10f, Draw.Orange);
+            view.hand = Draw.NewText("Hand", view.rect, 0f, 2f, 240f, HandHeight - 4f, 20f, TextAlignmentOptions.Left);
             view.hand.color = Draw.Orange;
             for (int i = 0; i < view.notes.Length; i++) // the tails first, so they're behind
-                view.notes[i] = new NoteBox { tail = Draw.NewImage("Tail", view.rect, 0f, 0f, 10f, 12f, Color.white) };
+                view.notes[i] = new NoteBox { tail = Draw.NewImage("Tail", view.rect, 0f, 0f, 10f, TailHeight, Color.white) };
             view.stem = Draw.NewImage("Stem", view.rect, 0f, 0f, 8f, 10f, new Color(0.86f, 0.83f, 0.76f, 0.7f));
             foreach (NoteBox note in view.notes)
             {
-                note.box = Draw.NewImage("Note", view.rect, 0f, 0f, NoteWidth, NoteHeight, Color.white);
-                note.key = Draw.NewText("Key", note.box.transform, 0f, 1f, NoteWidth, 36f, 30f, TextAlignmentOptions.Center);
+                note.box = Draw.NewImage("Note", view.rect, 0f, 0f, 10f, 10f, Color.white);
+                note.key = Draw.NewText("Key", note.box.transform, 0f, 1f, 10f, 10f, 30f, TextAlignmentOptions.Center);
                 note.key.color = Draw.Ink;
-                note.fret = Draw.NewText("Fret", note.box.transform, 0f, 34f, NoteWidth, 20f, 16f, TextAlignmentOptions.Center);
-                note.fret.color = Draw.Ink;
             }
             return view;
         }
@@ -239,6 +436,104 @@ namespace Shredmancer.Playing
         {
             view.rect.gameObject.SetActive(false);
             spare.Push(view);
+        }
+    }
+
+    public enum NoteLook
+    {
+        Still,    // the notes stand still, and every finger has its colour
+        FromHand, // the notes move, and the colour says how far a key is from where your hand sits
+        FromLast  // the notes move, and the colour says how far a key is from the last one you played
+    }
+
+    // What the colours of the notes mean, in the feed, in the tab and on the keyboard. dDd is trying out both
+    // kinds of moving notes: know the colour, and you know how many keys away it is.
+    //
+    // Your hand covers four keys next to each other, one for each finger, on all the rows. The open strings (the
+    // first key of a row) don't need a finger, like on a real guitar. Easy has no open strings.
+    public static class NoteLooks
+    {
+        public const int HandKeys = 4;
+        const string Setting = "Note look";
+        const int Count = 3;
+
+        static readonly Color Open = new Color(0.90f, 0.87f, 0.80f);
+
+        // Remembered, and the same everywhere. It counts from the next NoteFeed.Load.
+        public static NoteLook Current
+        {
+            get => (NoteLook)Mathf.Clamp(PlayerPrefs.GetInt(Setting, 0), 0, Count - 1);
+            set => PlayerPrefs.SetInt(Setting, (int)value);
+        }
+
+        public static void Next() => Current = (NoteLook)(((int)Current + 1) % Count);
+
+        public static string Name => Current == NoteLook.Still ? "Notes stay" : Current == NoteLook.FromHand ? "By hand" : "By last note";
+
+        // The colour of a key when this strum is the next one.
+        public static Color ColorOf(int column, Strum strum)
+        {
+            switch (Current)
+            {
+                case NoteLook.FromHand:
+                    int finger = FingerFor(column, strum);
+                    return finger < 0 ? Open : NoteFeed.KeyColor(finger);
+                case NoteLook.FromLast:
+                    int away = strum.keyBefore < 0 ? 0 : Math.Abs(column - strum.keyBefore);
+                    return away == 0 ? Open : NoteFeed.KeyColor(away - 1);
+                default:
+                    return NoteFeed.KeyColor(column);
+            }
+        }
+
+        // 0 is the first finger, -1 is an open string. A key the hand doesn't cover gets the nearest colour that's left over.
+        static int FingerFor(int column, Strum strum)
+        {
+            if (strum.hasOpen && column == 0) return -1;
+            int finger = column - strum.handAt;
+            return finger >= 0 ? finger : HandKeys - 1 - finger;
+        }
+
+        public static bool Covers(int column, Strum strum) => column >= strum.handAt && column < strum.handAt + HandKeys;
+
+        // Finds out where the hand sits for every strum. It stays where it is for as long as it can, and then
+        // moves no further than it has to.
+        public static void PlaceHand(List<Strum> strums, PlayLevel level)
+        {
+            bool hasOpen = level != PlayLevel.Easy;
+            int first = hasOpen ? 1 : 0, at = -1;
+            for (int i = 0; i < strums.Count; i++)
+            {
+                strums[i].hasOpen = hasOpen;
+                strums[i].keyBefore = i == 0 ? -1 : strums[i - 1].presses[0].column;
+            }
+
+            for (int i = 0; i < strums.Count;)
+            {
+                // As many strums as four keys can cover.
+                int lowest = int.MaxValue, highest = -1, end = i;
+                for (; end < strums.Count; end++)
+                {
+                    int low = lowest, high = highest;
+                    foreach (Press press in strums[end].presses)
+                    {
+                        if (press.column < first) continue;
+                        low = Math.Min(low, press.column);
+                        high = Math.Max(high, press.column);
+                    }
+                    if (end > i && high - low >= HandKeys) break;
+                    lowest = low;
+                    highest = high;
+                }
+
+                if (highest < 0) at = Math.Max(at, first); // nothing but open strings
+                else
+                {
+                    int leftmost = Math.Max(first, Math.Min(lowest, highest - HandKeys + 1));
+                    at = at < 0 ? lowest : Math.Max(leftmost, Math.Min(at, lowest));
+                }
+                for (; i < end; i++) strums[i].handAt = at;
+            }
         }
     }
 }

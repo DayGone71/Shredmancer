@@ -207,6 +207,21 @@ namespace Shredmancer.Songs
             return true;
         }
 
+        // The tracks with this instrument that play something, the one that plays most first.
+        public List<int> TracksPlaying(string instrument)
+        {
+            var playing = new List<int>();
+            var bars = new int[tracks.Count];
+            for (int t = 0; t < bars.Length; t++)
+            {
+                if (tracks[t].instrument != instrument) continue;
+                foreach (SongSection section in sections) bars[t] += section.bars[t].FindAll(bar => !bar.IsEmpty).Count;
+                if (bars[t] > 0) playing.Add(t);
+            }
+            playing.Sort((a, b) => bars[a] != bars[b] ? bars[b].CompareTo(bars[a]) : a.CompareTo(b));
+            return playing;
+        }
+
         // Every block that is played somewhere, once each: instrument and name.
         public List<(string instrument, string name)> BlocksInUse()
         {

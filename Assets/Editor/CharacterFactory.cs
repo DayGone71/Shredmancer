@@ -233,6 +233,112 @@ namespace Shredmancer.EditorTools
             });
         }
 
+        // Sammie Rockbottom runs the counter at Jubilation, and can play whatever a band is missing.
+        // Short, round and solid, with a tin whistle through her bun and a gap between her teeth.
+        public static WindmillBody SammieRockbottom()
+        {
+            var shape = new BodyShape(height: 1.0f, torso: 1.02f, shoulders: 0.92f, waist: 0.80f, hips: 1.46f, arms: 1.12f, legs: 1.42f,
+                belly: 0.16f, glutes: 0.55f, bust: 0.62f, legLength: 0.97f, neck: 0.80f, head: 1.02f);
+            Material head = Face("Sammie Open Face", "SammieRockbottom/SammieRockbottom_NoMouth_BaseColor.png", "SammieRockbottom/SammieRockbottom_NoMouth_Normal.png", 0.3f);
+            Material skin = Plain("Sammie Skin", new Color(0.62f, 0.40f, 0.275f), 0f, 0.3f);
+            Material sleeve = Plain("Sammie Sleeve", new Color(0.115f, 0.105f, 0.125f), 0f, 0.12f);
+            Material hair = Plain("Sammie Hair", new Color(0.13f, 0.41f, 0.33f), 0f, 0.4f);
+            Material tin = Plain("Tin Whistle", new Color(0.80f, 0.66f, 0.34f), 0.7f, 0.75f);
+            Material frames = Plain("Sammie Glasses", new Color(0.90f, 0.42f, 0.10f), 0f, 0.7f);
+            Mesh ring = SavedMesh("Ring", OutfitMeshes.Ring());
+            WindmillBody sammie = MetalheadBuilder.Build(new MetalheadLook
+            {
+                name = "Sammie Rockbottom",
+                head = head,
+                eyes = new EyeLook(EyeFamily.Round, new Color(0.66f, 0.43f, 0.12f)),
+                eyeMesh = SavedMesh("Eye Patch", CharacterMeshes.EyePatch()),
+                eye = EyeLayer(),
+                irisSize = 34f,
+                eyeOffset = new Vector2(0f, -2f),
+                mouths = Mouths("Sammie", "Smile", "Closed", "Talk", "Ooh", "Ah", "Laugh", "Roar"),
+                mouthMesh = SavedMesh("Mouth Patch", CharacterMeshes.MouthPatch()),
+                mouth = MouthLayer(),
+                clothes = sleeve,
+                torso = sleeve,
+                skin = skin,
+                trousers = Plain("Sammie Dungarees", new Color(0.16f, 0.20f, 0.32f), 0f, 0.15f),
+                metal = tin,
+                boots = Plain("Sammie Boots", new Color(0.42f, 0.13f, 0.10f), 0f, 0.5f),
+                headMesh = SavedMesh("Head", CharacterMeshes.Head()),
+                spikeMesh = SavedMesh("Spike", CharacterMeshes.Spike()),
+                shape = shape,
+                hairLength = 0f, // it's all in the bun
+                standingLean = 0f,
+                bareArms = true,
+                noBelt = true,
+                outfit = new Outfit
+                {
+                    bust = sleeve,
+                    ringMesh = ring,
+                    metal = tin,
+                    bangles = 2,
+                    earrings = 0.07f,
+                    hair = head,
+                    bangsMesh = SavedMesh("Fringe", OutfitMeshes.Bangs()),
+                    frontStrands = 0.24f,
+                    leftStrand = head,
+                    rightStrand = head,
+                    standingFeet = 0.21f,
+                    wideFeet = 0.38f,
+                    hipCock = 3f,
+                    handOnHip = true,
+                },
+            });
+
+            // The shop's own T-shirt, cut to fit her.
+            Mesh cut = SavedMesh("Sammie Shirt", PersonClothes.Top(sammie, -0.06f, 0.014f, 0.45f, 0f));
+            foreach (Transform part in sammie.hips)
+                if (PersonClothes.IsBody(part.name)) part.GetComponent<Renderer>().enabled = false;
+            Add(cut, "Shirt", sammie.hips, Printed("Sammie Shirt", "SammieRockbottom/Shirt.png", 0.12f), Vector3.zero, Vector3.one);
+            foreach (WindmillBody.Limb arm in sammie.arms) arm.upper.GetComponent<Renderer>().sharedMaterial = sleeve;
+
+            Transform skull = sammie.neck.Find("Head");
+            float unit = skull.localScale.x;
+            Add(Primitive(PrimitiveType.Sphere), "Bun", skull, hair, new Vector3(0f, 0.60f, -0.10f), new Vector3(0.50f, 0.42f, 0.50f));
+            Add(ring, "Bun band", skull, frames, new Vector3(0f, 0.455f, -0.075f), new Vector3(0.36f, 0.9f, 0.36f));
+            Transform whistle = Add(Primitive(PrimitiveType.Cylinder), "Tin whistle", skull, tin, new Vector3(0.02f, 0.62f, -0.10f), new Vector3(0.032f / unit, 0.165f / unit, 0.032f / unit));
+            whistle.localRotation = Quaternion.Euler(12f, 0f, 68f);
+            Transform mouthpiece = Add(Primitive(PrimitiveType.Cube), "Mouthpiece", skull, frames, new Vector3(0.02f, 0.62f, -0.10f) + whistle.localRotation * Vector3.up * (0.165f / unit), new Vector3(0.036f, 0.05f, 0.036f) / unit);
+            mouthpiece.localRotation = whistle.localRotation;
+
+            // Round glasses, a bit too big, on purpose.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Quaternion towards = Quaternion.Euler(-6f, side * 21.5f, 0f);
+                Add(ring, "Glasses", skull, frames, towards * new Vector3(0f, 0f, 0.527f), new Vector3(0.275f, 0.36f, 0.275f)).localRotation = towards * Quaternion.Euler(90f, 0f, 0f);
+                Transform leg = Add(Primitive(PrimitiveType.Cylinder), "Glasses leg", skull, frames, new Vector3(side * 0.455f, 0.055f, 0.21f), new Vector3(0.018f, 0.17f, 0.018f));
+                leg.localRotation = Quaternion.FromToRotation(Vector3.up, new Vector3(side * 0.17f, 0f, -0.30f));
+            }
+            Transform bridge = Add(Primitive(PrimitiveType.Cylinder), "Glasses bridge", skull, frames, new Vector3(0f, 0.075f, 0.528f), new Vector3(0.02f, 0.045f, 0.02f));
+            bridge.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            sammie.Pose(0f, 0f, 0f);
+            return sammie;
+        }
+
+        static Mesh Primitive(PrimitiveType type)
+        {
+            GameObject made = GameObject.CreatePrimitive(type);
+            Mesh mesh = made.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(made);
+            return mesh;
+        }
+
+        static Transform Add(Mesh mesh, string name, Transform parent, Material material, Vector3 position, Vector3 size)
+        {
+            Transform part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer)).transform;
+            part.GetComponent<MeshFilter>().sharedMesh = mesh;
+            part.GetComponent<MeshRenderer>().sharedMaterial = material;
+            part.SetParent(parent, false);
+            part.localPosition = position;
+            part.localScale = size;
+            return part;
+        }
+
         // The pictures are called "Ravah Grin.png" and so on, in the order of MouthShape.
         internal static MouthSet Mouths(string who, params string[] pictures)
         {

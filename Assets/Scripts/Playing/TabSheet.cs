@@ -71,6 +71,12 @@ namespace Shredmancer.Playing
             Browse(0);
         }
 
+        // The colours mean something else now. The next Follow draws them again.
+        public void Recolour()
+        {
+            foreach (Line line in lines) line.page = -1;
+        }
+
         // Turns the page while you're not playing.
         public void Browse(int by)
         {
@@ -172,7 +178,7 @@ namespace Shredmancer.Playing
                 for (int i = 0; i < strum.presses.Length; i++) // the lowest row at the bottom
                 {
                     Press press = strum.presses[i];
-                    Write(line, FretKeys.Names[press.row][press.column].ToString(), PlaceOf(page, strum.step - from), top + (rows - 1 - i) * gap, rows <= 2 ? 18f : 38f / rows, Color.Lerp(NoteFeed.RowColors[press.row], Color.white, 0.3f));
+                    Write(line, FretKeys.Names[press.row][press.column].ToString(), PlaceOf(page, strum.step - from), top + (rows - 1 - i) * gap, rows <= 2 ? 18f : 38f / rows, Color.Lerp(NoteLooks.ColorOf(press.column, strum), Color.white, 0.2f));
                 }
             }
         }

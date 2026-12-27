@@ -10,9 +10,11 @@ namespace Shredmancer.World
         {
             public string scene;   // the file name in Assets/Scenes
             public string screen;  // for a scene with more than one screen to switch between
+            public string marker;  // for a place inside a scene: the object you start at. Its +Z is the way you look.
             public string title;   // in the menu
             public string group;   // the heading it's under
             public string about;   // one line
+            public int crowd;      // about how many people to make while it loads, for the first visit. After that it knows.
             public string builder; // the item under Shredmancer > Scenes that makes it
         }
 
@@ -23,9 +25,14 @@ namespace Shredmancer.World
             public string prompt;   // after "E"
             public string toScene;
             public string toMarker; // the door you come out of
+
+            // For a scene that was built before it had this door: where the marker would be, and what the door replaces.
+            public UnityEngine.Vector3? place;
+            public float turn;
+            public string replaces;
         }
 
-        public const string Room = "PracticeRoom", Street = "Street", Club = "Venue", Hall = "BigVenue";
+        public const string Room = "PracticeRoom", Street = "Street", Club = "Venue", Hall = "BigVenue", Store = "MusicStore";
 
         // The tab editor and the Composer share a scene, so going from one to the other is instant (see MusicScreens).
         public const string MusicScene = "TabEditor", Riffs = "Riffs", Songs = "Songs";
@@ -37,12 +44,14 @@ namespace Shredmancer.World
         {
             new Place { scene = Room, group = Walk, title = "Your flat", about = "The guitar, the pizza, and Vargoth.", builder = "Create Practice Room Scene" },
             new Place { scene = Street, group = Walk, title = "The street", about = "28th and Bethel. Everything is a short walk away.", builder = "Create Street Scene" },
-            new Place { scene = Club, group = Walk, title = "The Lion's Den", about = "The small club. Sold out since 1987.", builder = "Create Venue Scene" },
-            new Place { scene = Hall, group = Walk, title = "Minotaur's Maze", about = "The big hall, with room for a real crowd.", builder = "Create Big Venue Scene" },
+            new Place { scene = Street, marker = "House Start", group = Walk, title = "Uncle Jay's house", about = "At the dead end of the street. Yours too.", builder = "Create Street Scene" },
+            new Place { scene = Store, group = Walk, title = "Jubilation", about = "Mike Jubal's music store. Sammie at the counter, lessons in the back, loud things in the basement.", builder = "Create Music Store Scene" },
+            new Place { scene = Club, group = Walk, title = "The Lion's Den", about = "The small club. Sold out since 1987.", crowd = 18, builder = "Create Venue Scene" },
+            new Place { scene = Hall, group = Walk, title = "Minotaur's Maze", about = "The big hall, with room for a real crowd.", crowd = 150, builder = "Create Big Venue Scene" },
             new Place { scene = MusicScene, screen = Riffs, group = Music, title = "Riffs", about = "The tab editor. Write a riff, a bass line or a beat.", builder = "Create Tab Editor Scene" },
             new Place { scene = MusicScene, screen = Songs, group = Music, title = "Songs", about = "The Composer. Turn riffs into a whole song.", builder = "Create Tab Editor Scene" },
             new Place { scene = "Windmill", group = Games, title = "Windmill on stage", about = "Whirl on the beat, alone or against Vargoth.", builder = "Create Windmill Scene" },
-            new Place { scene = "GuitarGame", group = Games, title = "Play guitar", about = "Fret with the letters, strum with the other hand. Hard or Expert.", builder = "Create Guitar Game Scene" },
+            new Place { scene = "GuitarGame", group = Games, title = "Play guitar", about = "Fret with the letters, strum with the other hand. E there: write the keys yourself.", builder = "Create Guitar Game Scene" },
             new Place { scene = "CharacterCreator", group = People, title = "Character creator", about = "Make somebody. Cut their hair.", builder = "Create Character Creator Scene" },
             new Place { scene = "CharacterLineup", group = People, title = "The cast", about = "Everybody in a row, with all their faces.", builder = "Create Character Lineup Scene" },
         };
@@ -55,11 +64,14 @@ namespace Shredmancer.World
             new Door { scene = Club, marker = "Entrance", prompt = "go outside", toScene = Street, toMarker = "Club Door" },
             new Door { scene = Street, marker = "Hall Door", prompt = "go into Minotaur's Maze", toScene = Hall, toMarker = "Entrance" },
             new Door { scene = Hall, marker = "Entrance", prompt = "go outside", toScene = Street, toMarker = "Hall Door" },
+            new Door { scene = Street, marker = "Store Door", prompt = "go into Jubilation", toScene = Store, toMarker = "Entrance",
+                       place = new UnityEngine.Vector3(-10.3f, 0.12f, -5.3f), turn = 0f, replaces = "try the music store" },
+            new Door { scene = Store, marker = "Entrance", prompt = "go outside", toScene = Street, toMarker = "Store Door" },
         };
 
         // Without a screen it's the first one of that scene.
-        public static Place Find(string scene, string screen = null) =>
-            System.Array.Find(All, place => place.scene == scene && (screen == null || place.screen == screen));
+        public static Place Find(string scene, string screen = null, string marker = null) =>
+            System.Array.Find(All, place => place.scene == scene && place.marker == marker && (screen == null || place.screen == screen));
 
         public static IEnumerable<Door> DoorsIn(string scene)
         {

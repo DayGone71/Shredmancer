@@ -1,0 +1,116 @@
+# What Sammie Rockbottom says at the counter of Jubilation. Change anything you like, it's read again every time.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs.
+# {cash} is filled in by the game.
+#
+# All of this is a first draft by Claude. None of it is canon.
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== hello
+# CLAUDE WROTE THIS:
+Welcome to Jubilation. You break it, you learn it. You learn it, Mike breaks you.
+# CLAUDE WROTE THIS:
+I'm Sammie. Rockbottom. It's a family name, and yes, we've heard it.
+-> menu
+
+== hello again
+# CLAUDE WROTE THIS:
+You again. Good. I was starting to talk to the capos.
+-> menu
+
+== menu
+# CLAUDE WROTE THIS:
+What do you need?
+# CLAUDE WROTE THIS:
+> I want to buy something. -> buy
+# CLAUDE WROTE THIS:
+> Where's Mike? -> mike
+# CLAUDE WROTE THIS:
+> What else is in here? -> tour
+# CLAUDE WROTE THIS:
+> I'm looking for musicians. -> musicians
+# CLAUDE WROTE THIS:
+> Do you play? -> play
+# CLAUDE WROTE THIS:
+> Just looking. -> looking
+
+== buy
+# CLAUDE WROTE THIS:
+You've got {cash}. I've got a till that doesn't open yet.
+# CLAUDE WROTE THIS:
+Mike ordered the key from the same people who make the low E strings. So, soon.
+# CLAUDE WROTE THIS:
+Until then everything is free to look at. I'd like that not to get around.
+-> menu
+
+== mike
+# CLAUDE WROTE THIS:
+Through the door at the back, in the lobby. Standing. He's always standing.
+# CLAUDE WROTE THIS:
+> [met mike] We've met. -> met
+# CLAUDE WROTE THIS:
+> [not met mike] Anything I should know? -> not met
+
+== met
+# CLAUDE WROTE THIS:
+And you came back. That's lesson zero. Most people don't pass that one.
+-> menu
+
+== not met
+# CLAUDE WROTE THIS:
+Shoes. He'll look at your shoes. The first two lessons are free, and he'll act like that hurts.
+-> menu
+
+== tour
+# CLAUDE WROTE THIS:
+Guitars on the wall, amps in the corner. There's a stool, sit down, make it ugly.
+# CLAUDE WROTE THIS:
+Pedals and cables and small lost things on the shelves. Shirts in the back. I'm wearing one. It's not a coincidence.
+# CLAUDE WROTE THIS:
+Lessons are behind the back door. Stairs are over there: up is the workshop, down is Luke's cave.
+# CLAUDE WROTE THIS:
+> What does Luke do? -> luke
+# CLAUDE WROTE THIS:
+> And no drums? -> drums
+# CLAUDE WROTE THIS:
+> Thanks. -> menu
+
+== luke
+# CLAUDE WROTE THIS:
+Lights, smoke, sound. He's never here when you want him, and everything's always warm when you go down.
+# CLAUDE WROTE THIS:
+Push the faders. He leaves notes about it. The notes say push the faders.
+-> menu
+
+== drums
+# CLAUDE WROTE THIS:
+Mike says strings and pipes. It's in the book, he says. He's read exactly one line of it.
+-> menu
+
+== musicians
+# CLAUDE WROTE THIS:
+That's the board by the street door. The big one. You walked right past it, everybody does it once.
+# CLAUDE WROTE THIS:
+It isn't working yet. When it is, you'll find people there, and I'll tell you which ones own a van.
+-> menu
+
+== play
+# CLAUDE WROTE THIS:
+Everything. A bit too well, for a shop.
+# CLAUDE WROTE THIS:
+Give me anything with strings, or a microphone, or a bucket. I don't care which end of the band I'm on.
+# CLAUDE WROTE THIS:
+> Want to join mine? -> join
+# CLAUDE WROTE THIS:
+> Good to know. -> menu
+
+== join
+# CLAUDE WROTE THIS:
+Ask me again when you've got one. I mean it. Ask me again.
+-> menu
+
+== looking
+# CLAUDE WROTE THIS:
+Look all you want. The feather on the scales isn't for sale either, I asked.

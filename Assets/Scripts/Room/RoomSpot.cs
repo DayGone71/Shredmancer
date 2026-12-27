@@ -8,6 +8,9 @@ namespace Shredmancer.Room
     {
         public string prompt = "use";
 
+        // Says why you can't use it right now, or null when you can. A shop door is locked at night, for example.
+        public System.Func<string> whyNot;
+
         [Header("The box you have to look at (orange in the Scene view when selected)")]
         public Vector3 boxCentre = new Vector3(0f, 0.9f, 0f);
         public Vector3 boxSize = new Vector3(1f, 1.8f, 1f);

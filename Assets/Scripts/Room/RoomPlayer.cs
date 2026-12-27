@@ -1,3 +1,4 @@
+using Shredmancer.Bodies;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -19,6 +20,8 @@ namespace Shredmancer.Room
         public float walkSpeed = 2.4f;      // metres per second
         public float mouseSpeed = 0.1f;     // degrees per pixel
         public float reach = 2.2f;          // metres
+
+        public const int WallLayer = 19;    // walls and windows from BuildingKit. You can't use things through these.
 
         [Header("How far the head turns while you hold Shift (degrees)")]
         public float headTurn = 80f;
@@ -74,7 +77,7 @@ namespace Shredmancer.Room
         {
             body = GetComponent<CharacterController>();
             view = eyes.GetComponent<Camera>();
-            spots = FindObjectsByType<RoomSpot>(FindObjectsSortMode.None);
+            spots = FindObjectsByType<RoomSpot>(FindObjectsInactive.Include, FindObjectsSortMode.None); // somebody who is out now can still come home
             yaw = transform.eulerAngles.y;
 
             if (RoomVisit.TryGetPlace(out Vector3 place, out Vector2 look))
@@ -127,7 +130,14 @@ namespace Shredmancer.Room
             if (held != null) hud.PinReticle(view, heldPoint);
             else hud.CentreReticle();
             if (spot != null) spot.LookedAt(this);
-            if (spot != null && kb.eKey.wasPressedThisFrame) spot.Use(this);
+            if (spot != null && kb.eKey.wasPressedThisFrame) TryToUse(spot);
+        }
+
+        void TryToUse(RoomSpot spot)
+        {
+            string problem = spot.whyNot?.Invoke();
+            if (problem == null) spot.Use(this);
+            else hud.Say(problem);
         }
 
         const string ShiftHint = "\n<size=60%><color=#FFFFFF99>Hold Shift to look around while you use it</color></size>";
@@ -179,7 +189,17 @@ namespace Shredmancer.Room
             float sideways = Pressed(kb.dKey.isPressed || kb.rightArrowKey.isPressed) - Pressed(kb.aKey.isPressed || kb.leftArrowKey.isPressed);
             float forwards = Pressed(kb.wKey.isPressed || kb.upArrowKey.isPressed) - Pressed(kb.sKey.isPressed || kb.downArrowKey.isPressed);
             Vector3 direction = Vector3.ClampMagnitude(new Vector3(sideways, 0f, forwards), 1f); // diagonals aren't faster
+            bool wasOnFloor = body.isGrounded;
             body.SimpleMove(transform.rotation * (eyesOn.HasValue ? new Vector3(direction.z, 0f, -direction.x) : direction) * walkSpeed); // adds gravity by itself
+            if (wasOnFloor && !body.isGrounded) StayOnStairs();
+        }
+
+        // Walking down, the feet follow the stairs. Without this you'd float off every step and drop.
+        void StayOnStairs()
+        {
+            const float above = 0.1f, stepDown = 0.35f;
+            if (Physics.Raycast(transform.position + Vector3.up * above, Vector3.down, out RaycastHit floor, above + stepDown, ~0, QueryTriggerInteraction.Ignore))
+                body.Move(Vector3.down * Mathf.Max(0f, floor.distance - above));
         }
 
         static float Pressed(bool key) => key ? 1f : 0f;
@@ -205,22 +225,26 @@ namespace Shredmancer.Room
         void Aim()
         {
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-            eyes.localRotation = Quaternion.Euler(pitch + headPitch, headYaw, 0f);
+            Vector3 swim = PlayerBody.Swim; // drunk, dizzy or out of breath
+            eyes.localRotation = Quaternion.Euler(pitch + headPitch + swim.x, headYaw + swim.y, swim.z);
         }
 
-        // The closest spot along the line of sight, or null.
+        // The closest spot along the line of sight, or null. Not through a wall.
         RoomSpot FindSpot()
         {
             RoomSpot closest = null;
             float closestDistance = reach;
             foreach (RoomSpot spot in spots)
             {
+                if (spot == null || !spot.isActiveAndEnabled) continue;
                 float distance = spot.DistanceAlong(eyes.position, eyes.forward, reach);
                 if (distance > closestDistance) continue;
                 closest = spot;
                 closestDistance = distance;
             }
-            return closest;
+            bool behindWall = closest != null && closestDistance > 0f &&
+                Physics.Raycast(eyes.position, eyes.forward, closestDistance, 1 << WallLayer, QueryTriggerInteraction.Ignore);
+            return behindWall ? null : closest;
         }
 
         void GrabMouse()

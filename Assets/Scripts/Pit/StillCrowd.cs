@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Shredmancer.Characters;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -42,15 +43,17 @@ namespace Shredmancer.Pit
             public readonly List<int> triangles = new List<int>();
             public readonly List<(int first, Look look)> parts = new List<(int, Look)>();
             public Vector3 neck, start, last;
-            public Transform feet, head;
+            public Transform feet;
             public readonly List<byte> joints = new List<byte>(); // for every corner, the joint it hangs on
             public Vector3[] places;                              // where the joints were when the copy was made
             public Quaternion[] turns;
             public Transform[] bones;                             // the joints, then the things in their hand
-            public Quaternion headTurn = Quaternion.identity;
-            public readonly Vector3[] armPlace = new Vector3[6];  // the right arm, twice: resting, and in the middle of a gesture
-            public readonly Quaternion[] armTurn = new Quaternion[6];
-            public float gesture;
+            public readonly Vector3[] posePlace = new Vector3[Held]; // the joints as they stand there
+            public readonly Quaternion[] poseTurn = new Quaternion[Held];
+            public readonly Vector3[] armPlace = new Vector3[3];  // the right arm in the middle of a gesture
+            public readonly Quaternion[] armTurn = new Quaternion[3];
+            public bool strode;
+            public int mouth, eyes;
             public SkinnedMeshRenderer drawnBy;
         }
 
@@ -66,11 +69,23 @@ namespace Shredmancer.Pit
         Material shared;
         readonly List<Object> made = new List<Object>();
 
-        const int Torso = 0, Head = 1, RightArm = 5, RightHand = 7, Held = 14; // see PitFigure.Joints
+        const int Torso = 0, Head = 1, RightArm = 5, RightHand = 7, Legs = 8, Held = 14; // see PitFigure.Joints
+        // After the two things in their hand come the faces: a few mouths and eyes, of which one each is shown.
+        const int Mouths = Held + 2, Lids = Mouths + 4, Bones = Lids + 3;
+        static readonly CrowdLook[] mouthLooks = { CrowdLook.Plain, CrowdLook.Focused, CrowdLook.Smile, CrowdLook.Stoked };
+        static readonly float[] eyeLids = { 0f, 0.45f, 1f };
+
+        // The eyelids Add is going to need. They're kept, so this can be done beforehand.
+        public static void PaintEyes(WindmillBody body)
+        {
+            EyeLook look = body.GetComponentInChildren<Eyes>().look;
+            Color skin = body.GetComponent<Person>().recipe.skin;
+            for (int i = 1; i < eyeLids.Length; i++) look.PictureWithLids(skin, eyeLids[i]);
+        }
 
         // Copies somebody exactly as they stand now, hair and all. Do this before PartMerger gets to them.
         // held: things in their right hand, which Hold shows and hides.
-        public int Add(Transform person, Transform[] joints, params Transform[] held)
+        public int Add(Transform person, Transform[] joints, Color skin, params Transform[] held)
         {
             var copy = new Copy { start = person.position };
             Matrix4x4 home = Matrix4x4.TRS(person.position, person.rotation, Vector3.one).inverse;
@@ -91,12 +106,9 @@ namespace Shredmancer.Pit
                 Matrix4x4 place = home * renderer.transform.localToWorldMatrix;
                 Matrix4x4 tilt = place.inverse.transpose; // keeps the shading right on stretched parts
                 bool mirrored = place.determinant < 0f;
-                Shape shape = Simplify(mesh, renderer.transform.lossyScale);
-
                 // Eyes and mouths have a picture of their own on top of the shared material.
                 renderer.GetPropertyBlock(block);
                 Texture own = block.isEmpty ? null : block.GetTexture("_MainTex");
-                Texture picture = own != null ? own : material.mainTexture;
                 Vector2 scale = material.mainTextureScale, shift = material.mainTextureOffset;
                 Vector4 moved = own != null ? block.GetVector("_MainTex_ST") : Vector4.zero;
                 if (moved.x != 0f)
@@ -106,40 +118,53 @@ namespace Shredmancer.Pit
                 }
 
                 // A simpler face is flatter, so the eyes have to lie deeper to stay behind their lids.
-                if (own != null && renderer.GetComponent<Characters.Eyes>() != null) place *= Matrix4x4.TRS(Vector3.zero, Quaternion.identity, Vector3.one * 0.97f);
+                var eyes = renderer.GetComponent<Eyes>();
+                var mouth = renderer.GetComponent<Mouth>();
+                if (own != null && eyes != null) place *= Matrix4x4.TRS(Vector3.zero, Quaternion.identity, Vector3.one * 0.97f);
 
-                byte joint = JointOf(renderer.transform);
-                int first = copy.vertices.Count;
-                Vector2 low = Vector2.positiveInfinity, high = Vector2.negativeInfinity;
-                for (int i = 0; i < shape.vertices.Length; i++)
+                if (mouth != null && mouth.set != null)
+                    for (int i = 0; i < mouthLooks.Length; i++)
+                        AddPart(CrowdFaces.Bent(mesh, CrowdFaces.Curl(mouthLooks[i])), mouth.set.Picture(CrowdFaces.Mouth(mouthLooks[i])), Mouths + i);
+                else if (eyes != null)
+                    for (int i = 0; i < eyeLids.Length; i++)
+                        AddPart(mesh, i == 0 ? own : eyes.look.PictureWithLids(skin, eyeLids[i]), Lids + i);
+                else AddPart(mesh, own != null ? own : material.mainTexture, JointOf(renderer.transform));
+
+                void AddPart(Mesh part, Texture picture, int joint)
                 {
-                    copy.vertices.Add(place.MultiplyPoint3x4(shape.vertices[i]));
-                    copy.normals.Add(tilt.MultiplyVector(shape.normals[i]).normalized);
-                    Vector2 uv = Vector2.Scale(shape.uvs[i], scale) + shift;
-                    low = Vector2.Min(low, uv);
-                    high = Vector2.Max(high, uv);
-                    copy.uvs.Add(uv);
-                    copy.joints.Add(joint);
+                    Shape shape = Simplify(part, renderer.transform.lossyScale);
+                    int first = copy.vertices.Count;
+                    Vector2 low = Vector2.positiveInfinity, high = Vector2.negativeInfinity;
+                    for (int i = 0; i < shape.vertices.Length; i++)
+                    {
+                        copy.vertices.Add(place.MultiplyPoint3x4(shape.vertices[i]));
+                        copy.normals.Add(tilt.MultiplyVector(shape.normals[i]).normalized);
+                        Vector2 uv = Vector2.Scale(shape.uvs[i], scale) + shift;
+                        low = Vector2.Min(low, uv);
+                        high = Vector2.Max(high, uv);
+                        copy.uvs.Add(uv);
+                        copy.joints.Add((byte)joint);
+                    }
+                    for (int i = 0; i < shape.triangles.Length; i += 3)
+                    {
+                        copy.triangles.Add(first + shape.triangles[i]);
+                        copy.triangles.Add(first + shape.triangles[i + (mirrored ? 2 : 1)]);
+                        copy.triangles.Add(first + shape.triangles[i + (mirrored ? 1 : 2)]);
+                    }
+                    copy.parts.Add((first, picture == null
+                        ? new Look(null, material.color, new Rect(), false)
+                        : new Look(picture, Color.white, Window(low, high), renderer.name == "Head")));
                 }
-                for (int i = 0; i < shape.triangles.Length; i += 3)
-                {
-                    copy.triangles.Add(first + shape.triangles[i]);
-                    copy.triangles.Add(first + shape.triangles[i + (mirrored ? 2 : 1)]);
-                    copy.triangles.Add(first + shape.triangles[i + (mirrored ? 1 : 2)]);
-                }
-                copy.parts.Add((first, picture == null
-                    ? new Look(null, material.color, new Rect(), false)
-                    : new Look(picture, Color.white, Window(low, high), renderer.name == "Head")));
             }
             copies.Add(copy);
             return copies.Count - 1;
 
-            byte JointOf(Transform part)
+            int JointOf(Transform part)
             {
                 for (; part != null && part != person; part = part.parent)
                 {
                     int joint = System.Array.IndexOf(all, part);
-                    if (joint >= 0) return (byte)joint;
+                    if (joint >= 0) return joint;
                 }
                 return Torso;
             }
@@ -272,15 +297,16 @@ namespace Shredmancer.Pit
                 copy.feet = new GameObject("Feet").transform;
                 copy.feet.SetParent(holder, false);
                 copy.drawnBy = renderer;
-                copy.bones = new Transform[Held + 2];
+                copy.bones = new Transform[Bones];
                 for (int joint = 0; joint < copy.bones.Length; joint++)
                 {
-                    bool held = joint >= Held;
+                    bool held = joint >= Held, face = joint >= Mouths;
                     Transform bone = copy.bones[joint] = new GameObject("Joint").transform;
-                    bone.SetParent(held ? copy.bones[RightHand] : copy.feet, false);
-                    Vector3 place = copy.places[held ? RightHand : joint];
-                    Quaternion turn = copy.turns[held ? RightHand : joint];
-                    if (held) bone.localScale = Vector3.zero;
+                    int on = face ? Head : held ? RightHand : joint;
+                    bone.SetParent(held ? copy.bones[on] : copy.feet, false);
+                    Vector3 place = copy.places[on];
+                    Quaternion turn = copy.turns[on];
+                    if (held) bone.localScale = joint == Mouths || joint == Lids ? Vector3.one : Vector3.zero;
                     else
                     {
                         bone.localPosition = place;
@@ -289,7 +315,6 @@ namespace Shredmancer.Pit
                     bones.Add(bone);
                     poses.Add(Matrix4x4.TRS(place, turn, Vector3.one).inverse);
                 }
-                copy.head = copy.bones[Head];
                 bounds.Encapsulate(Room(holder, copy.start));
             }
 
@@ -324,19 +349,15 @@ namespace Shredmancer.Pit
                 Quaternion turn = back * joints[i].rotation;
                 if (i >= RightArm && i <= RightHand)
                 {
-                    int arm = i - RightArm;
-                    copy.armPlace[arm + 3] = place;
-                    copy.armTurn[arm + 3] = turn;
-                    if (gesture) continue;
-                    copy.armPlace[arm] = place;
-                    copy.armTurn[arm] = turn;
+                    copy.armPlace[i - RightArm] = place;
+                    copy.armTurn[i - RightArm] = turn;
                 }
                 if (gesture) continue;
-                if (i == Head) copy.headTurn = turn;
+                copy.posePlace[i] = place;
+                copy.poseTurn[i] = turn;
                 copy.bones[i].localPosition = place;
                 copy.bones[i].localRotation = turn;
             }
-            copy.gesture = 0f;
         }
 
         public void Hold(int who, int thing, bool shown) => copies[who].bones[Held + thing].localScale = shown ? Vector3.one : Vector3.zero;
@@ -351,21 +372,56 @@ namespace Shredmancer.Pit
                 renderer.shadowCastingMode = dark > 0.5f ? ShadowCastingMode.Off : ShadowCastingMode.On;
         }
 
-        // nod: 0 to 1, head down. gesture: 0 to 1, how far the right arm is.
-        public void Place(int who, Vector3 position, float yaw, float nod, float gesture = 0f)
+        public void Face(int who, CrowdLook look) => Face(who, System.Math.Max(0, System.Array.IndexOf(mouthLooks, look == CrowdLook.EyesClosed ? CrowdLook.Smile : look)),
+            System.Math.Max(0, System.Array.IndexOf(eyeLids, CrowdFaces.Lids(look))));
+
+        // Halfway through a word.
+        public void OpenMouth(int who) => Face(who, mouthLooks.Length - 1, copies[who].eyes);
+
+        void Face(int who, int mouth, int eyes)
         {
             Copy copy = copies[who];
-            copy.feet.SetPositionAndRotation(position, Quaternion.Euler(4f * nod, yaw, 0f));
-            copy.head.localRotation = Quaternion.Euler(24f * nod, 0f, 0f) * copy.headTurn;
-            if (Mathf.Abs(gesture - copy.gesture) > 0.004f)
+            if (mouth != copy.mouth) Swap(Mouths, ref copy.mouth, mouth);
+            if (eyes != copy.eyes) Swap(Lids, ref copy.eyes, eyes);
+
+            void Swap(int first, ref int now, int next)
             {
-                copy.gesture = gesture;
-                for (int i = 0; i < 3; i++)
-                {
-                    copy.bones[RightArm + i].localPosition = Vector3.Lerp(copy.armPlace[i], copy.armPlace[i + 3], gesture);
-                    copy.bones[RightArm + i].localRotation = Quaternion.Slerp(copy.armTurn[i], copy.armTurn[i + 3], gesture);
-                }
+                copy.bones[first + now].localScale = Vector3.zero;
+                copy.bones[first + next].localScale = Vector3.one;
+                now = next;
             }
+        }
+
+        // gesture: 0 to 1, how far the right arm is. stride: degrees, how far the left leg is forward. 0 = standing.
+        public void Place(int who, Vector3 position, float yaw, CrowdMotion motion, float gesture = 0f, float stride = 0f)
+        {
+            Copy copy = copies[who];
+            // Hips go one way, shoulders come back the other.
+            copy.feet.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(0f, 0f, 2.6f * motion.weight));
+            Quaternion bend = Quaternion.Euler(motion.bend, 0f, motion.lean - 2.6f * motion.weight);
+            Vector3 hips = copy.posePlace[Torso];
+            for (int i = Torso; i < Legs; i++)
+            {
+                Vector3 place = copy.posePlace[i];
+                Quaternion turn = copy.poseTurn[i];
+                if (gesture > 0f && i >= RightArm)
+                {
+                    place = Vector3.Lerp(place, copy.armPlace[i - RightArm], gesture);
+                    turn = Quaternion.Slerp(turn, copy.armTurn[i - RightArm], gesture);
+                }
+                if (i == Head) turn = Quaternion.Euler(motion.pitch, 0f, motion.roll) * turn;
+                copy.bones[i].localPosition = hips + bend * (place - hips);
+                copy.bones[i].localRotation = bend * turn;
+            }
+            if (stride != 0f || copy.strode)
+                for (int i = Legs; i < Held; i++)
+                {
+                    // Stiff legs. From where you stand it's walking.
+                    Quaternion swing = Quaternion.Euler(i < Legs + 3 ? -stride : stride, 0f, 0f);
+                    copy.bones[i].localPosition = hips + swing * (copy.posePlace[i] - hips);
+                    copy.bones[i].localRotation = swing * copy.poseTurn[i];
+                }
+            copy.strode = stride != 0f;
 
             if ((position - copy.last).sqrMagnitude < 0.0001f) return;
             copy.last = position;
@@ -429,7 +485,7 @@ namespace Shredmancer.Pit
                 if (ring < 9 || rows < 9 || rows * ring * sheets != count || (ring - 1) * (rows - 1) * 6 * sheets != old.Length) continue;
 
                 int[] keepColumns = EverySecond(ring), keepRows = EverySecond(rows);
-                int[] grid = Characters.CharacterMeshes.GridTriangles(keepColumns.Length - 1, keepRows.Length - 1);
+                int[] grid = CharacterMeshes.GridTriangles(keepColumns.Length - 1, keepRows.Length - 1);
                 int each = keepColumns.Length * keepRows.Length;
                 var thin = new Shape
                 {
@@ -482,7 +538,7 @@ namespace Shredmancer.Pit
             var shape = new Shape
             {
                 vertices = new Vector3[count], normals = new Vector3[count], uvs = new Vector2[count],
-                triangles = Characters.CharacterMeshes.GridTriangles(sides, outline.Length - 1),
+                triangles = CharacterMeshes.GridTriangles(sides, outline.Length - 1),
             };
             float low = outline[0].point.y, high = outline[outline.Length - 1].point.y;
             for (int i = 0; i < count; i++)

@@ -65,7 +65,8 @@ namespace Shredmancer.Windmill
             // The audio clock moves in small jumps, so follow it gently instead of copying it.
             double measured = AudioSettings.dspTime - Time.realtimeSinceStartupAsDouble;
             double difference = measured - audioMinusRealtime;
-            audioMinusRealtime += Math.Abs(difference) > 0.1 ? difference : difference * 0.02;
+            // While the game is paused the audio clock stands still, and so do we.
+            audioMinusRealtime += Math.Abs(difference) > 0.1 || AudioListener.pause ? difference : difference * 0.02;
         }
 
         // Unity calls this on the audio thread whenever it needs more sound.

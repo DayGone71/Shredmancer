@@ -6,7 +6,8 @@ namespace Shredmancer.Characters
 {
     // A character who plays the guitar or the bass. Both hands follow a riff: the fretting hand puts its fingers
     // on the frets in the tab, and the picking hand picks down on 8ths and up on the 16ths in between.
-    // Works in any scene: Hold a guitar, then Follow a riff and the TabPlayer that plays it.
+    // Works in any scene: Hold a guitar, then Follow a riff and whatever plays it (a TabPlayer, or SongPartHands
+    // for a whole song).
     public class Guitarist : MonoBehaviour
     {
         public WindmillBody body;
@@ -32,7 +33,7 @@ namespace Shredmancer.Characters
         const float ChangeTime = 0.05f;  // fingers start moving this long before the next note
 
         Riff riff;
-        TabPlayer player;
+        IRiffClock player;
         FingerPlan plan;
         int stillStep;        // the step to show while nothing is playing
         bool wasPlaying;
@@ -63,7 +64,7 @@ namespace Shredmancer.Characters
             JumpToPose();
         }
 
-        public void Follow(Riff newRiff, TabPlayer newPlayer)
+        public void Follow(Riff newRiff, IRiffClock newPlayer)
         {
             riff = newRiff;
             player = newPlayer;

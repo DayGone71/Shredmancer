@@ -1,0 +1,330 @@
+# What Mike Jubal says. Change anything you like, it's read again every time you press E on him.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs. In short:
+#   == name            a part            > answer -> part        -> part   go on there
+#   [lesson]           only shown if there's a lesson left
+#   -> !something      the game does it, so keep those as they are
+# {lesson} {homework} {riff} {price} {cash} {rank} {skill} are filled in by the game.
+#
+# All of this is a first draft by Claude, in Mike's drill sergeant voice. None of it is canon.
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== hello
+# CLAUDE WROTE THIS:
+You're standing in my light.
+# CLAUDE WROTE THIS:
+Shoes. Posture. Hands. We'll start with the hands.
+# CLAUDE WROTE THIS:
+First two lessons are free. It says so on the card, and I honor a card.
+-> menu
+
+== hello again
+# CLAUDE WROTE THIS:
+Hands.
+-> menu
+
+== menu
+# CLAUDE WROTE THIS:
+What are we doing?
+# CLAUDE WROTE THIS:
+> [lesson] Teach me. Next: {lesson}. -> !lesson
+# CLAUDE WROTE THIS:
+> Help me play one of my riffs. -> !riff
+# CLAUDE WROTE THIS:
+> What is this place? -> place
+# CLAUDE WROTE THIS:
+> Nothing today. -> end
+
+# ---------- The building ----------
+
+== follow
+# CLAUDE WROTE THIS:
+Not out here. Guitar room, first door on the left. Walk where I walk.
+
+== place
+# CLAUDE WROTE THIS:
+Jubilation. It's in Genesis. One man, the father of everybody who handles strings and pipes. It takes one man, and then everybody else.
+# CLAUDE WROTE THIS:
+> Who's the other three rooms for? -> rooms
+# CLAUDE WROTE THIS:
+> What's upstairs? -> upstairs
+# CLAUDE WROTE THIS:
+> What's downstairs? -> downstairs
+# CLAUDE WROTE THIS:
+> Do you teach drums? -> drums
+# CLAUDE WROTE THIS:
+> Never mind. -> menu
+
+== rooms
+# CLAUDE WROTE THIS:
+Bass is on the right. Two basses, no teacher. Voice is past the guitars, and it's the same story, only quieter.
+# CLAUDE WROTE THIS:
+The fourth is empty. An empty room is honest. I'll fill it when I know with what.
+# CLAUDE WROTE THIS:
+Today you get guitar. Guitar is ready.
+-> place
+
+== upstairs
+# CLAUDE WROTE THIS:
+The workshop. A table big enough to operate on. That's where guitars go when somebody has been creative with them.
+# CLAUDE WROTE THIS:
+Don't touch the table.
+-> place
+
+== downstairs
+# CLAUDE WROTE THIS:
+Luke's. Lights, smoke, a sound desk, and a wall for the hair people.
+# CLAUDE WROTE THIS:
+You're allowed to turn everything all the way up. I've checked what's above it. It's Sammie.
+-> place
+
+== drums
+# CLAUDE WROTE THIS:
+No.
+# CLAUDE WROTE THIS:
+Strings and pipes. I read it twice. For drums, find somebody who hits things for a living.
+-> place
+
+# ---------- Money and homework ----------
+
+== homework owed
+# CLAUDE WROTE THIS:
+You didn't practice "{homework}". I can hear it in how you walk.
+# CLAUDE WROTE THIS:
+We do it now. Once, at full speed, and then we go on.
+# CLAUDE WROTE THIS:
+> Fine. -> !warmup
+# CLAUDE WROTE THIS:
+> I'll practice at home. -> stop
+
+== homework done
+# CLAUDE WROTE THIS:
+There it is. That's what a week of excuses sounds like when it's over.
+
+== pay
+# CLAUDE WROTE THIS:
+{price}. The strings don't pay for themselves.
+# CLAUDE WROTE THIS:
+> Pay {price}. -> !pay
+# CLAUDE WROTE THIS:
+> Not today. -> stop
+
+== paid
+# CLAUDE WROTE THIS:
+Good. Money has left the room. Now we can concentrate.
+
+== broke
+# CLAUDE WROTE THIS:
+It's {price}. You have {cash}. That's a counting problem, and counting is lesson one.
+# CLAUDE WROTE THIS:
+Play somebody for it. Play a room for it. Then come back.
+# CLAUDE WROTE THIS:
+> Help me play one of my riffs, then. -> !riff
+# CLAUDE WROTE THIS:
+> I'll be back. -> end
+
+# ---------- Lesson 1 ----------
+
+== pulse
+# CLAUDE WROTE THIS:
+This is a guitar. Six strings. You get one.
+# CLAUDE WROTE THIS:
+The thickest one is low E. Hold Z, that's the string. Press Down, that's your pick.
+# CLAUDE WROTE THIS:
+Holding Z makes no sound. Strumming makes the sound. Remember which hand is in charge.
+-> ready
+
+== pulse together
+# CLAUDE WROTE THIS:
+Four clicks, then a strum on every click. I'll be right there with you.
+
+== pulse alone
+# CLAUDE WROTE THIS:
+Now without me. A little faster. The click is your friend. It's the only one here.
+
+== pulse passed
+# CLAUDE WROTE THIS:
+{rank}. You played one note for half a minute and you didn't get bored. That's most of music.
+
+# ---------- Lesson 2 ----------
+
+== fingers
+# CLAUDE WROTE THIS:
+Same string. Now the left hand works for a living.
+# CLAUDE WROTE THIS:
+Press a string down behind a fret and the note goes up. Z is low, X is higher, C is higher again.
+# CLAUDE WROTE THIS:
+Move the finger before the beat. Strum on the beat. In that order, every time, until you die.
+-> ready
+
+== fingers together
+# CLAUDE WROTE THIS:
+Slow. Your next finger should already be waiting.
+
+== fingers alone
+# CLAUDE WROTE THIS:
+Full speed. Look at the note that's coming, not at the one you're on. That one's gone.
+
+== fingers passed
+# CLAUDE WROTE THIS:
+{rank}. Three notes. Whole careers have been built on fewer.
+
+# ---------- Lesson 3 ----------
+
+== eighths
+# CLAUDE WROTE THIS:
+Until now, one strum per click. Now two. One on the click, one exactly between.
+# CLAUDE WROTE THIS:
+Count it: one and two and three and four and. Out loud. Nobody here is cool.
+# CLAUDE WROTE THIS:
+Real players go down on the number and up on the and. Use Down and Up if you like. I won't check. I'll know.
+-> ready
+
+== eighths together
+# CLAUDE WROTE THIS:
+The ands are where people fall apart. Stay on the ands.
+
+== eighths alone
+# CLAUDE WROTE THIS:
+By yourself. Plug it in like you mean it.
+
+== eighths passed
+# CLAUDE WROTE THIS:
+{rank}. Even. I don't use that word often.
+
+# ---------- Lesson 4 ----------
+
+== gallop
+# CLAUDE WROTE THIS:
+Listen first. One long, two short. Like a horse with somewhere to be.
+# CLAUDE WROTE THIS:
+On the tab it's three notes to a beat. On Easy you strum the first one, and your wrist knows the other two.
+# CLAUDE WROTE THIS:
+Later you'll strum them all. Later.
+-> ready
+
+== gallop together
+# CLAUDE WROTE THIS:
+One strum per beat. Hear what comes along with it.
+
+== gallop alone
+# CLAUDE WROTE THIS:
+Off you go. If you drag, the horse is dead.
+
+== gallop passed
+# CLAUDE WROTE THIS:
+{rank}. That's a gallop. Half of metal is that, and the other half is hair.
+
+# ---------- In every lesson ----------
+
+== ready
+# CLAUDE WROTE THIS:
+Watch me first, or show me you don't need to.
+# CLAUDE WROTE THIS:
+> Show me. -> !watch
+# CLAUDE WROTE THIS:
+> I can already do this. -> !alone
+# CLAUDE WROTE THIS:
+> Not now. -> !stop
+
+== again
+# CLAUDE WROTE THIS:
+Again?
+# CLAUDE WROTE THIS:
+> Again. -> !again
+# CLAUDE WROTE THIS:
+> [slower] Slower. -> !slower
+# CLAUDE WROTE THIS:
+> Show me once more. -> !watch
+# CLAUDE WROTE THIS:
+> Enough for today. -> !stop
+
+== full speed
+# CLAUDE WROTE THIS:
+Good. Now at full speed. Slow is where you learn it. Fast is where you find out.
+
+== missed
+# CLAUDE WROTE THIS:
+{rank}. You let too many go by. A wrong note is a mistake. A missing one is an absence.
+
+== wrong keys
+# CLAUDE WROTE THIS:
+{rank}. Your right hand is fine. Your left hand is on vacation. Finger first, then strum.
+
+== rushing
+# CLAUDE WROTE THIS:
+{rank}. You're ahead of the click. Where are you going? There's nothing there.
+
+== dragging
+# CLAUDE WROTE THIS:
+{rank}. You're behind the click. Don't answer it. Agree with it.
+
+== uneven
+# CLAUDE WROTE THIS:
+{rank}. Early, late, early. Pick a side, and let it be the click.
+
+== interrupted
+# CLAUDE WROTE THIS:
+You stopped.
+-> again
+
+== lesson over
+# CLAUDE WROTE THIS:
+Homework: that, three times, at home, on your own guitar. Full speed.
+# CLAUDE WROTE THIS:
+Practice is guitar {skill} so far. It goes to a hundred.
+-> menu
+
+== no more lessons
+# CLAUDE WROTE THIS:
+You've had everything I have written down. The rest I have to remember first.
+# CLAUDE WROTE THIS:
+Take it to a stage. Or bring me one of your riffs, and we'll take that apart.
+-> menu
+
+== stop
+# CLAUDE WROTE THIS:
+Dismissed.
+
+# ---------- Your own riffs ----------
+
+== riff level
+# CLAUDE WROTE THIS:
+"{riff}". You wrote that. All right. How much of it do you want to carry?
+# CLAUDE WROTE THIS:
+> Easy: one key at a time. -> !easy
+# CLAUDE WROTE THIS:
+> Normal: two rows, real chords. -> !normal
+# CLAUDE WROTE THIS:
+> Hard: every strum. -> !hard
+# CLAUDE WROTE THIS:
+> Another riff. -> !riff
+
+== riff
+# CLAUDE WROTE THIS:
+I'll play it slowly. Listen to what you wrote. Most people never do.
+-> ready
+
+== riff together
+# CLAUDE WROTE THIS:
+Now with me. Slow. If it's wrong slowly, it's wrong.
+
+== riff alone
+# CLAUDE WROTE THIS:
+Alone, at the speed you wrote it. You did this to yourself.
+
+== riff passed
+# CLAUDE WROTE THIS:
+{rank}. So you can play your own music now. You'd be surprised how rare that is.
+
+== riff empty
+# CLAUDE WROTE THIS:
+That's a blank page. I can't correct a blank page.
+-> menu
+
+== riff broken
+# CLAUDE WROTE THIS:
+I can't read that one. The file is damaged.
+-> menu

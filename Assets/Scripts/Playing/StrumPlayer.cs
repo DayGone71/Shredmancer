@@ -24,7 +24,8 @@ namespace Shredmancer.Playing
 
         public bool AmpOn { get => ampOn; set => ampOn = value; }
 
-        public void Play(double dspTime, double seconds, int[] strings, int[] pitches, Touch touch) => sound?.Play(dspTime, seconds, strings, pitches, touch);
+        public void Play(double dspTime, double seconds, int[] strings, int[] pitches, Touch touch, double ringOn = 0.0) =>
+            sound?.Play(dspTime, seconds, strings, pitches, touch, ringOn);
 
         public void Stop() => sound?.Stop();
 

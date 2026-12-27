@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "riff": "Mike's lesson, gallop",
+  "level": "Easy",
+  "saved": "2026-12-26 02:39",
+  "tempo": 110,
+  "stepsPerBeat": 4,
+  "beatsPerMeasure": 4,
+  "measures": 2,
+  "automatic": "Z - Z . . - Z . . - Z . . - Z . | X - X . . - X . C - C . . - C .",
+  "yours": "Z - . . Z - . . Z - . . Z - . . | X - . . X - . . C - . . C - . .",
+  "changes": [
+    "measure 1, beat 1.5 (E2): Z taken away, comes along with the key before it",
+    "measure 1, beat 2 (E2): Z added, was left out",
+    "measure 1, beat 2.5 (E2): Z taken away, comes along with the key before it",
+    "measure 1, beat 3 (E2): Z added, was left out",
+    "measure 1, beat 3.5 (E2): Z taken away, comes along with the key before it",
+    "measure 1, beat 4 (E2): Z added, was left out",
+    "measure 1, beat 4.5 (E2): Z taken away, comes along with the key before it",
+    "measure 2, beat 1.5 (G2): X taken away, comes along with the key before it",
+    "measure 2, beat 2 (G2): X added, was left out",
+    "measure 2, beat 2.5 (G2): X taken away, comes along with the key before it",
+    "measure 2, beat 3.5 (A2): C taken away, comes along with the key before it",
+    "measure 2, beat 4 (A2): C added, was left out",
+    "measure 2, beat 4.5 (A2): C taken away, comes along with the key before it"
+  ],
+  "tuning": [
+    64,
+    59,
+    55,
+    50,
+    45,
+    40
+  ],
+  "tab": [
+    "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+    "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+    "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+    "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+    "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+    "0 - 0 0 0 - 0 0 0 - 0 0 0 - 0 0 | 3 - 3 3 3 - 3 3 5 - 5 5 5 - 5 5"
+  ]
+}

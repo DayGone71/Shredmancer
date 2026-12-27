@@ -9,6 +9,7 @@ namespace Shredmancer.Playing
     public class PieceMeasure
     {
         public Riff riff;      // null for silence
+        public string name;    // of the riff, to find the chart you wrote for it
         public int bar;        // which measure of the riff
         public int firstStep, steps, beats;
         public double seconds, secondsPerStep;
@@ -31,7 +32,7 @@ namespace Shredmancer.Playing
         public readonly int sheetMeasures; // how many measures the tab has
         public readonly int[] tuning;
 
-        public static PlayPiece FromRiff(Riff riff, PlayLevel level, double speed)
+        public static PlayPiece FromRiff(Riff riff, PlayLevel level, double speed, string name = null)
         {
             int riffBeats = riff.measures * riff.beatsPerMeasure;
             int rounds = (LeastBeats + riffBeats - 1) / riffBeats;
@@ -40,7 +41,7 @@ namespace Shredmancer.Playing
             for (int i = 0; i < rounds * riff.measures; i++)
                 measures.Add(new PieceMeasure
                 {
-                    riff = riff, bar = i % riff.measures, firstStep = i * riff.StepsPerMeasure, steps = riff.StepsPerMeasure, beats = riff.beatsPerMeasure,
+                    riff = riff, name = name, bar = i % riff.measures, firstStep = i * riff.StepsPerMeasure, steps = riff.StepsPerMeasure, beats = riff.beatsPerMeasure,
                     seconds = i * riff.StepsPerMeasure * secondsPerStep, secondsPerStep = secondsPerStep, amp = riff.ampOn, sheet = i % riff.measures
                 });
             return new PlayPiece(measures, riff.measures, riff.tuning, level);
@@ -62,7 +63,7 @@ namespace Shredmancer.Playing
                 if (riff != null && riff.StringCount > tuning.Length) tuning = riff.tuning;
                 measures.Add(new PieceMeasure
                 {
-                    riff = riff, bar = bar.bar, firstStep = measure.firstStep - timeline.measures[first].firstStep, steps = measure.steps, beats = section.beatsPerMeasure,
+                    riff = riff, name = bar.block, bar = bar.bar, firstStep = measure.firstStep - timeline.measures[first].firstStep, steps = measure.steps, beats = section.beatsPerMeasure,
                     seconds = measure.seconds - timeline.measures[first].seconds, secondsPerStep = measure.secondsPerStep, amp = timeline.tracks[track].amp[m],
                     heading = m == section.firstMeasure ? SectionName(timeline, measure.section) : null, sheet = m - first
                 });
@@ -98,7 +99,7 @@ namespace Shredmancer.Playing
             foreach (PieceMeasure measure in measures)
             {
                 if (measure.riff == null) continue;
-                if (!charts.TryGetValue(measure.riff, out KeyChart chart)) charts[measure.riff] = chart = new KeyChart(measure.riff, level);
+                if (!charts.TryGetValue(measure.riff, out KeyChart chart)) charts[measure.riff] = chart = ChartBook.For(measure.name, measure.riff, level);
                 int start = measure.bar * measure.riff.StepsPerMeasure;
                 foreach (Strum strum in chart.strums)
                     if (strum.step >= start && strum.step < start + measure.steps) strums.Add((Strum)strum.At(measure.firstStep + strum.step - start));
@@ -114,6 +115,7 @@ namespace Shredmancer.Playing
                 int until = i + 1 < strums.Count ? strums[i + 1].step : int.MaxValue, from = strums[i].step;
                 strums[i].extras = extras.FindAll(extra => extra.step > from && extra.step < until).ToArray();
             }
+            NoteLooks.PlaceHand(strums, level);
         }
 
         public PieceMeasure MeasureOf(int step)

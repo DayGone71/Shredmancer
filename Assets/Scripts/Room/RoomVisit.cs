@@ -1,5 +1,5 @@
+using Shredmancer.World;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Shredmancer.Room
 {
@@ -25,8 +25,7 @@ namespace Shredmancer.Room
         {
             if (!Application.CanStreamedLevelBeLoaded(TabEditorScene)) return false;
             Leave(player);
-            SceneManager.LoadScene(TabEditorScene);
-            return true;
+            return GameMenu.Go(TabEditorScene);
         }
 
         // Call this just before opening another screen.
@@ -47,7 +46,7 @@ namespace Shredmancer.Room
         {
             IsAway = false;
             isComingBack = true;
-            SceneManager.LoadScene(BackTo);
+            GameMenu.Go(BackTo);
         }
 
         // You went somewhere else on foot, so there's nothing to go back to.

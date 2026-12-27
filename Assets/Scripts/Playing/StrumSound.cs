@@ -17,12 +17,12 @@ namespace Shredmancer.Playing
     // it's told. No Unity in here. Play is called from the game, NextSample from the audio thread.
     public class StrumSound
     {
-        const double PalmSeconds = 0.075, ChokedSeconds = 0.05, DeadSeconds = 0.012;
+        const double PalmSeconds = 0.075, ChokedSeconds = 0.05, DeadSeconds = 0.012, LeastSeconds = 0.05;
         const float DarkBlend = 0.004f; // how quickly the tone goes dark and back
 
         class Note
         {
-            public double time, length;
+            public double time, length, ringOn;
             public int[] strings, pitches;
             public Touch touch;
         }
@@ -34,6 +34,7 @@ namespace Shredmancer.Playing
         readonly AudioFilter dark;
         readonly int stringCount, sampleRate;
         readonly int[] samplesLeft; // until each voice is stopped. Harmonics have voices of their own, after the strings.
+        readonly int[] overtime;    // how much of that is after the written end
         bool isPalm, silence;
         float darkness;
 
@@ -43,13 +44,16 @@ namespace Shredmancer.Playing
             this.sampleRate = sampleRate;
             strings = new PluckedStringInstrument(stringCount * 2, sampleRate);
             samplesLeft = new int[stringCount * 2];
+            overtime = new int[stringCount * 2];
             dark = AudioFilter.LowPass(sampleRate, 650);
         }
 
-        // time is on the audio clock. If it's already gone by, the note starts right away.
-        public void Play(double time, double length, int[] onStrings, int[] pitches, Touch touch)
+        // time is on the audio clock. If it's already gone by, the note starts right away, but still ends when it should.
+        // ringOn is how much longer it may ring if nothing else is played: when the next strum comes a little late,
+        // there shouldn't be a hole before it.
+        public void Play(double time, double length, int[] onStrings, int[] pitches, Touch touch, double ringOn = 0.0)
         {
-            lock (door) arriving.Add(new Note { time = time, length = length, strings = onStrings, pitches = pitches, touch = touch });
+            lock (door) arriving.Add(new Note { time = time, length = length, strings = onStrings, pitches = pitches, touch = touch, ringOn = ringOn });
         }
 
         public void Stop()
@@ -84,7 +88,7 @@ namespace Shredmancer.Playing
             for (int i = 0; i < coming.Count; i++)
             {
                 if (coming[i].time > time) continue;
-                Start(coming[i]);
+                Start(coming[i], time);
                 coming.RemoveAt(i--);
             }
             for (int voice = 0; voice < samplesLeft.Length; voice++)
@@ -96,23 +100,27 @@ namespace Shredmancer.Playing
             return sample + (muffled * 1.5f - sample) * darkness;
         }
 
-        void Start(Note note)
+        void Start(Note note, double now)
         {
             bool harmonic = note.touch == Touch.Harmonic;
             isPalm = note.touch == Touch.Palm || note.touch == Touch.Dead;
             double seconds = note.touch == Touch.Palm ? Math.Min(PalmSeconds, note.length)
                            : note.touch == Touch.Choked ? ChokedSeconds
-                           : note.touch == Touch.Dead ? DeadSeconds : note.length;
+                           : note.touch == Touch.Dead ? DeadSeconds
+                           : note.time > 0.0 ? Math.Max(LeastSeconds, note.time + note.length - now) : note.length; // 0 is "right away"
+            double ringOn = note.touch == Touch.Open ? note.ringOn : 0.0;
 
-            // The next strum ends a squeal.
+            // The next strum ends a squeal, and whatever should have ended already.
             if (!harmonic)
-                for (int voice = stringCount; voice < samplesLeft.Length; voice++) End(voice);
+                for (int voice = 0; voice < samplesLeft.Length; voice++)
+                    if (voice >= stringCount || samplesLeft[voice] <= overtime[voice]) End(voice);
 
             for (int i = 0; i < note.strings.Length; i++)
             {
                 int voice = note.strings[i] + (harmonic ? stringCount : 0);
                 strings.Pluck(voice, note.pitches[i]);
-                samplesLeft[voice] = Math.Max(1, (int)(seconds * sampleRate));
+                overtime[voice] = (int)(ringOn * sampleRate);
+                samplesLeft[voice] = Math.Max(1, (int)(seconds * sampleRate)) + overtime[voice];
             }
         }
 

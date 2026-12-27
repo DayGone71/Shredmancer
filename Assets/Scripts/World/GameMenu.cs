@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Shredmancer.Characters;
+using Shredmancer.Pit;
 using Shredmancer.Room;
 using Shredmancer.Songs;
 using Shredmancer.Windmill;
@@ -27,7 +28,8 @@ namespace Shredmancer.World
         static readonly Type[] Pausable = { typeof(RoomPlayer), typeof(WindmillGame), typeof(WindmillCamera), typeof(CharacterCreator), typeof(CharacterLineup) };
 
         static readonly Color Orange = new Color(1f, 0.55f, 0.1f), Bone = new Color(0.86f, 0.83f, 0.76f), Grey = new Color(0.6f, 0.6f, 0.6f);
-        const float Left = 190f, HintSeconds = 6f, FadeSeconds = 0.5f;
+        const float Left = 190f, RowHeight = 37f, HintSeconds = 6f, FadeSeconds = 0.5f;
+        const float BarWidth = 560f, SecondsPerFrame = 0.03f; // how long people are made before the bar moves again
 
         class Row
         {
@@ -40,8 +42,9 @@ namespace Shredmancer.World
         static GameMenu menu;
 
         GameObject panel;
-        TMP_Text title, about, hint, loadingText;
-        Image curtain; // black while a scene loads
+        TMP_Text title, about, hint, loadingText, loadingNote;
+        Image curtain, loadingBar; // black while a scene loads
+        CanvasGroup loadingScreen;
         readonly List<GameObject> built = new List<GameObject>();
         readonly List<Row> rows = new List<Row>();
         readonly List<Behaviour> paused = new List<Behaviour>();
@@ -49,11 +52,13 @@ namespace Shredmancer.World
         int closedFrame = -1;
         bool stopped; // time and sound
         bool loading;
+        Scene arrivedIn;
         float timeBefore = 1f, hintLeft;
         Vector2 lastMouse;
 
         // Still true in the frame it closes, so the key that closed it doesn't do something else too.
-        public static bool IsOpen => menu != null && (menu.panel.activeSelf || Time.frameCount == menu.closedFrame);
+        // And while something loads, because the old scene is still there behind the loading screen.
+        public static bool IsOpen => menu != null && (menu.panel.activeSelf || menu.loading || Time.frameCount == menu.closedFrame);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Create()
@@ -74,10 +79,10 @@ namespace Shredmancer.World
         void OnDestroy() => SceneManager.sceneLoaded -= Arrived;
 
         // Opens another scene. False if it isn't there.
-        public static bool Go(string scene, string screen = null)
+        public static bool Go(string scene, string screen = null, string marker = null)
         {
             if (!Application.CanStreamedLevelBeLoaded(scene)) return false;
-            if (!menu.loading) menu.StartCoroutine(menu.Load(scene, screen));
+            if (!menu.loading) menu.StartCoroutine(menu.Load(scene, screen, marker));
             return true;
         }
 
@@ -85,7 +90,7 @@ namespace Shredmancer.World
 
         void Update()
         {
-            if (stopped && !panel.activeSelf && Time.frameCount > closedFrame) Resume();
+            if (stopped && !loading && !panel.activeSelf && Time.frameCount > closedFrame) Resume();
 
             if (hintLeft > 0f && !loading)
             {
@@ -176,6 +181,12 @@ namespace Shredmancer.World
 
         // ---------- Going somewhere ----------
 
+        // The same as choosing it in the menu. For the notepad.
+        public static void Visit(Places.Place place)
+        {
+            if (!menu.loading && Application.CanStreamedLevelBeLoaded(place.scene)) menu.Choose(place);
+        }
+
         void Choose(Places.Place place)
         {
             Close();
@@ -194,7 +205,8 @@ namespace Shredmancer.World
                 var player = FindFirstObjectByType<RoomPlayer>(FindObjectsInactive.Include);
                 if (player != null) RoomVisit.Leave(player);
             }
-            Go(place.scene, place.screen);
+            if (place.marker != null) DoorSpot.StartAt(place.marker);
+            Go(place.scene, place.screen, place.marker);
         }
 
         void GoBack()
@@ -207,42 +219,79 @@ namespace Shredmancer.World
 
         static bool IsWalkable(string scene) => scene == Places.Room || Places.DoorsIn(scene).Any();
 
-        IEnumerator Load(string scene, string screen)
+        IEnumerator Load(string scene, string screen, string marker)
         {
             loading = true;
-            Places.Place place = Places.Find(scene, screen);
+            Places.Place place = Places.Find(scene, screen, marker);
             loadingText.text = place == null ? "" : place.title;
             curtain.gameObject.SetActive(true);
-            curtain.color = Color.black;
-            loadingText.alpha = 1f;
-            yield return null; // so it's on screen before everything freezes
+            loadingScreen.alpha = 1f;
+            ShowProgress("Loading", 0f);
+            Pause();
+            yield return null; // so it's on screen before anything else happens
+
+            // The crowd takes the longest by far, so it gets most of the bar.
+            float started = Time.realtimeSinceStartup;
+            int people = PeopleAhead.Needed(scene, place == null ? 0 : place.crowd);
+            float crowdShare = people > 0 ? 0.75f : 0f;
+            while (PeopleAhead.Made < people)
+            {
+                PeopleAhead.Make(people, SecondsPerFrame);
+                ShowProgress($"Making the crowd: {PeopleAhead.Made} of {people}", crowdShare * PeopleAhead.Made / people);
+                yield return null;
+            }
+
+            float crowdSeconds = Time.realtimeSinceStartup - started;
+            AsyncOperation opening = SceneManager.LoadSceneAsync(scene);
+            opening.allowSceneActivation = false; // it gets as far as 0.9 and waits
+            while (opening.progress < 0.9f)
+            {
+                ShowProgress("Loading", Mathf.Lerp(crowdShare, 0.95f, opening.progress / 0.9f));
+                yield return null;
+            }
+            ShowProgress("Almost there", 0.95f); // here it stands still for a moment
             yield return null;
-            if (stopped) Resume();
+            yield return null;
+            Resume();
             MusicScreens.StartWith(screen);
-            SceneManager.LoadScene(scene);
+            opening.allowSceneActivation = true;
+            while (!opening.isDone) yield return null;
+            PeopleAhead.Clear();
+            ShowProgress("", 1f);
+            Debug.Log($"[World] {scene} took {Time.realtimeSinceStartup - started:0.0} seconds to open, {crowdSeconds:0.0} of them for {people} people.");
             yield return null;
             yield return null;
             loading = false;
             for (float left = FadeSeconds; left > 0f && !loading; left -= Time.unscaledDeltaTime)
             {
-                float share = left / FadeSeconds;
-                curtain.color = new Color(0f, 0f, 0f, share);
-                loadingText.alpha = share;
+                loadingScreen.alpha = left / FadeSeconds;
                 yield return null;
             }
             if (!loading) curtain.gameObject.SetActive(false);
         }
 
+        void ShowProgress(string note, float share)
+        {
+            loadingNote.text = note;
+            loadingBar.rectTransform.sizeDelta = new Vector2(BarWidth * share, 6f);
+        }
+
+        // In case Unity doesn't report the very first scene. This is still before anything in it starts.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void FirstScene() => menu.Arrived(SceneManager.GetActiveScene(), LoadSceneMode.Single);
+
         void Arrived(Scene scene, LoadSceneMode mode)
         {
-            if (mode != LoadSceneMode.Single) return;
+            // Not "== Single": for the scene you press Play in, Unity gives a number that's neither of the two.
+            if (mode == LoadSceneMode.Additive || arrivedIn == scene) return;
+            arrivedIn = scene;
             if (stopped) // somebody else changed the scene
             {
                 panel.SetActive(false);
                 Resume();
             }
             DoorSpot.Hang(scene.name);
-            hint.text = "F1    menu";
+            hint.text = FindFirstObjectByType<RoomPlayer>() != null ? "N    notepad        F1    menu" : "F1    menu";
             hintLeft = HintSeconds;
         }
 
@@ -270,7 +319,7 @@ namespace Shredmancer.World
 
         void Build()
         {
-            hint = Text("Hint", transform, new Vector2(1f, 0f), new Vector2(-150f, 40f), new Vector2(260f, 40f), 24f, TextAlignmentOptions.Right);
+            hint = Text("Hint", transform, new Vector2(1f, 0f), new Vector2(-270f, 40f), new Vector2(500f, 40f), 24f, TextAlignmentOptions.Right);
             hint.color = Bone;
 
             panel = Sheet("Menu", new Color(0.02f, 0.012f, 0.025f, 0.93f)).gameObject;
@@ -285,6 +334,11 @@ namespace Shredmancer.World
             curtain = Sheet("Curtain", Color.black);
             loadingText = Text("Place", curtain.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1400f, 120f), 60f, TextAlignmentOptions.Center);
             loadingText.color = Bone;
+            loadingScreen = curtain.gameObject.AddComponent<CanvasGroup>();
+            Bar("Bar", new Color(0.16f, 0.14f, 0.15f)).rectTransform.sizeDelta = new Vector2(BarWidth, 6f);
+            loadingBar = Bar("Done", Orange);
+            loadingNote = Text("Note", curtain.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -105f), new Vector2(1400f, 40f), 24f, TextAlignmentOptions.Center);
+            loadingNote.color = Grey;
             curtain.gameObject.SetActive(false);
         }
 
@@ -295,7 +349,7 @@ namespace Shredmancer.World
             rows.Clear();
 
             string here = SceneManager.GetActiveScene().name;
-            float y = -205f;
+            float y = -190f;
             AddRow(ref y, asTitle ? "Play" : "Continue", asTitle ? "Start in your flat." : "", true, Close);
             if (RoomVisit.IsAway && RoomVisit.BackTo != here)
                 AddRow(ref y, "Back to " + BackName(), "To where you were standing.", Application.CanStreamedLevelBeLoaded(RoomVisit.BackTo), GoBack);
@@ -316,25 +370,34 @@ namespace Shredmancer.World
                 }
                 bool works = Application.CanStreamedLevelBeLoaded(place.scene);
                 string note = !works ? "Not built yet. Stop, then run Shredmancer > Play the Game, which builds what's missing."
-                            : place.scene != here ? place.about
+                            : place.scene != here || place.marker != null ? place.about
                             : place.screen == null ? place.about + " You're here. Choosing it starts it over."
                             : place.screen == MusicScreens.Showing ? place.about + " You're here." : place.about;
                 AddRow(ref y, place.title, note, works, () => Choose(place));
             }
             y -= 12f;
+            AddRow(ref y, AdrenalineName, "The view tightens and bends a little when you get close to a crowd.", true, SwitchAdrenaline);
             AddRow(ref y, "Quit", "", true, Quit);
             Select(0);
+        }
+
+        static string AdrenalineName => "Adrenaline view: " + (Adrenaline.Wanted ? "on" : "off");
+
+        void SwitchAdrenaline()
+        {
+            Adrenaline.Wanted = !Adrenaline.Wanted;
+            rows[selected].text.text = AdrenalineName;
         }
 
         static string BackName() => Places.Find(RoomVisit.BackTo)?.title ?? RoomVisit.BackTo;
 
         void AddRow(ref float y, string name, string note, bool works, Action chosen)
         {
-            TMP_Text text = Text(name, panel.transform, new Vector2(0f, 1f), new Vector2(Left + 350f, y), new Vector2(700f, 40f), 30f, TextAlignmentOptions.Left);
+            TMP_Text text = Text(name, panel.transform, new Vector2(0f, 1f), new Vector2(Left + 350f, y), new Vector2(700f, RowHeight), 30f, TextAlignmentOptions.Left);
             text.text = name;
             built.Add(text.gameObject);
             rows.Add(new Row { text = text, about = note, works = works, chosen = chosen });
-            y -= 40f;
+            y -= RowHeight;
         }
 
         void Select(int index)
@@ -367,6 +430,17 @@ namespace Shredmancer.World
             image.rectTransform.sizeDelta = Vector2.zero;
             image.color = color; // it also keeps clicks away from what's behind it
             return image;
+        }
+
+        // Under the name of the place, growing to the right.
+        Image Bar(string name, Color color)
+        {
+            Image bar = Sheet(name, color);
+            bar.transform.SetParent(curtain.transform, false);
+            bar.rectTransform.anchorMin = bar.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            bar.rectTransform.pivot = new Vector2(0f, 0.5f);
+            bar.rectTransform.anchoredPosition = new Vector2(-BarWidth * 0.5f, -65f);
+            return bar;
         }
 
         static TMP_Text Text(string name, Transform parent, Vector2 anchor, Vector2 position, Vector2 size, float fontSize, TextAlignmentOptions alignment)

@@ -1,0 +1,8 @@
+# Whoever walks into the mirror when the right shape is on the glass.
+# Change anything you like, it's read again every time they talk.
+# "!nope" makes them walk away. An answer that goes to "end" leaves them standing there, so you can talk again.
+
+== sup
+Sup
+> Uh... -> end
+> Nope. -> !nope

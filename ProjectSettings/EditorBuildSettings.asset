@@ -12,6 +12,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Street.unity
     guid: 933309d39a5e929428c7314fc24cfead
   - enabled: 1
+    path: Assets/Scenes/MusicStore.unity
+    guid: 994ecc9e122d965499f43d9b77ee39c1
+  - enabled: 1
     path: Assets/Scenes/Venue.unity
     guid: 3e370a541744a5f46b915d8061f9ace5
   - enabled: 1

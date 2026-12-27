@@ -58,6 +58,31 @@ namespace Shredmancer.Characters
             return picture;
         }
 
+        static readonly Dictionary<(EyeLook, Color, float), Texture2D> lidded = new Dictionary<(EyeLook, Color, float), Texture2D>();
+
+        // The same eyes with the lids coming down. closed: 0 to 1. Smaller, because there's less to see.
+        public Texture2D PictureWithLids(Color skin, float closed)
+        {
+            const int size = 64;
+            if (lidded.TryGetValue((this, skin, closed), out Texture2D picture) && picture != null) return picture;
+
+            Color lash = new Color(0.10f, 0.06f, 0.06f), lid = Color.Lerp(skin, Color.black, 0.10f);
+            lid.a = 1f;
+            var pixels = new Color[size * size];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                float x = (i % size + 0.5f) / size * 4f - 2f, y = (i / size + 0.5f) / size * 4f - 2f;
+                float above = y - Mathf.Lerp(1.4f, -0.75f, closed) - 0.12f * x * x;
+                Color under = closed >= 1f ? lid : Paint(x, y);
+                pixels[i] = Color.Lerp(Color.Lerp(under, lid, Inside(above)), lash, Inside(0.11f - Mathf.Abs(above), 0.08f));
+            }
+            picture = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = "Eyelids", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            picture.SetPixels(pixels);
+            picture.Apply(true, true);
+            lidded[(this, skin, closed)] = picture;
+            return picture;
+        }
+
         // The iris is a circle with a radius of 1 around (0, 0), and y points up.
         Color Paint(float x, float y)
         {

@@ -1,0 +1,99 @@
+# Your guitar at home. Nobody talks here, so these are just the choices and the results.
+# {title} {level} {speed} {rank} {steady} {skill}, {homework} with {done} of {rounds}
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== menu
+# CLAUDE WROTE THIS:
+What will it be?
+# CLAUDE WROTE THIS:
+> Write a riff. -> !write
+# CLAUDE WROTE THIS:
+> [homework] Mike's homework: {homework} ({done} of {rounds}). -> !homework
+# CLAUDE WROTE THIS:
+> Practice a riff. -> !riff
+# CLAUDE WROTE THIS:
+> Put it back. -> end
+
+== ready
+# CLAUDE WROTE THIS:
+{title}, {level}, {speed} speed.
+# CLAUDE WROTE THIS:
+> Play. -> !play
+# CLAUDE WROTE THIS:
+> [slower] Slower. -> !slower
+# CLAUDE WROTE THIS:
+> [riff] Another level. -> !level
+# CLAUDE WROTE THIS:
+> [faster] Faster. -> !faster
+# CLAUDE WROTE THIS:
+> Something else. -> menu
+
+== played
+# CLAUDE WROTE THIS:
+Rank {rank}, {steady} steady, at {speed} speed.
+# CLAUDE WROTE THIS:
+> Again. -> !play
+# CLAUDE WROTE THIS:
+> [slower] Slower. -> !slower
+# CLAUDE WROTE THIS:
+> [riff] Another level. -> !level
+# CLAUDE WROTE THIS:
+> [faster] Faster. -> !faster
+# CLAUDE WROTE THIS:
+> Something else. -> menu
+
+== homework counts
+# CLAUDE WROTE THIS:
+Rank {rank}. That's {done} of {rounds}. Guitar {skill}.
+# CLAUDE WROTE THIS:
+> Again. -> !play
+# CLAUDE WROTE THIS:
+> Something else. -> menu
+
+== homework finished
+# CLAUDE WROTE THIS:
+Rank {rank}. That's {done} of {rounds}, and that's all of it. Guitar {skill}. Mike will never say so, but this is good.
+-> menu
+
+== homework played
+# CLAUDE WROTE THIS:
+Rank {rank} at {speed} speed. It only counts at full speed.
+-> ready
+
+== missed
+# CLAUDE WROTE THIS:
+Rank {rank}. Too many went by without a strum. Look at the notes ahead, not the one you're on.
+-> ready
+
+== wrong keys
+# CLAUDE WROTE THIS:
+Rank {rank}. The strums were there, the fingers weren't. Hold the next letter before the beat comes.
+-> ready
+
+== rushing
+# CLAUDE WROTE THIS:
+Rank {rank}. You're ahead of the click. It isn't a race.
+-> ready
+
+== dragging
+# CLAUDE WROTE THIS:
+Rank {rank}. You're behind the click. Strum with it, not after it.
+-> ready
+
+== uneven
+# CLAUDE WROTE THIS:
+Rank {rank}. Some early, some late. Count out loud: one, two, three, four.
+-> ready
+
+== empty
+# CLAUDE WROTE THIS:
+There's nothing to play in that one yet.
+-> menu
+
+== broken
+# CLAUDE WROTE THIS:
+That riff can't be opened. The file is damaged.
+-> menu

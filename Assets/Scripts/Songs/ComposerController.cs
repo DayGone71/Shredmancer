@@ -485,8 +485,9 @@ namespace Shredmancer.Songs
 
         void TryOffer()
         {
-            song = visit.WithPart(visit.PartName());
+            song = visit.WithPart(visit.TrialName());
             notice = "";
+            player.SetMuted(song.tracks.FindIndex(item => item.instrument == Instruments.Drums), false); // you asked to hear him
             player.Change(song);
             DrawSong();
         }
@@ -872,7 +873,7 @@ namespace Shredmancer.Songs
 
         void DrawSong()
         {
-            view.Show(song, player.IsMuted, visit?.PartName());
+            view.Show(song, player.IsMuted, visit?.TrialName());
             shownMeasure = shownStep = -2; // so the playhead is drawn again
             UpdatePlayhead();
             DrawCursor();

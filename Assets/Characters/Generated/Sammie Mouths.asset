@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d98beadf10c448f42b5e970d393f9180, type: 3}
+  m_Name: Sammie Mouths
+  m_EditorClassIdentifier: Assembly-CSharp::Shredmancer.Characters.MouthSet
+  pictures:
+  - {fileID: 2800000, guid: 4cb4e9e1f1ea8924685739fd2cb04c6c, type: 3}
+  - {fileID: 2800000, guid: 099bc4a3206fe414abf7e31b0aa273ff, type: 3}
+  - {fileID: 2800000, guid: fde093240717f404b8f1462d4bfb1cc0, type: 3}
+  - {fileID: 2800000, guid: 319b2b55d92b96f4b981aac20b7a1f9c, type: 3}
+  - {fileID: 2800000, guid: 51b8b361213053743bb460e366c78953, type: 3}
+  - {fileID: 2800000, guid: 18f9bd96402bd9a499b6f307d4ba03ff, type: 3}
+  - {fileID: 2800000, guid: 1d209637d1b8d414a8f4e69b115852f5, type: 3}
+  lipDrop: []
+  chuckle: 0

@@ -33,6 +33,11 @@ namespace Shredmancer.Playing
         public Press[] presses; // lowest row first
         public Moment[] extras; // what comes along by itself before the next strum. PlayPiece fills this in.
 
+        // For the colours that count keys, see NoteLooks, which fills them in.
+        public int handAt;        // the column under your first finger
+        public int keyBefore = -1; // the column of the strum before
+        public bool hasOpen;      // whether column 0 is an open string
+
         public int LowestRow => presses[0].row;
     }
 
@@ -42,18 +47,19 @@ namespace Shredmancer.Playing
     //   - Notes on the same row and fret are one key, like one finger flat across the strings.
     //   - Your hand sits at a fret, and moves when the riff goes somewhere the keys don't reach.
     //   - On Easy and Normal, fast notes are thinned out. The ones left out still sound if you play the one before.
-    //   - Easy is always one key. Z X C A S D go from low to high, and a note keeps its key for the whole riff.
+    //   - Easy is always one key. Z X C A S D go from low to high, and a note keeps its key for a whole measure.
+    //     Which notes get a key follows the charts dDd wrote for Skeletal: see EasyThin.
     public class KeyChart
     {
         const double MoveCost = 3.0;     // moving your hand...
         const double StretchCost = 0.3;  // ...against each key beyond the fifth, for every note there
         const double SameKeyCost = 1.0;  // on Easy: two different notes in a row on the same key...
         const double OddKeyCost = 0.05;  // ...against each key away from where a note would sit by its height
-        const int EasyRange = 9;         // on Easy: a riff with fewer half steps than this doesn't use the highest keys
+        const int EasyRange = 12;        // on Easy: a measure that stays closer to the riff's lowest note than this, in half steps, doesn't use the highest keys
         const double FirstFingerCost = 0.01;
         const double UnreachableCost = 100.0;
         const int EasyColumns = 5, NutFrets = 4;
-        const double EasyGap = 0.29, NormalGap = 0.17; // seconds between strums at the riff's own tempo
+        const double EasyGap = 0.16, NormalGap = 0.17; // seconds between strums at the riff's own tempo
 
         public readonly Riff riff;
         public readonly PlayLevel level;
@@ -76,7 +82,7 @@ namespace Shredmancer.Playing
                 if (moment != null) moments.Add(moment);
             }
             if (moments.Count == 0) return;
-            bool[] kept = Thin(moments);
+            bool[] kept = level == PlayLevel.Easy && riff.stepsPerBeat % 2 == 0 && EighthSeconds >= EasyGap ? EasyThin(moments) : Thin(moments);
             for (int i = 0; i < moments.Count; i++)
             {
                 Moment moment = moments[i];
@@ -102,6 +108,52 @@ namespace Shredmancer.Playing
                 length = Math.Max(length, riff.GetDurationSteps(s, step));
             }
             return strings.Count == 0 ? null : new Moment { step = step, lengthSteps = length, strings = strings.ToArray(), pitches = pitches.ToArray() };
+        }
+
+        double EighthSeconds => 30.0 / riff.tempo;
+
+        // Easy goes along in 8ths, and the faster notes in between come along by themselves:
+        //   - Fast notes in a row that are the same, or two that climb by a half step, are one key. So is a gallop. When they
+        //     go on for longer, every beat gets a key.
+        //   - Such a group can start between two 8ths. A single fast note right before it comes along.
+        //   - Going down in three equal steps, the one in the middle comes along.
+        bool[] EasyThin(List<Moment> moments)
+        {
+            var kept = new bool[moments.Count];
+            int eighth = riff.stepsPerBeat / 2, measureSteps = riff.StepsPerMeasure;
+            for (int first = 0, end; first < moments.Count; first = end)
+            {
+                // From one rest or longer note to the next.
+                end = first + 1;
+                while (end < moments.Count && moments[end].step - moments[end - 1].step < eighth && moments[end].step % measureSteps != 0) end++;
+
+                var starts = new List<int>();
+                for (int i = first; i < end; i++)
+                {
+                    int climb = i == first ? 0 : moments[i].pitches[0] - moments[i - 1].pitches[0];
+                    bool goesOn = i > first && (climb == 0 || climb == 1 && starts[starts.Count - 1] == i - 1);
+                    if (!goesOn) starts.Add(i);
+                }
+                starts.Add(end);
+                for (int g = 0; g < starts.Count - 1; g++)
+                {
+                    int start = starts[g], next = starts[g + 1], count = next - start;
+                    bool onEighth = moments[start].step % eighth == 0, single = count == 1;
+                    bool nextOffEighth = next < end && moments[next].step % eighth != 0 && starts[g + 2] - next > 1;
+                    bool wayDown = !single && g > 0 && next < end && moments[start - 1].pitches[0] > moments[start].pitches[0] && moments[next].pitches[0] < moments[start].pitches[0]
+                                   && start - starts[g - 1] == count && starts[g + 2] - next == count;
+                    kept[start] = start == first || (onEighth ? !(single && nextOffEighth) && !wayDown : !single);
+                    int key = moments[start].step;
+                    for (int i = start + 1; i < next; i++)
+                    {
+                        int step = moments[i].step;
+                        if (step % riff.stepsPerBeat != 0 || i == next - 1 && step - key < riff.stepsPerBeat) continue;
+                        kept[i] = true;
+                        key = step;
+                    }
+                }
+            }
+            return kept;
         }
 
         // Keeps strums that are far enough apart. The ones on the strongest beats go first.
@@ -184,9 +236,20 @@ namespace Shredmancer.Playing
 
         // ---------- Easy: the shape of the tune ----------
 
-        // Shares the riff's pitches out over the six keys, from low to high. It keeps two notes that follow each
-        // other on different keys, so you can feel the tune move, and big jumps far apart.
         void ChooseEasyKeys()
+        {
+            int lowest = int.MaxValue;
+            foreach (Strum strum in strums) lowest = Math.Min(lowest, strum.pitches[0]);
+            for (int measure = 0; measure < riff.measures; measure++)
+            {
+                List<Strum> inside = strums.FindAll(strum => strum.step / riff.StepsPerMeasure == measure);
+                if (inside.Count > 0) ChooseEasyKeys(inside, lowest);
+            }
+        }
+
+        // Shares a measure's pitches out over the six keys, from low to high. It keeps two notes that follow each
+        // other on different keys, so you can feel the tune move, and big jumps far apart.
+        void ChooseEasyKeys(List<Strum> strums, int lowest)
         {
             var pitches = new List<int>();
             foreach (Strum strum in strums)
@@ -197,7 +260,7 @@ namespace Shredmancer.Playing
             var follows = new int[count, count]; // how often one comes right after the other. The lower one is first.
             for (int i = 0; i < strums.Count; i++)
             {
-                int a = pitches.IndexOf(strums[i].pitches[0]), b = pitches.IndexOf(strums[(i + 1) % strums.Count].pitches[0]);
+                int a = pitches.IndexOf(strums[i].pitches[0]), b = pitches.IndexOf(strums[Math.Min(i + 1, strums.Count - 1)].pitches[0]);
                 if (a != b) follows[Math.Min(a, b), Math.Max(a, b)]++;
             }
 
@@ -205,7 +268,7 @@ namespace Shredmancer.Playing
             var cheapest = new double[keys + 1, count + 1];
             var from = new int[keys + 1, count + 1];
             for (int n = 1; n <= count; n++) cheapest[0, n] = double.PositiveInfinity;
-            double keysPerHalfStep = (keys - 1.0) / Math.Max(EasyRange, pitches[count - 1] - pitches[0]);
+            double keysPerHalfStep = (keys - 1.0) / Math.Max(EasyRange, pitches[count - 1] - lowest);
             for (int k = 1; k <= keys; k++)
                 for (int n = 0; n <= count; n++)
                 {
@@ -214,7 +277,7 @@ namespace Shredmancer.Playing
                     double cost = 0.0;
                     for (int low = n - 1; low >= 0; low--)
                     {
-                        cost += Math.Abs((pitches[low] - pitches[0]) * keysPerHalfStep - (k - 1)) * OddKeyCost;
+                        cost += Math.Abs((pitches[low] - lowest) * keysPerHalfStep - (k - 1)) * OddKeyCost;
                         for (int other = low + 1; other < n; other++) cost += follows[low, other] * SameKeyCost;
                         if (cheapest[k - 1, low] + cost >= cheapest[k, n]) continue;
                         cheapest[k, n] = cheapest[k - 1, low] + cost;

@@ -16,12 +16,14 @@ namespace Shredmancer.EditorTools
     // Adds the menu item  Shredmancer > Scenes > Create Street Scene.
     // One short block at night that joins the flat to the venues. A first version: the walls, the signs
     // and the doors. The doors themselves work through Scripts/World; this only makes their markers.
+    // At the -X end the street stops at Uncle Jay's gate. His house, yard and field are in UncleJaysHouse.
     public static class StreetSetup
     {
         const string ScenePath = "Assets/Scenes/Street.unity", Pictures = "Assets/Street/";
 
         // Metres. The street runs along X, and the laundromat is at +Z, across from your front door.
         const float Curb = 3.2f, Front = 5.6f, Step = 0.12f, End = 17.5f, Far = 31f;
+        public const float West = -19.5f; // where the road ends, at the gate
 
         static Material dark, steel, black, frame, white;
 
@@ -48,7 +50,7 @@ namespace Shredmancer.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Build();
             RoomPlayer player = RoomGameplaySetup.BuildPlayer(GameObject.Find("Player Start").transform, RoomGameplaySetup.BuildHud());
-            player.eyes.GetComponent<Camera>().backgroundColor = new Color(0.044f, 0.029f, 0.073f); // carries on where the painted sky ends
+            player.eyes.GetComponent<Camera>().clearFlags = CameraClearFlags.Skybox;
 
             AssetDatabase.SaveAssets();
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
@@ -73,11 +75,12 @@ namespace Shredmancer.EditorTools
             RenderSettings.fogColor = new Color(0.07f, 0.045f, 0.09f);
             RenderSettings.fogDensity = 0.018f;
 
-            Transform street = new GameObject("The Street").transform;
-            Transform spots = Group("Spots", street, Vector3.zero);
+            Transform all = new GameObject("The Street").transform;
+            Transform spots = Group("Spots", all, Vector3.zero);
+            Transform street = Group("Block", all, Vector3.zero); // what's hidden while you're in the back of the house
             Transform ground = Group("Ground", street, Vector3.zero);
             BuildGround(ground);
-            BuildSky(Group("Sky", street, Vector3.zero));
+            BuildSky(Group("Sky", all, Vector3.zero)); // not part of the block, because the yard needs the moon too
 
             // Every building is made with its front along X, facing -Z. The ones on your side are turned around.
             Transform laundry = Group("Jacob's Laundry", street, new Vector3(0f, Step, Front));
@@ -101,25 +104,30 @@ namespace Shredmancer.EditorTools
 
             // One light is worth many small things, so glue everything together that stands still.
             foreach (Transform part in new[] { ground, laundry, club, hall, home, store, kingdom, things }) SceneMerger.Merge(part);
+
+            UncleJaysHouse.Build(Group("Uncle Jay's house", all, Vector3.zero), street, spots);
         }
 
         // ---------- The ground and the sky ----------
 
         static void BuildGround(Transform ground)
         {
-            Put("Road", ground, Sheet(Far * 2f, Curb * 2f, 0f, VenueSetup.Tiles(Far * 2f, Curb * 2f, 3.2f)), Painted("Asphalt", Color.white, 0.42f), Vector3.zero, new Vector3(90f, 0f, 0f));
+            const float Long = Far - West, Middle = (Far + West) / 2f;
+            Put("Road", ground, Sheet(Long, Curb * 2f, 0f, VenueSetup.Tiles(Long, Curb * 2f, 3.2f)), Painted("Asphalt", Color.white, 0.42f), new Vector3(Middle, 0f, 0f), new Vector3(90f, 0f, 0f));
             for (int side = -1; side <= 1; side += 2)
             {
                 float wide = Front - Curb;
-                Put("Pavement", ground, Sheet(Far * 2f, wide, 0f, VenueSetup.Tiles(Far * 2f, wide, 2.4f)), Painted("Pavement", Color.white, 0.3f), new Vector3(0f, Step, side * (Curb + wide / 2f)), new Vector3(90f, 0f, 0f));
-                for (int i = 0; i < 24; i++) // kerb stones, none of them quite straight
-                    Put("Kerb", ground, Box(new Vector3(2.55f, Step + 0.015f, 0.16f), 0.012f, 40 + i, 0.8f), Surface("Kerb", "Concrete", new Color(0.62f, 0.58f, 0.62f), 0.2f), new Vector3(-Far + 1.3f + i * 2.6f, 0f, side * (Curb + 0.05f)));
-                Block("Pavement block", ground, new Vector3(0f, Step - 0.25f, side * (Curb + 2f)), new Vector3(Far * 2f, 0.5f, 4f));
+                Put("Pavement", ground, Sheet(Long, wide, 0f, VenueSetup.Tiles(Long, wide, 2.4f)), Painted("Pavement", Color.white, 0.3f), new Vector3(Middle, Step, side * (Curb + wide / 2f)), new Vector3(90f, 0f, 0f));
+                Material kerb = Surface("Kerb", "Concrete", new Color(0.62f, 0.58f, 0.62f), 0.2f);
+                for (int i = 0; i < 19; i++) // kerb stones, none of them quite straight
+                    Put("Kerb", ground, Box(new Vector3(2.55f, Step + 0.015f, 0.16f), 0.012f, 40 + i, 0.8f), kerb, new Vector3(West + 1.3f + i * 2.6f, 0f, side * (Curb + 0.05f)));
+                Put("Kerb", ground, Box(new Vector3(0.16f, Step + 0.015f, wide), 0.01f, 39, 0.8f), kerb, new Vector3(West + 0.08f, 0f, side * (Curb + wide / 2f))); // where the pavement stops
+                Block("Pavement block", ground, new Vector3(Middle, Step - 0.25f, side * (Curb + 2f)), new Vector3(Long, 0.5f, 4f));
             }
-            Block("Road block", ground, new Vector3(0f, -0.25f, 0f), new Vector3(Far * 2f, 0.5f, Curb * 2f));
+            Block("Road block", ground, new Vector3(Middle, -0.25f, 0f), new Vector3(Long, 0.5f, Curb * 2f));
 
-            for (int i = 0; i < 15; i++)
-                Put("Line", ground, Sheet(1.7f, 0.11f, 0f, Whole), white, new Vector3(-22f + i * 3.1f, 0.006f, 0.05f * Random(50, i)), new Vector3(90f, 1.5f * (Random(51, i) - 0.5f), 0f));
+            for (int i = 0; i < 12; i++)
+                Put("Line", ground, Sheet(1.7f, 0.11f, 0f, Whole), white, new Vector3(-15.8f + i * 3.1f, 0.006f, 0.05f * Random(50, i)), new Vector3(90f, 1.5f * (Random(51, i) - 0.5f), 0f));
             for (int i = 0; i < 7; i++) // from your door to the laundromat
                 Put("Crossing", ground, Sheet(1.9f, 0.42f, 0f, Whole), white, new Vector3(0f, 0.008f, -2.7f + i * 0.9f), new Vector3(90f, 2f * (Random(52, i) - 0.5f), 0f));
             Put("Manhole", ground, Turned(new[] { new Vector2(0.36f, 0f), new Vector2(0.36f, 0.012f), new Vector2(0.3f, 0.018f), new Vector2(0f, 0.018f) }, 22, 0.01f, 60), steel, new Vector3(4.3f, 0f, -1.4f));
@@ -127,12 +135,8 @@ namespace Shredmancer.EditorTools
 
         static void BuildSky(Transform sky)
         {
-            Material far = Lit("Skyline", Color.white * 0.75f);
-            var once = new Rect(0f, 0f, 1f, 1f);
-            NoShadow(Put("North", sky, Sheet(76f, 19f, 0f, once), far, new Vector3(0f, 8f, 27f)));
-            NoShadow(Put("South", sky, Sheet(76f, 19f, 0f, once), far, new Vector3(0f, 8f, -27f), new Vector3(0f, 180f, 0f)));
-            NoShadow(Put("East", sky, Sheet(54f, 14f, 0f, once), far, new Vector3(Far, 5f, 0f), new Vector3(0f, 90f, 0f)));
-            NoShadow(Put("West", sky, Sheet(54f, 14f, 0f, once), far, new Vector3(-Far, 5f, 0f), new Vector3(0f, -90f, 0f)));
+            RenderSettings.skybox = HouseKit.NightSky(); // stars, the moon, and the city all around except where the field is
+            NoShadow(Put("East", sky, Sheet(54f, 14f, 0f, new Rect(0f, 0f, 1f, 1f)), Lit("Skyline", Color.white * 0.75f), new Vector3(Far, 5f, 0f), new Vector3(0f, 90f, 0f)));
 
             Light moon = Lamp("Moonlight", sky, new Vector3(-10f, 20f, 5f), new Color(0.55f, 0.6f, 1f), 0.45f, 10f);
             moon.type = LightType.Directional;
@@ -313,10 +317,10 @@ namespace Shredmancer.EditorTools
         static void BuildStore(Transform store, Transform spots)
         {
             Walls(store, 13f, 6.6f, new Color(1.1f, 1.08f, 0.92f), 500, 4, 1, 0b0001);
-            Door(store, -2.2f, new Color(0.5f, 0.38f, 0.25f), "Store Door", 520);
+            Transform door = Door(store, -2.2f, new Color(0.5f, 0.38f, 0.25f), "Store Door", 520);
+            Marker(spots, "Store Door", door);
             NoShadow(Put("Sign", store, Sheet(4.6f, 1.44f, 0f, Whole), Lit("Sign_MusicStore", Color.white * 0.95f), new Vector3(0.4f, 3.25f, -0.2f), new Vector3(0f, 0f, 0.7f)));
             Note("Note_Store", store, 0.48f, 0.32f, new Vector3(-2.2f, 1.55f, -0.08f), -3f);
-            Read(spots, store, new Vector3(-2.2f, 1.1f, -0.2f), DoorBox, "try the music store", "Closed. A string is still ringing somewhere inside.");
 
             // The shop window.
             Put("Display", store, Box(new Vector3(3.6f, 1.9f, 0.06f), 0f, 530, 0.8f), VenueKit.Painted("Velvet", new Color(0.6f, 0.3f, 0.35f), 0.1f, "Display Cloth"), new Vector3(1.2f, 0.5f, -0.03f));
@@ -405,23 +409,20 @@ namespace Shredmancer.EditorTools
             Put("Back", sign, Sheet(0.9f, 0.225f, 0f, Whole), Print(picture), new Vector3(0.5f, 0f, 0.012f), new Vector3(0f, 180f, 0f));
         }
 
-        // The rest of the city isn't open yet.
+        // The rest of the city isn't open yet. The other way it's the park, one day.
         static void BuildEnds(Transform ends)
         {
             Material shadow = Plain("Street End", new Color(0.035f, 0.03f, 0.045f), 0.05f);
-            for (int side = -1; side <= 1; side += 2)
+            Block("End block", ends, new Vector3(End + 0.5f, 2f, 0f), new Vector3(1f, 6f, Front * 2f + 2f));
+            for (int z = -1; z <= 1; z += 2)
+                Put("Dark building", ends, Box(new Vector3(11f, z > 0 ? 9f : 7f, 8f), 0f, 800, 3f), shadow, new Vector3(End + 8.5f, 0f, z * (Front + 4f)));
+            for (int i = 0; i < 4; i++) // barriers across the road
             {
-                Block("End block", ends, new Vector3(side * (End + 0.5f), 2f, 0f), new Vector3(1f, 6f, Front * 2f + 2f));
-                for (int z = -1; z <= 1; z += 2)
-                    Put("Dark building", ends, Box(new Vector3(11f, z == side ? 9f : 7f, 8f), 0f, 800, 3f), shadow, new Vector3(side * (End + 8.5f), 0f, z * (Front + 4f)));
-                for (int i = 0; i < 4; i++) // barriers across the road
-                {
-                    Transform barrier = Group("Barrier", ends, new Vector3(side * (End - 0.1f), 0f, -2.6f + i * 1.75f), 90f + 10f * (Random(801, i) - 0.5f));
-                    foreach (float y in new[] { 0.45f, 0.85f })
-                    for (int stripe = 0; stripe < 6; stripe++)
-                        Put("Stripe", barrier, Box(new Vector3(0.25f, 0.18f, 0.04f), 0.003f, 810 + stripe, 0.5f), stripe % 2 == 0 ? Surface("Barrier Red", "Enamel", new Color(0.75f, 0.14f, 0.1f), 0.3f) : white, new Vector3(-0.625f + stripe * 0.25f, y, 0f));
-                    foreach (float x in new[] { -0.6f, 0.6f }) Put("Leg", barrier, Box(new Vector3(0.05f, 1.08f, 0.36f), 0.004f, 820, 0.5f), steel, new Vector3(x, 0f, 0f));
-                }
+                Transform barrier = Group("Barrier", ends, new Vector3(End - 0.1f, 0f, -2.6f + i * 1.75f), 90f + 10f * (Random(801, i) - 0.5f));
+                foreach (float y in new[] { 0.45f, 0.85f })
+                for (int stripe = 0; stripe < 6; stripe++)
+                    Put("Stripe", barrier, Box(new Vector3(0.25f, 0.18f, 0.04f), 0.003f, 810 + stripe, 0.5f), stripe % 2 == 0 ? Surface("Barrier Red", "Enamel", new Color(0.75f, 0.14f, 0.1f), 0.3f) : white, new Vector3(-0.625f + stripe * 0.25f, y, 0f));
+                foreach (float x in new[] { -0.6f, 0.6f }) Put("Leg", barrier, Box(new Vector3(0.05f, 1.08f, 0.36f), 0.004f, 820, 0.5f), steel, new Vector3(x, 0f, 0f));
             }
         }
 

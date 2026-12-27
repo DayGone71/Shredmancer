@@ -42,7 +42,7 @@ namespace Shredmancer.EditorTools
             WindmillBody[] cast =
             {
                 CharacterFactory.RavahNamah(), CharacterFactory.EtherAdah(), CharacterFactory.ChadLevi(),
-                CharacterFactory.Vargoth(), CharacterFactory.MikeJubal(),
+                CharacterFactory.Vargoth(), CharacterFactory.MikeJubal(), CharacterFactory.SammieRockbottom(),
             };
             for (int i = 0; i < cast.Length; i++) cast[i].transform.position = new Vector3((cast.Length - 1) * 0.65f - i * 1.3f, 0f, 0f);
             foreach (HairLocks hair in Object.FindObjectsByType<HairLocks>(FindObjectsSortMode.None)) hair.Restart();

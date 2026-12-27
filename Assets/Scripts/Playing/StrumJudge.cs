@@ -44,13 +44,13 @@ namespace Shredmancer.Playing
         // What happened, on which strum (-1 for a strum too many), and why if it went wrong.
         public event Action<Hit, int, string> Judged;
 
-        // times are in order, one for each strum.
-        public StrumJudge(List<Strum> strums, double[] times, PlayLevel level)
+        // times are in order, one for each strum. grace: how much wider than usual the windows are, like for calm hands.
+        public StrumJudge(List<Strum> strums, double[] times, PlayLevel level, double grace = 1.0)
         {
             this.strums = strums;
             this.times = times;
             pickPerRow = level == PlayLevel.Expert;
-            kindness = level == PlayLevel.Easy ? 1.6 : level == PlayLevel.Normal ? 1.3 : 1.0;
+            kindness = (level == PlayLevel.Easy ? 1.6 : level == PlayLevel.Normal ? 1.3 : 1.0) * grace;
         }
 
         public int Streak { get; private set; }
@@ -181,11 +181,14 @@ namespace Shredmancer.Playing
         {
             judged++;
             if (hit == Hit.Locked) locked++;
-            quality += hit == Hit.Locked ? 1.0 : hit == Hit.Steady ? 0.75 : hit == Hit.Early || hit == Hit.Late ? 0.35 : 0.0;
+            quality += Worth(hit);
             Streak = hit == Hit.Missed || hit == Hit.WrongKey ? 0 : Streak + 1;
             BestStreak = Math.Max(BestStreak, Streak);
             Judged?.Invoke(hit, index, why);
         }
+
+        // What a strum counts for, from 0 to 1.
+        public static double Worth(Hit hit) => hit == Hit.Locked ? 1.0 : hit == Hit.Steady ? 0.75 : hit == Hit.Early || hit == Hit.Late ? 0.35 : 0.0;
 
         static double Clamp(double seconds) => Math.Max(-MaxHabit, Math.Min(MaxHabit, seconds));
     }

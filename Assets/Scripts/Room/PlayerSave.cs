@@ -14,6 +14,21 @@ namespace Shredmancer.Room
         public int duelsWon, duelsLost;
         public string lastRiff = ""; // reopened at the guitar, and picked first for a duel
 
+        // Learning guitar (see Lessons/Course)
+        public int guitar;      // 0 to 100
+        public int lessons;     // how many you've passed, in order
+        public int homework;    // good rounds at home since the last one
+        public int lessonsPaid; // up to which lesson, counting the free ones
+        public bool metMike;
+        public bool metSammie;
+
+        // Time (see Days/DayClock)
+        public double time = Days.DayRules.StartsAt;         // hours since midnight before day 1
+        public double wokeAt = Days.DayRules.StartsAt - 9.0;
+        public bool rested;
+
+        public Bodies.BodyState body = new Bodies.BodyState(); // see Bodies/PlayerBody, which is the way to get at it
+
         static PlayerSave current;
 
         public static PlayerSave Current => current ??= Load();

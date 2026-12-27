@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace Shredmancer.Characters
@@ -49,6 +50,7 @@ namespace Shredmancer.Characters
         Vector3[] vertices, normals;
         Mesh mesh;
         float leftover;
+        bool waiting; // it was made, but hasn't fallen into place yet
         Vector3 lastHead;
         Renderer body;
 
@@ -67,7 +69,8 @@ namespace Shredmancer.Characters
             body.enabled = locks.Length > 0;
             if (locks.Length == 0) return false;
             CreateMesh();
-            Restart();
+            if (crowd) waiting = true; // they'll be put somewhere else first, so don't comb them twice
+            else Restart();
             return true;
         }
 
@@ -205,7 +208,7 @@ namespace Shredmancer.Characters
         // After growing, cutting or gelling. What's still there stays where it is.
         public void Refit()
         {
-            if (locks.Length == 0) return;
+            if (locks.Length == 0 || waiting) return;
             var were = (Lock[])locks.Clone();
             Measure();
             for (int i = 0; i < locks.Length; i++)
@@ -245,11 +248,17 @@ namespace Shredmancer.Characters
         // Grows the hair again and lets it hang still.
         public void Restart()
         {
+            waiting = false;
             if (locks.Length == 0) return;
             now = new Vector3[locks.Length * points];
             before = new Vector3[now.Length];
             for (int i = 0; i < locks.Length; i++) Lay(i);
-            for (int i = 0; i < 90; i++) Simulate(0.94f);
+            // No lock touches another one, so every processor core can take a few of them.
+            Surroundings around = LookAround();
+            Parallel.For(0, locks.Length, i =>
+            {
+                for (int n = 0; n < 90; n++) Move(i, around, 0.94f);
+            });
             lastHead = head.position;
             leftover = 0f;
             UpdateMesh();
@@ -258,7 +267,7 @@ namespace Shredmancer.Characters
         // Somebody was put down facing another way. The hair comes along without swinging.
         public void Turn(Quaternion turn)
         {
-            if (locks.Length == 0) return;
+            if (locks.Length == 0 || waiting) return;
             Vector3 middle = transform.position;
             for (int i = 0; i < now.Length; i++)
             {
@@ -301,8 +310,8 @@ namespace Shredmancer.Characters
 
         void LateUpdate()
         {
-            if (now == null || locks.Length == 0) return;
-            if ((head.position - lastHead).sqrMagnitude > 1f) // put somewhere else
+            if (locks == null || locks.Length == 0) return;
+            if (waiting || (head.position - lastHead).sqrMagnitude > 1f) // put somewhere else
             {
                 Restart();
                 return;
@@ -319,99 +328,124 @@ namespace Shredmancer.Characters
             UpdateMesh();
         }
 
-        // keep = how much speed is left after a step, 0 = whatever suits the type.
-        void Simulate(float keep)
+        // Where the head and the body are during one step.
+        struct Surroundings
         {
-            Vector3 centre = head.position, scale = torso.lossyScale;
-            Quaternion turn = head.rotation, back = Quaternion.Inverse(turn);
-            float size = head.lossyScale.x, headRadius = size * 0.5f + 0.012f, grown = hips.lossyScale.x;
-            Vector3 spine = torso.up * Mathf.Max(0.01f, scale.y - scale.x * 0.5f);
-            Vector3 low = torso.position - spine, high = torso.position + spine;
-            float torsoRadius = scale.x * 0.48f + 0.01f;
-            Vector3 across = hips.rotation * Vector3.right * (shoulderWidth * grown), yoke = hips.TransformPoint(new Vector3(0f, 0.60f, 0f));
-            Vector3 front = hips.TransformPoint(new Vector3(0f, 0.42f, 0f));
-            float frontRadius = (0.17f + bodyDepth) * grown;
+            public Vector3 centre, low, high, across, yoke, front, parting;
+            public Quaternion turn, back;
+            public float size, headRadius, torsoRadius, frontRadius, grown, fastest, slowest;
 
-            float fastest = 12f * step, slowest = 0.12f * step; // metres in one step
-            Vector3 parting = turn * new Vector3(26f * step * size, 0f, 0f);
-
-            for (int i = 0; i < locks.Length; i++)
-            {
-                Lock hair = locks[i];
-                if (!hair.shown) continue;
-                int first = i * points, last = first + points;
-                float lift = hair.type.lift;
-                Vector3 fall = Vector3.down * (9.81f * hair.type.weight * step * step);
-                float gap = hair.length / (points - 1), stiff = Mathf.Min(0.35f, hair.hold * hair.hold * hair.hold * 1260f * step * step);
-                float carry = (keep > 0f ? keep : hair.type.swing) * (1f - 0.12f * hair.hold); // hair that stands up doesn't wobble for long
-                Vector3 root = centre + turn * (hair.root * size), away = turn * hair.away * gap;
-                now[first] = root;
-                float sweep = hair.swept ? 260f * step * step * (1f - hair.hold) : 0f;
-                float reached; // it only gets off the head a bit further along, or it would keep pulling on its root
-
-                // From the root to the tip, every point follows the one before it at exactly the right
-                // distance. Nothing is ever pulled two ways at once, so nothing can shake itself loose.
-                for (int n = first + 1; n < last; n++)
-                {
-                    reached = headRadius + Mathf.Min(lift, (n - first) * gap * 0.35f);
-                    Vector3 old = now[n], velocity = (old - before[n]) * carry;
-                    float speed = velocity.magnitude;
-                    if (speed > fastest) velocity *= fastest / speed;
-                    else if (speed < slowest) velocity *= speed / slowest; // so it comes to rest
-
-                    Vector3 point = old + velocity + fall;
-                    if (stiff > 0.001f) point += (root + away * (n - first) - point) * stiff;
-                    if (sweep > 0f)
-                    {
-                        // Over the top of the head towards the back, as far as the crown. From there on it just falls.
-                        float along = (n - first) * gap / headRadius;
-                        float strength = sweep * Mathf.Clamp01((SweepEnd - along) * 2f);
-                        if (strength > 0f) point += (centre + turn * Swept(hair.root, along) * (headRadius + lift * 0.5f) - point) * strength;
-                    }
-                    if (hair.curtain)
-                    {
-                        // Combed out of the face. Moving "old" along means it gains no speed from this, and slows down a little.
-                        Vector3 local = back * (point - centre) / size;
-                        float room = 0.42f - local.x * hair.sideways;
-                        // It fades out towards the ears and the parting: a hard edge would make hair flip in and out of it.
-                        float reach = Mathf.Clamp01(local.z / 0.25f) * Mathf.Clamp01((0.46f - local.y) / 0.15f);
-                        if (reach > 0f && room > 0f)
-                        {
-                            Vector3 comb = parting * (hair.sideways * room * reach);
-                            point += comb;
-                            old = Vector3.Lerp(old + comb, point, 0.3f * reach);
-                        }
-                    }
-
-                    Vector3 leader = now[n - 1], wanted = point, pushed = Vector3.zero;
-                    for (int pass = 0; pass < passes; pass++)
-                    {
-                        point = Follow(leader, point, gap, away);
-                        Vector3 free = Outside(point, reached);
-                        if ((free - point).sqrMagnitude < 1e-12f) break;
-                        pushed = free - point;
-                        point = free;
-                    }
-                    point = Follow(leader, point, gap, away);
-                    now[n] = point;
-                    if (pushed.sqrMagnitude > 0f)
-                    {
-                        // It slides along what it lies on and never bounces off.
-                        Vector3 outward = pushed.normalized;
-                        old += outward * Vector3.Dot(point - old, outward);
-                    }
-                    before[n] = old;
-                    // The point before this one feels the pull, or the hair would swing as if it had no weight.
-                    if (n > first + 1) before[n - 1] += (point - wanted) * 0.75f;
-                }
-            }
-
-            Vector3 Outside(Vector3 point, float around)
+            public readonly Vector3 Outside(Vector3 point, float around)
             {
                 point = HairLocks.PushOut(point, centre, around);
                 point = HairLocks.PushOut(point, HairLocks.NearestOnSegment(point, low, high), torsoRadius);
                 point = HairLocks.PushOut(point, HairLocks.NearestOnSegment(point, yoke - across, yoke + across), 0.10f * grown);
                 return HairLocks.PushOut(point, front, frontRadius);
+            }
+        }
+
+        Surroundings LookAround()
+        {
+            Vector3 scale = torso.lossyScale, spine = torso.up * Mathf.Max(0.01f, scale.y - scale.x * 0.5f);
+            float size = head.lossyScale.x, grown = hips.lossyScale.x;
+            Quaternion turn = head.rotation;
+            return new Surroundings
+            {
+                centre = head.position,
+                turn = turn,
+                back = Quaternion.Inverse(turn),
+                size = size,
+                grown = grown,
+                headRadius = size * 0.5f + 0.012f,
+                low = torso.position - spine,
+                high = torso.position + spine,
+                torsoRadius = scale.x * 0.48f + 0.01f,
+                across = hips.rotation * Vector3.right * (shoulderWidth * grown),
+                yoke = hips.TransformPoint(new Vector3(0f, 0.60f, 0f)),
+                front = hips.TransformPoint(new Vector3(0f, 0.42f, 0f)),
+                frontRadius = (0.17f + bodyDepth) * grown,
+                fastest = 12f * step, // metres in one step
+                slowest = 0.12f * step,
+                parting = turn * new Vector3(26f * step * size, 0f, 0f),
+            };
+        }
+
+        void Simulate(float keep)
+        {
+            Surroundings around = LookAround();
+            for (int i = 0; i < locks.Length; i++) Move(i, around, keep);
+        }
+
+        // One step of one lock. This can run outside Unity's own thread, so it can't use any transforms.
+        // keep = how much speed is left after a step, 0 = whatever suits the type.
+        void Move(int i, in Surroundings around, float keep)
+        {
+            Lock hair = locks[i];
+            if (!hair.shown) return;
+            int first = i * points, last = first + points;
+            float lift = hair.type.lift;
+            Vector3 fall = Vector3.down * (9.81f * hair.type.weight * step * step);
+            float gap = hair.length / (points - 1), stiff = Mathf.Min(0.35f, hair.hold * hair.hold * hair.hold * 1260f * step * step);
+            float carry = (keep > 0f ? keep : hair.type.swing) * (1f - 0.12f * hair.hold); // hair that stands up doesn't wobble for long
+            Vector3 root = around.centre + around.turn * (hair.root * around.size), away = around.turn * hair.away * gap;
+            now[first] = root;
+            float sweep = hair.swept ? 260f * step * step * (1f - hair.hold) : 0f;
+            float reached; // it only gets off the head a bit further along, or it would keep pulling on its root
+
+            // From the root to the tip, every point follows the one before it at exactly the right
+            // distance. Nothing is ever pulled two ways at once, so nothing can shake itself loose.
+            for (int n = first + 1; n < last; n++)
+            {
+                reached = around.headRadius + Mathf.Min(lift, (n - first) * gap * 0.35f);
+                Vector3 old = now[n], velocity = (old - before[n]) * carry;
+                float speed = velocity.magnitude;
+                if (speed > around.fastest) velocity *= around.fastest / speed;
+                else if (speed < around.slowest) velocity *= speed / around.slowest; // so it comes to rest
+
+                Vector3 point = old + velocity + fall;
+                if (stiff > 0.001f) point += (root + away * (n - first) - point) * stiff;
+                if (sweep > 0f)
+                {
+                    // Over the top of the head towards the back, as far as the crown. From there on it just falls.
+                    float along = (n - first) * gap / around.headRadius;
+                    float strength = sweep * Mathf.Clamp01((SweepEnd - along) * 2f);
+                    if (strength > 0f) point += (around.centre + around.turn * Swept(hair.root, along) * (around.headRadius + lift * 0.5f) - point) * strength;
+                }
+                if (hair.curtain)
+                {
+                    // Combed out of the face. Moving "old" along means it gains no speed from this, and slows down a little.
+                    Vector3 local = around.back * (point - around.centre) / around.size;
+                    float room = 0.42f - local.x * hair.sideways;
+                    // It fades out towards the ears and the parting: a hard edge would make hair flip in and out of it.
+                    float reach = Mathf.Clamp01(local.z / 0.25f) * Mathf.Clamp01((0.46f - local.y) / 0.15f);
+                    if (reach > 0f && room > 0f)
+                    {
+                        Vector3 comb = around.parting * (hair.sideways * room * reach);
+                        point += comb;
+                        old = Vector3.Lerp(old + comb, point, 0.3f * reach);
+                    }
+                }
+
+                Vector3 leader = now[n - 1], wanted = point, pushed = Vector3.zero;
+                for (int pass = 0; pass < passes; pass++)
+                {
+                    point = Follow(leader, point, gap, away);
+                    Vector3 free = around.Outside(point, reached);
+                    if ((free - point).sqrMagnitude < 1e-12f) break;
+                    pushed = free - point;
+                    point = free;
+                }
+                point = Follow(leader, point, gap, away);
+                now[n] = point;
+                if (pushed.sqrMagnitude > 0f)
+                {
+                    // It slides along what it lies on and never bounces off.
+                    Vector3 outward = pushed.normalized;
+                    old += outward * Vector3.Dot(point - old, outward);
+                }
+                before[n] = old;
+                // The point before this one feels the pull, or the hair would swing as if it had no weight.
+                if (n > first + 1) before[n - 1] += (point - wanted) * 0.75f;
             }
         }
 

@@ -11,6 +11,9 @@ namespace Shredmancer.Pit
         // standing upright, with no colliders.
         public abstract WindmillBody Make(int number);
 
+        // The one who's always at the bar. Null = there isn't one.
+        public virtual WindmillBody MakeBarGuy() => null;
+
         // Kilograms. A guess from the size of the body, where Chad's build at height 1 is 75.
         public virtual float MassOf(WindmillBody body)
         {

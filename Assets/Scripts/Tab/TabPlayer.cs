@@ -5,7 +5,7 @@ namespace Shredmancer.Tab
 {
     // Connects the sequencer to Unity's audio. TabEditorController adds this by itself.
     [RequireComponent(typeof(AudioSource))]
-    public class TabPlayer : MonoBehaviour
+    public class TabPlayer : MonoBehaviour, IRiffClock
     {
         TabSequencer sequencer;
         volatile int sampleRate; // kept here because Unity only allows reading it on the main thread
