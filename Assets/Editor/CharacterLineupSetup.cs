@@ -40,21 +40,29 @@ namespace Shredmancer.EditorTools
 
             PersonFactory.Refresh(); // Sledge's and Lizzy's hair needs them
 
-            // From left to right on screen. The camera looks along -Z, so that is from +X to -X.
-            WindmillBody[] cast =
+            // From left to right on screen: the story, then the bandmates. The ones who are made while the game runs come after
+            // them, see CharacterLineup. A new handmade character needs a line here.
+            (WindmillBody body, string about)[] people =
             {
-                CharacterFactory.RavahNamah(), CharacterFactory.EtherAdah(), CharacterFactory.ChadLevi(),
-                CharacterFactory.Vargoth(), CharacterFactory.MikeJubal(), CharacterFactory.SammieRockbottom(),
-                CharacterFactory.UncleJay(), CharacterFactory.SledgeJackson(), CharacterFactory.LizzySparks(),
+                (CharacterFactory.RavahNamah(), "Story character, vocals"),
+                (CharacterFactory.EtherAdah(), "Story character, bass"),
+                (CharacterFactory.ChadLevi(), "Story character, lead guitar"),
+                (CharacterFactory.Vargoth(), "Story character, drums"),
+                (CharacterFactory.MikeJubal(), "Story character, teacher and rhythm guitar"),
+                (CharacterFactory.UncleJay(), "Story character, your uncle"),
+                (CharacterFactory.SledgeJackson(), "Bandmate, guitar"),
+                (CharacterFactory.SammieRockbottom(), "Bandmate, whatever is missing"),
+                (CharacterFactory.LizzySparks(), "Bandmate, vocals"),
             };
-            for (int i = 0; i < cast.Length; i++) cast[i].transform.position = new Vector3((cast.Length - 1) * 0.65f - i * 1.3f, 0f, 0f);
+            WindmillBody[] cast = System.Array.ConvertAll(people, person => person.body);
+            for (int i = 0; i < cast.Length; i++) cast[i].transform.position = CharacterLineup.Place(i, cast.Length);
             foreach (HairLocks hair in Object.FindObjectsByType<HairLocks>(FindObjectsSortMode.None)) hair.Restart();
             foreach (HairTail tail in Object.FindObjectsByType<HairTail>(FindObjectsSortMode.None)) tail.Restart();
 
             GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name = "Floor";
             floor.transform.position = new Vector3(0f, -0.1f, 0f);
-            floor.transform.localScale = new Vector3(20f, 0.2f, 12f);
+            floor.transform.localScale = new Vector3(60f, 0.2f, 60f);
             floor.GetComponent<Renderer>().sharedMaterial = CharacterFactory.Plain("Stage Floor", new Color(0.13f, 0.10f, 0.10f), 0f, 0.35f);
 
             Sun("Front light", new Vector3(38f, 160f, 0f), new Color(1f, 0.93f, 0.84f), 1.0f, true);
@@ -71,8 +79,9 @@ namespace Shredmancer.EditorTools
 
             var lineup = new GameObject("Lineup").AddComponent<CharacterLineup>();
             lineup.cast = cast;
+            lineup.about = System.Array.ConvertAll(people, person => person.about);
             lineup.view = camera;
-            BuildControlsText();
+            lineup.label = BuildText();
 
             AssetDatabase.SaveAssets();
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
@@ -80,8 +89,8 @@ namespace Shredmancer.EditorTools
                 Debug.Log("[Lineup] Scene saved to " + ScenePath + ". Press Play: A/D choose, W/S closer, Q/E turn, hold Space to windmill, 1-8 for the mouths, F for the eyes.");
         }
 
-        // Along the bottom of the screen.
-        static void BuildControlsText()
+        // The keys along the bottom of the screen, and above them who you're looking at.
+        static TMP_Text BuildText()
         {
             var canvas = new GameObject("Controls", typeof(Canvas), typeof(CanvasScaler));
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -90,18 +99,24 @@ namespace Shredmancer.EditorTools
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            var rect = (RectTransform)new GameObject("Text", typeof(RectTransform)).transform;
-            rect.SetParent(canvas.transform, false);
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, 70f);
-            rect.sizeDelta = new Vector2(1800f, 110f);
-            var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            text.text = "A / D  pick a character      W / S  zoom      Q / E  turn      Hold Space  windmill\n" +
-                "Mouths:   1  resting     2  closed     3  talk     4  ooh     5  ah     6  laugh     7  scream     8  hiss (Ether, Ravah)     F  change eyes";
-            text.fontSize = 32f;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = new Color(0.86f, 0.83f, 0.76f);
-            text.raycastTarget = false;
+            Line("Keys", 45f, 50f, 28f, new Color(0.62f, 0.59f, 0.54f)).text =
+                "A / D  pick a character      W / S  zoom      Q / E  turn      Hold Space  windmill      1 - 8  faces      F  change eyes";
+            return Line("Who", 150f, 170f, 34f, new Color(0.86f, 0.83f, 0.76f));
+
+            TMP_Text Line(string name, float y, float height, float size, Color color)
+            {
+                var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+                rect.SetParent(canvas.transform, false);
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+                rect.anchoredPosition = new Vector2(0f, y);
+                rect.sizeDelta = new Vector2(1800f, height);
+                var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+                text.fontSize = size;
+                text.alignment = TextAlignmentOptions.Center;
+                text.color = color;
+                text.raycastTarget = false;
+                return text;
+            }
         }
 
         static void Sun(string name, Vector3 angles, Color color, float strength, bool shadows)
