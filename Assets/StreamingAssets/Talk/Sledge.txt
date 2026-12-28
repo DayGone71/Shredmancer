@@ -1,0 +1,86 @@
+# What Sledge Jackson says at the end of the street. Change anything you like, it's read again every time.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs.
+# {js}, {price}, {can sell}, {total}, {wants}, {sold}, {paid} and {cash} are filled in by the game.
+# "!sell one" and "!sell all" are what the game does. After those it goes on with "sold".
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== hello
+# CLAUDE WROTE THIS:
+Whoa. You're either lost or you're Jay's.
+# CLAUDE WROTE THIS:
+Sledge. Jackson. Sledge Jackson. It's on my mail and everything.
+-> menu
+
+== hello again
+# CLAUDE WROTE THIS:
+Ayy, it's the delivery.
+-> menu
+
+== menu
+# CLAUDE WROTE THIS:
+What's up?
+# CLAUDE WROTE THIS:
+> I've got something for you. -> deal
+# CLAUDE WROTE THIS:
+> You play guitar? -> guitar
+# CLAUDE WROTE THIS:
+> What are you doing down here? -> here
+# CLAUDE WROTE THIS:
+> Later. -> bye
+
+== deal
+# CLAUDE WROTE THIS:
+{price} each. How many you holding?
+# CLAUDE WROTE THIS:
+> [can sell] One for {price}. -> !sell one
+# CLAUDE WROTE THIS:
+> [can sell more] {can sell} for {total}. -> !sell all
+# CLAUDE WROTE THIS:
+> [had enough] I've got {js} left. -> enough
+# CLAUDE WROTE THIS:
+> [nothing on you] No Js, actually. -> nothing
+# CLAUDE WROTE THIS:
+> Hang on. -> menu
+
+== sold
+# CLAUDE WROTE THIS:
+{sold}, {paid}. Pleasure. You've got {cash} now, by the way. I count out loud, it's a thing.
+-> menu
+
+== enough
+# CLAUDE WROTE THIS:
+Nah, three's my number. After three I start writing ballads.
+-> menu
+
+== nothing
+# CLAUDE WROTE THIS:
+Then that's just your hands, man. Go see Jay. Other end, smells like ribs.
+-> menu
+
+== guitar
+# CLAUDE WROTE THIS:
+Do I play guitar. Do I PLAY guitar.
+# CLAUDE WROTE THIS:
+Yeah. Every day. Fast. My neighbor moved, and then the guy after him moved.
+# CLAUDE WROTE THIS:
+> Are you any good? -> good
+# CLAUDE WROTE THIS:
+> Cool. -> menu
+
+== good
+# CLAUDE WROTE THIS:
+I got kicked out of a band for being too fast. I was out the door before they finished the sentence.
+-> menu
+
+== here
+# CLAUDE WROTE THIS:
+Wall's warm. The hall's kick drum comes through the bricks. Put your back on it, it's like a massage from an idiot.
+-> menu
+
+== bye
+# CLAUDE WROTE THIS:
+Stay heavy. Say hi to Jay. Don't say hi to the pigeons.
+-> end

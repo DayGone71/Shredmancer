@@ -7,8 +7,8 @@ using UnityEngine;
 namespace Shredmancer.Days
 {
     // Makes the light outside follow the clock: the sky, the sun and the moon, the fog, and the lamps on the street.
-    // It only works while the game runs and changes nothing in the scene itself, so the street stays built for night.
-    // In the flat it's the view from the window.
+    // It only works while the game runs and changes nothing in the scene itself, so the street and the park stay built for night.
+    // In the flat and in the coffee shop it's the view from the window.
     //
     // The sun comes up over the city and goes down over the field behind the house. The moon goes the same way.
     public class SkyOverTime : MonoBehaviour
@@ -42,13 +42,13 @@ namespace Shredmancer.Days
         // How much of it is left by day, of what glows on the street.
         static readonly Dictionary<string, float> GlowByDay = new Dictionary<string, float>
         {
-            { "Streetlight Glow", 0.15f }, { "Bulb Glow", 0.3f }, { "Window_0", 0.4f }, { "Window_1", 0.4f }, { "Window_2", 0.4f }, { "Window_3", 1.3f },
+            { "Streetlight Glow", 0.15f }, { "Park Lamp Glow", 0.2f }, { "Bulb Glow", 0.3f }, { "Window_0", 0.4f }, { "Window_1", 0.4f }, { "Window_2", 0.4f }, { "Window_3", 1.3f },
         };
 
         // The same for lamps. The neon keeps burning: nobody ever turned it off.
         static readonly Dictionary<string, float> LampByDay = new Dictionary<string, float>
         {
-            { "Streetlight glow", 0f }, { "Porch light", 0f }, { "Back light", 0f }, { "Yard light", 0f }, { "Window light", 0f }, { "Door light", 0f },
+            { "Streetlight glow", 0f }, { "Park lamp light", 0f }, { "Porch light", 0f }, { "Back light", 0f }, { "Yard light", 0f }, { "Window light", 0f }, { "Door light", 0f },
             { "Marquee light", 0.3f }, { "Shop light", 0.4f }, { "Light from the machines", 0.4f },
         };
 
@@ -70,11 +70,11 @@ namespace Shredmancer.Days
         // Before anything in the scene starts.
         public static void Hang(string scene)
         {
-            if (scene != Places.Street && scene != Places.Room) return;
+            if (scene != Places.Street && scene != Places.Park && scene != Places.Room && scene != Places.Coffee) return;
             var over = new GameObject("Sky Over Time").AddComponent<SkyOverTime>();
             over.nightAmbient = RenderSettings.ambientLight;
             over.nightFog = RenderSettings.fogColor;
-            if (scene == Places.Street) over.TakeStreet();
+            if (scene == Places.Street || scene == Places.Park) over.TakeStreet();
             else over.TakeWindow();
             over.LateUpdate();
         }
@@ -149,7 +149,7 @@ namespace Shredmancer.Days
             return copy;
         }
 
-        // The flat: what's painted behind the window.
+        // The flat, and the coffee shop under it: what's painted behind the window.
         void TakeWindow()
         {
             foreach (Renderer thing in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
@@ -243,8 +243,9 @@ namespace Shredmancer.Days
             if (ends != null) ends.color = Color.Lerp(endsAtNight, EndByDay, Mathf.InverseLerp(-6f, 14f, height));
         }
 
-        // From the city (+X) over the street to the field (-X), a bit to the south (-Z).
-        static Vector3 WayToSun(float hour)
+        // From the city (+X) over the street to the field (-X), a bit to the south (-Z). The hours around the stone in the
+        // park are laid out with this too.
+        public static Vector3 WayToSun(float hour)
         {
             float day = DayRules.Sunset - DayRules.Sunrise, since = Mathf.Repeat(hour - DayRules.Sunrise, 24f);
             float turn = since < day ? since / day : 1f + (since - day) / (24f - day); // 0 to 1 is above the horizon
@@ -252,7 +253,7 @@ namespace Shredmancer.Days
         }
 
         // Under the horizon by day. It passes on the other side of the street.
-        static Vector3 WayToMoon(float hour)
+        public static Vector3 WayToMoon(float hour)
         {
             float night = Mathf.Repeat(MoonDown - MoonUp, 24f), since = Mathf.Repeat(hour - MoonUp, 24f);
             float turn = since < night ? since / night : 1f + (since - night) / (24f - night);

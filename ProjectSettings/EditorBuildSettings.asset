@@ -15,6 +15,12 @@ EditorBuildSettings:
     path: Assets/Scenes/MusicStore.unity
     guid: 994ecc9e122d965499f43d9b77ee39c1
   - enabled: 1
+    path: Assets/Scenes/CoffeeShop.unity
+    guid: c5259ca7b5ff09e44a322a0bece24431
+  - enabled: 1
+    path: Assets/Scenes/Park.unity
+    guid: 18c6061d596c55d438f87a78cd0dc113
+  - enabled: 1
     path: Assets/Scenes/Venue.unity
     guid: 3e370a541744a5f46b915d8061f9ace5
   - enabled: 1

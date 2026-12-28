@@ -20,6 +20,39 @@ namespace Shredmancer.EditorTools
             EditorApplication.delayCall += TidyBuildList;
             EditorBuildSettings.sceneListChanged += TidyBuildList;
             EditorSceneManager.sceneSaved += scene => TidyBuildList();
+            EditorApplication.playModeStateChanged += BuildMissingFirst;
+        }
+
+        static bool triedToBuild; // so a scene that can't be built doesn't keep you from playing
+
+        // Press Play in one of our scenes while another has never been built, and its door would lead nowhere. So this
+        // builds what's missing first, comes back to your scene and then plays it.
+        static void BuildMissingFirst(PlayModeStateChange change)
+        {
+            if (change != PlayModeStateChange.ExitingEditMode || triedToBuild) return;
+            string open = EditorSceneManager.GetActiveScene().path;
+            if (Places.All.All(place => PathOf(place) != open) || Places.All.All(place => File.Exists(PathOf(place)))) return;
+
+            triedToBuild = true;
+            EditorApplication.isPlaying = false;
+            EditorApplication.delayCall += () =>
+            {
+                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) { triedToBuild = false; return; }
+                BuildMissing();
+                EditorSceneManager.OpenScene(open);
+                EditorApplication.isPlaying = true;
+            };
+        }
+
+        static void BuildMissing()
+        {
+            foreach (Places.Place place in Places.All)
+            {
+                if (File.Exists(PathOf(place))) continue;
+                Debug.Log($"[World] Building {place.title}.");
+                EditorApplication.ExecuteMenuItem("Shredmancer/Scenes/" + place.builder);
+            }
+            TidyBuildList();
         }
 
         static string PathOf(Places.Place place) => $"Assets/Scenes/{place.scene}.unity";
@@ -35,14 +68,7 @@ namespace Shredmancer.EditorTools
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
-            foreach (Places.Place place in Places.All)
-            {
-                if (File.Exists(PathOf(place))) continue;
-                Debug.Log($"[World] Building {place.title}.");
-                EditorApplication.ExecuteMenuItem("Shredmancer/Scenes/" + place.builder);
-            }
-            TidyBuildList();
-
+            BuildMissing();
             string first = PathOf(Places.All[0]);
             if (!File.Exists(first))
             {

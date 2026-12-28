@@ -30,9 +30,10 @@ namespace Shredmancer.World
             public UnityEngine.Vector3? place;
             public float turn;
             public string replaces;
+            public float wide = 1.1f; // metres, for a gate. Along the wall if that runs north to south
         }
 
-        public const string Room = "PracticeRoom", Street = "Street", Club = "Venue", Hall = "BigVenue", Store = "MusicStore";
+        public const string Room = "PracticeRoom", Street = "Street", Club = "Venue", Hall = "BigVenue", Store = "MusicStore", Coffee = "CoffeeShop", Park = "Park";
 
         // The tab editor and the Composer share a scene, so going from one to the other is instant (see MusicScreens).
         public const string MusicScene = "TabEditor", Riffs = "Riffs", Songs = "Songs";
@@ -46,6 +47,8 @@ namespace Shredmancer.World
             new Place { scene = Street, group = Walk, title = "The street", about = "28th and Bethel. Everything is a short walk away.", builder = "Create Street Scene" },
             new Place { scene = Street, marker = "House Start", group = Walk, title = "Uncle Jay's house", about = "At the dead end of the street. Yours too.", builder = "Create Street Scene" },
             new Place { scene = Store, group = Walk, title = "Jubilation", about = "Mike Jubal's music store. Sammie at the counter, lessons in the back, loud things in the basement.", builder = "Create Music Store Scene" },
+            new Place { scene = Coffee, group = Walk, title = "The coffee shop", about = "Under your flat. Coffee, espresso, and a microphone nobody is using yet.", builder = "Create Coffee Shop Scene" },
+            new Place { scene = Park, group = Walk, title = "The Park", about = "Two paths, a pond, a stone. Somebody plays guitar on the bridge.", builder = "Create Park Scene" },
             new Place { scene = Club, group = Walk, title = "The Lion's Den", about = "The small club. Sold out since 1987.", crowd = 18, builder = "Create Venue Scene" },
             new Place { scene = Hall, group = Walk, title = "Minotaur's Maze", about = "The big hall, with room for a real crowd.", crowd = 150, builder = "Create Big Venue Scene" },
             new Place { scene = MusicScene, screen = Riffs, group = Music, title = "Riffs", about = "The tab editor. Write a riff, a bass line or a beat.", builder = "Create Tab Editor Scene" },
@@ -67,6 +70,11 @@ namespace Shredmancer.World
             new Door { scene = Street, marker = "Store Door", prompt = "go into Jubilation", toScene = Store, toMarker = "Entrance",
                        place = new UnityEngine.Vector3(-10.3f, 0.12f, -5.3f), turn = 0f, replaces = "try the music store" },
             new Door { scene = Store, marker = "Entrance", prompt = "go outside", toScene = Street, toMarker = "Store Door" },
+            new Door { scene = Street, marker = "Coffee Door", prompt = "go into the coffee shop", toScene = Coffee, toMarker = "Entrance" },
+            new Door { scene = Coffee, marker = "Entrance", prompt = "go outside", toScene = Street, toMarker = "Coffee Door" },
+            new Door { scene = Street, marker = "Park Gate", prompt = "go into the park", toScene = Park, toMarker = "Entrance",
+                       place = new UnityEngine.Vector3(17.2f, 0f, 0f), turn = -90f, wide = 3.6f },
+            new Door { scene = Park, marker = "Entrance", prompt = "go back to the street", toScene = Street, toMarker = "Park Gate", wide = 3.6f },
         };
 
         // Without a screen it's the first one of that scene.

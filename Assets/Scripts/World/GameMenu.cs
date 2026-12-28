@@ -28,7 +28,7 @@ namespace Shredmancer.World
         static readonly Type[] Pausable = { typeof(RoomPlayer), typeof(WindmillGame), typeof(WindmillCamera), typeof(CharacterCreator), typeof(CharacterLineup) };
 
         static readonly Color Orange = new Color(1f, 0.55f, 0.1f), Bone = new Color(0.86f, 0.83f, 0.76f), Grey = new Color(0.6f, 0.6f, 0.6f);
-        const float Left = 190f, RowHeight = 37f, HintSeconds = 6f, FadeSeconds = 0.5f;
+        const float Left = 190f, RowHeight = 34f, HintSeconds = 6f, FadeSeconds = 0.5f;
         const float BarWidth = 560f, SecondsPerFrame = 0.03f; // how long people are made before the bar moves again
 
         class Row
@@ -59,6 +59,8 @@ namespace Shredmancer.World
         // Still true in the frame it closes, so the key that closed it doesn't do something else too.
         // And while something loads, because the old scene is still there behind the loading screen.
         public static bool IsOpen => menu != null && (menu.panel.activeSelf || menu.loading || Time.frameCount == menu.closedFrame);
+
+        public static bool IsLoading => menu != null && menu.loading;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Create()

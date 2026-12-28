@@ -1,0 +1,69 @@
+# What Night-Shift Linda says at the bus stop. Her name is a placeholder too. Change anything you like, it's read again every time.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs.
+# {js}, {price}, {can sell}, {total}, {wants}, {sold}, {paid} and {cash} are filled in by the game.
+# "!sell one" and "!sell all" are what the game does. After those it goes on with "sold".
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== hello
+# CLAUDE WROTE THIS:
+Sit, if you're sitting. The bus isn't coming, I just like to be early for it.
+# CLAUDE WROTE THIS:
+Linda. Night shift. You've got Jay's walk, so I know what you've got.
+-> menu
+
+== hello again
+# CLAUDE WROTE THIS:
+Evening. Or morning. Whichever one you're having.
+-> menu
+
+== menu
+# CLAUDE WROTE THIS:
+Well?
+# CLAUDE WROTE THIS:
+> I've got something for you. -> deal
+# CLAUDE WROTE THIS:
+> Where do you work? -> work
+# CLAUDE WROTE THIS:
+> See you, Linda. -> bye
+
+== deal
+# CLAUDE WROTE THIS:
+{price}, and don't make a face, I know what things cost.
+# CLAUDE WROTE THIS:
+> [can sell] One for {price}. -> !sell one
+# CLAUDE WROTE THIS:
+> [can sell more] {can sell} for {total}. -> !sell all
+# CLAUDE WROTE THIS:
+> [had enough] I've got {js} left. -> enough
+# CLAUDE WROTE THIS:
+> [nothing on you] I'm out. -> nothing
+# CLAUDE WROTE THIS:
+> One second. -> menu
+
+== sold
+# CLAUDE WROTE THIS:
+{paid}, exact change. My feet thank you.
+-> menu
+
+== enough
+# CLAUDE WROTE THIS:
+Two gets me through a shift. Three gets me through a wall.
+-> menu
+
+== nothing
+# CLAUDE WROTE THIS:
+Then we're just two people on a bench. That's fine too.
+-> menu
+
+== work
+# CLAUDE WROTE THIS:
+A building with lights on. I keep them on. Nobody has ever told me what it's for.
+-> menu
+
+== bye
+# CLAUDE WROTE THIS:
+Mind the road. Nothing's on it, but mind it.
+-> end

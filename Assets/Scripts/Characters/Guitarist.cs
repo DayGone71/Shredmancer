@@ -17,6 +17,7 @@ namespace Shredmancer.Characters
         public Transform pick;
         public Transform[] strap;
         public GuitarModel guitar;
+        public Vector3 fist, palm; // the size of the left hand without and with a guitar
 
         [Header("How the guitar hangs")]
         public Vector3 guitarPosition = new Vector3(0.05f, 0.15f, 0.235f); // measured from the hips
@@ -52,11 +53,109 @@ namespace Shredmancer.Characters
         // In the guitar's own space, so a camera can follow it. The height stays the same.
         public Vector3 FrettingHand => new Vector3(hand.x, 0f, GuitarModel.StringHeight);
 
+        // The last few steps of a guitar on its way from somewhere to these hands, or back.
+        Transform rest;          // where it stands when nobody has it, or null when it isn't on its way
+        float moved, moveTime;   // seconds
+        bool puttingDown;
+        System.Action whenMoved;
+
+        public bool Busy => rest != null;
+
+        // Takes the guitar from where it stands. The hands go to it, and it comes along with them.
+        public void PickUp(GuitarModel from, float seconds, System.Action done = null)
+        {
+            Transform place = new GameObject("Where the guitar was").transform;
+            place.SetPositionAndRotation(from.transform.position, from.transform.rotation);
+            Hold(from);
+            StartMove(place, seconds, false, () =>
+            {
+                Destroy(place.gameObject);
+                done?.Invoke();
+            });
+        }
+
+        // Puts it back there and lets go of it.
+        public void PutDown(Transform place, Transform parent, float seconds, System.Action done = null)
+        {
+            StartMove(place, seconds, true, () =>
+            {
+                LetGo(place, parent);
+                done?.Invoke();
+            });
+        }
+
+        // In one go. The arms are free again.
+        public void LetGo(Transform place, Transform parent)
+        {
+            if (guitar == null) return;
+            rest = null;
+            guitar.transform.SetParent(parent, true);
+            guitar.transform.SetPositionAndRotation(place.position, place.rotation);
+            guitar.transform.localScale = Vector3.one;
+            guitar = null;
+            HandsFor(false);
+        }
+
+        void StartMove(Transform place, float seconds, bool down, System.Action done)
+        {
+            rest = place;
+            moved = 0f;
+            moveTime = Mathf.Max(0.01f, seconds);
+            puttingDown = down;
+            whenMoved = done;
+            foreach (Transform piece in strap) piece.gameObject.SetActive(false); // it goes over the head last
+            MoveGuitar(0f);
+        }
+
+        void MoveGuitar(float deltaTime)
+        {
+            moved += deltaTime;
+            float share = Mathf.SmoothStep(0f, 1f, moved / moveTime);
+            if (puttingDown) share = 1f - share;
+            Transform held = guitar.transform;
+            Vector3 there = body.hips.TransformPoint(HangsAt);
+            Quaternion turned = body.hips.rotation * Quaternion.Euler(guitarTilt);
+            held.SetPositionAndRotation(Vector3.Lerp(rest.position, there, share) + Vector3.up * (0.12f * Mathf.Sin(share * Mathf.PI)), Quaternion.Slerp(rest.rotation, turned, share));
+            if (moved < moveTime) return;
+
+            System.Action done = whenMoved;
+            rest = null;
+            whenMoved = null;
+            if (!puttingDown)
+            {
+                held.localPosition = HangsAt;
+                held.localRotation = Quaternion.Euler(guitarTilt);
+                foreach (Transform piece in strap) piece.gameObject.SetActive(true);
+            }
+            done?.Invoke();
+        }
+
+        Vector3 HangsAt => guitarPosition + Vector3.forward * body.bellyDepth;
+
+        // Fingers and a pick are only there while there's something to play.
+        public void HandsFor(bool playing)
+        {
+            body.arms[0].end.localScale = playing ? palm : fist;
+            pick.gameObject.SetActive(playing);
+            foreach (Transform piece in strap) piece.gameObject.SetActive(playing);
+            foreach (WindmillBody.Limb finger in fingers) Show(finger);
+            foreach (WindmillBody.Limb finger in pickFingers) Show(finger);
+            Show(thumb);
+
+            void Show(WindmillBody.Limb finger)
+            {
+                finger.upper.gameObject.SetActive(playing);
+                finger.lower.gameObject.SetActive(playing);
+                finger.end.gameObject.SetActive(playing);
+            }
+        }
+
         public void Hold(GuitarModel newGuitar)
         {
             guitar = newGuitar;
+            if (palm != Vector3.zero) HandsFor(true); // scenes from before this have their hands ready already
             guitar.transform.SetParent(body.hips, false);
-            guitar.transform.localPosition = guitarPosition + Vector3.forward * body.bellyDepth;
+            guitar.transform.localPosition = HangsAt;
             // Tall and short characters play the same size of guitar.
             guitar.transform.localScale = Vector3.one / transform.localScale.x;
             guitar.transform.localRotation = Quaternion.Euler(guitarTilt);
@@ -91,6 +190,7 @@ namespace Shredmancer.Characters
 
         void LateUpdate()
         {
+            if (guitar != null && rest != null) MoveGuitar(Time.deltaTime);
             if (guitar != null) Animate(Time.deltaTime, false);
         }
 

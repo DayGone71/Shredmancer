@@ -1,3 +1,8 @@
+using System.Collections.Generic;
+using System.Text;
+using Shredmancer.Drinks;
+using Shredmancer.Hustle;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -5,9 +10,16 @@ namespace Shredmancer.Characters
 {
     // A place to look at the whole cast. A and D walk along the row, W and S move closer and back,
     // Q and E turn the character around, holding Space makes everyone windmill, 1 to 8 try on the mouths, and F the eyes.
+    // The handmade ones are in the scene, placed by CharacterLineupSetup. Everybody with a name who is made while the game
+    // runs joins them by themselves: the buyers in HustleRules and whoever is behind a counter in DrinkRules.
     public class CharacterLineup : MonoBehaviour
     {
+        public const float Apart = 1.15f; // metres
+        static readonly string[] Faces = { "Resting", "Closed", "Talk", "Ooh", "Ah", "Laugh", "Scream", "Hiss" };
+
         public WindmillBody[] cast;
+        public string[] about;                // who they are, in the same order
+        public TMP_Text label;                // name, what they do, and their faces
         public Camera view;
         public int chosen = -1;               // -1 = the whole row
         public float whirlsPerSecond = 1.6f;
@@ -21,6 +33,7 @@ namespace Shredmancer.Characters
 
         void Start()
         {
+            Invite();
             facing = new float[cast.Length];
             for (int i = 0; i < cast.Length; i++) facing[i] = cast[i].transform.eulerAngles.y;
             born = new Eyes[cast.Length];
@@ -31,7 +44,41 @@ namespace Shredmancer.Characters
                 if (born[i] != null) bornWith[i] = born[i].look.family;
             }
             MoveCamera(1f);
+            Describe();
         }
+
+        void Invite()
+        {
+            var everyone = new List<WindmillBody>(cast);
+            var roles = new List<string>(about ?? new string[0]);
+            while (roles.Count < everyone.Count) roles.Add("");
+            if (PersonBuilder.Ready)
+            {
+                foreach (HustleRules.Customer customer in HustleRules.Customers)
+                    if (customer.look != null) Add(customer.look(), "Semi-special, buys Js");
+                foreach (DrinkRules.Counter counter in DrinkRules.Counters)
+                    if (counter.look != null) Add(counter.look(), "Stand-in at the bar, no name yet");
+            }
+            else Debug.LogWarning("[Lineup] Only the handmade cast is here. For the others, run Shredmancer > Refresh Person Parts.");
+            cast = everyone.ToArray();
+            about = roles.ToArray();
+            for (int i = 0; i < cast.Length; i++) cast[i].transform.position = Place(i, cast.Length);
+            foreach (WindmillBody body in cast) // hair remembers where it grew
+            {
+                foreach (HairLocks hair in body.GetComponentsInChildren<HairLocks>()) hair.Restart();
+                foreach (HairTail tail in body.GetComponentsInChildren<HairTail>()) tail.Restart();
+                foreach (HairStrands hair in body.GetComponentsInChildren<HairStrands>()) hair.Restart();
+            }
+
+            void Add(PersonRecipe recipe, string role)
+            {
+                everyone.Add(PersonBuilder.Build(recipe));
+                roles.Add(role);
+            }
+        }
+
+        // From left to right on screen. The camera looks along -Z, so that is from +X to -X.
+        public static Vector3 Place(int i, int of) => new Vector3(((of - 1) * 0.5f - i) * Apart, 0f, 0f);
 
         void Update()
         {
@@ -69,6 +116,7 @@ namespace Shredmancer.Characters
                 var mouth = cast[i].GetComponentInChildren<Mouth>();
                 if (mouth != null) mouth.Show(shape);
             }
+            Describe();
         }
 
         // Goes through every bloodline, and then back to the eyes they were born with.
@@ -81,6 +129,7 @@ namespace Shredmancer.Characters
                 if (born[i] == null || chosen >= 0 && i != chosen) continue;
                 born[i].Turn(eyes == 0 ? bornWith[i] : (EyeFamily)(eyes - 1));
             }
+            Describe();
         }
 
         void Choose(int next)
@@ -88,13 +137,48 @@ namespace Shredmancer.Characters
             if (chosen >= 0) cast[chosen].transform.rotation = Quaternion.Euler(0f, facing[chosen], 0f);
             spin = 0f;
             chosen = Mathf.Clamp(next, -1, cast.Length - 1);
+            Describe();
+        }
+
+        void Describe()
+        {
+            if (label == null) return;
+            if (chosen < 0)
+            {
+                label.text = $"<size=140%>The cast</size>\n{cast.Length} people\n{FaceList(null)}";
+                return;
+            }
+            string eyesNow = born[chosen] != null ? $"     Eyes: {born[chosen].look.family}" : "";
+            label.text = $"<size=140%>{cast[chosen].name}</size>     {chosen + 1} of {cast.Length}\n{about[chosen]}{eyesNow}\n{FaceList(cast[chosen].GetComponentInChildren<Mouth>())}";
+        }
+
+        // Every face somebody has, by its own name, with the one they're making lit up. The names are those of the pictures:
+        // "Lizzy Growl" is the growl of Lizzy.
+        static string FaceList(Mouth mouth)
+        {
+            var list = new StringBuilder();
+            for (int i = 0; i < Faces.Length; i++)
+            {
+                string face = Faces[i];
+                if (mouth != null)
+                {
+                    Texture2D[] pictures = mouth.set.pictures;
+                    if (i >= pictures.Length || pictures[i] == null) continue;
+                    if (i > 0) face = pictures[i].name.Substring(pictures[i].name.LastIndexOf(' ') + 1);
+                }
+                if (list.Length > 0) list.Append("     ");
+                bool now = mouth != null && (int)mouth.shape == i;
+                list.Append(now ? "<color=#FFC857>" : "").Append(i + 1).Append("  ").Append(face).Append(now ? "</color>" : "");
+            }
+            return list.ToString();
         }
 
         void MoveCamera(float share)
         {
             // Face height when close, the middle of the body from further away.
             Vector3 aim = new Vector3(0f, 1.05f, 0f);
-            float back = 7.4f;
+            // Far enough back for the whole row, however wide the window is.
+            float back = Mathf.Max(7.4f, (cast.Length * 0.5f * Apart + 0.4f) / (Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad) * view.aspect));
             if (chosen >= 0)
             {
                 WindmillBody body = cast[chosen];

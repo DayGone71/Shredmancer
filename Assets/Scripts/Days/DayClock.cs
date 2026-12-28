@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Shredmancer.Bodies;
 using Shredmancer.Gig;
+using Shredmancer.Outdoors;
 using Shredmancer.Room;
 using Shredmancer.Talk;
 using Shredmancer.Venue;
@@ -89,6 +90,18 @@ namespace Shredmancer.Days
             clock.woken = false;
         }
 
+        // The hours until then are gone, and you were out for all of them. It's not a night's rest. See Drinks/Blackout.
+        public static void SkipTo(double until)
+        {
+            if (clock != null) clock.StopRace(!clock.waiting);
+            PlayerSave save = PlayerSave.Current;
+            if (until <= save.time) return;
+            PlayerBody.Sleep(until - save.time);
+            save.time = save.wokeAt = until;
+            save.rested = false;
+            save.Save();
+        }
+
         // ---------- Starting, and new scenes ----------
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -156,6 +169,9 @@ namespace Shredmancer.Days
                 .Add(8, "be tired", () => Feel(false, BodyRules.TiredBelow - 5f));
         }
 
+        // For the notepad of other places too: time flies until it's that hour.
+        public static void WaitUntil(float hour) => clock.JumpTo(hour);
+
         void JumpTo(float hour) => Race(DayRules.Next(Now, hour), true);
 
         static void Feel(bool rested, float energy)
@@ -198,7 +214,7 @@ namespace Shredmancer.Days
         }
 
         bool IsWalking => player != null && player.isActiveAndEnabled && !player.hud.Panel.IsOpen;
-        bool IsPlaying => band != null && band.Playing;
+        bool IsPlaying => band != null && band.Playing || Busking.IsPlaying;
         bool TimeGoesBy => LivePerformance.Eyes != null ? IsPlaying : IsWalking && TalkScreen.Current == null;
         float MinutesPerHour => IsPlaying ? DayRules.NightMinutesPerHour : DayRules.MinutesPerHour(Hour); // music never gets rushed
 

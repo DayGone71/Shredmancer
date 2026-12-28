@@ -1,0 +1,116 @@
+# What Uncle Jay says on his couch. Change anything you like, it's read again every time.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs.
+# {js}, {room}, {most}, {a day}, {left}, {can take}, {taken} and {cash} are filled in by the game.
+# His cut of the Js is the rent (that part is dDd's). He only talks about it, nothing is collected yet.
+# "!take one" and "!take all" are what the game does. After those it goes on with "taken".
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== hello
+# CLAUDE WROTE THIS:
+There they are. Come in, shut the door, you're letting the smell out.
+# CLAUDE WROTE THIS:
+Ribs. Fourteen hours. Don't touch the smoker, don't look at the smoker.
+# CLAUDE WROTE THIS:
+You're family, so I'll say it once. I got a little garden business. You got legs. The street's got money.
+-> menu
+
+== hello again
+# CLAUDE WROTE THIS:
+Hey, kid. You eat yet?
+-> menu
+
+== menu
+# CLAUDE WROTE THIS:
+What do you need?
+# CLAUDE WROTE THIS:
+> About the Js. -> js
+# CLAUDE WROTE THIS:
+> Who's buying? -> buyers
+# CLAUDE WROTE THIS:
+> What's your cut? -> cut
+# CLAUDE WROTE THIS:
+> What's cooking? -> cooking
+# CLAUDE WROTE THIS:
+> Nothing, Jay. -> bye
+
+== js
+# CLAUDE WROTE THIS:
+You're holding {js}. {most} is the most I want on you. Past that it's not a favor, it's a career.
+# CLAUDE WROTE THIS:
+> [can take] Give me one. -> !take one
+# CLAUDE WROTE THIS:
+> [can take more] Give me {can take}. -> !take all
+# CLAUDE WROTE THIS:
+> [pockets full] I'm full. -> full
+# CLAUDE WROTE THIS:
+> [done today] Got any more? -> done
+# CLAUDE WROTE THIS:
+> Never mind. -> menu
+
+== taken
+# CLAUDE WROTE THIS:
+Here. That's {js} on you now, and {left} left in the tin for today.
+-> menu
+
+== full
+# CLAUDE WROTE THIS:
+Then what are you doing on my carpet? Go for a walk.
+-> menu
+
+== done
+# CLAUDE WROTE THIS:
+That was {a day}. That's the day. Tomorrow's got its own {a day}.
+-> menu
+
+== buyers
+# CLAUDE WROTE THIS:
+Who do you want to know about?
+# CLAUDE WROTE THIS:
+> [not met sledge] Who do I start with? -> sledge
+# CLAUDE WROTE THIS:
+> [met sledge] I met Sledge. -> met sledge
+# CLAUDE WROTE THIS:
+> Anybody else? -> others
+# CLAUDE WROTE THIS:
+> Got it. -> menu
+
+== sledge
+# CLAUDE WROTE THIS:
+Sledge Jackson. Out the door, all the way down, past the big hall, where the street gives up.
+# CLAUDE WROTE THIS:
+Tall kid, flannel, hair like a wet dog in a good mood. You'll hear him before you see him.
+-> buyers
+
+== met sledge
+# CLAUDE WROTE THIS:
+Good kid. Pays every time. Plays guitar like he owes it money.
+-> buyers
+
+== others
+# CLAUDE WROTE THIS:
+Lady at the bus stop, afternoons. She works nights, be nice to her.
+# CLAUDE WROTE THIS:
+And there's a fella outside The Lion's Den once it gets dark. Count the money twice with that one.
+-> buyers
+
+== cut
+# CLAUDE WROTE THIS:
+What they pay you is yours. My cut's the rent.
+# CLAUDE WROTE THIS:
+You help with that, you got a bed, a fridge and an uncle. Best deal on the block.
+-> menu
+
+== cooking
+# CLAUDE WROTE THIS:
+Ribs, beans, and the corn thing your aunt won't give me the recipe for.
+# CLAUDE WROTE THIS:
+Low and slow. You rush it, it gets tough. That's not about ribs, but it's also about ribs.
+-> menu
+
+== bye
+# CLAUDE WROTE THIS:
+Alright. Jacket. Phone. Don't run, people who run get looked at.
+-> end

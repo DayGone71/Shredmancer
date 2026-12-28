@@ -231,7 +231,7 @@ namespace Shredmancer.Characters
             }
         }
 
-        internal static Transform Pivot(string name, Transform parent, Vector3 position)
+        public static Transform Pivot(string name, Transform parent, Vector3 position)
         {
             Transform pivot = new GameObject(name).transform;
             pivot.SetParent(parent, false);

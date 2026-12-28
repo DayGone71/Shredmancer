@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Shredmancer.EditorTools
 {
     // Sets up the textures, makes the materials, and builds the characters.
-    public static class CharacterFactory
+    public static partial class CharacterFactory
     {
         const string Root = "Assets/Characters/";
         const string Generated = Root + "Generated/";
@@ -234,10 +234,10 @@ namespace Shredmancer.EditorTools
         }
 
         // Sammie Rockbottom runs the counter at Jubilation, and can play whatever a band is missing.
-        // Short, round and solid, with a tin whistle through her bun and a gap between her teeth.
+        // Round and solid, with a tin whistle through her bun and a gap between her teeth.
         public static WindmillBody SammieRockbottom()
         {
-            var shape = new BodyShape(height: 1.0f, torso: 1.02f, shoulders: 0.92f, waist: 0.80f, hips: 1.46f, arms: 1.12f, legs: 1.42f,
+            var shape = new BodyShape(height: 1.105f, torso: 1.02f, shoulders: 0.92f, waist: 0.80f, hips: 1.46f, arms: 1.12f, legs: 1.42f,
                 belly: 0.16f, glutes: 0.55f, bust: 0.62f, legLength: 0.97f, neck: 0.80f, head: 1.02f);
             Material head = Face("Sammie Open Face", "SammieRockbottom/SammieRockbottom_NoMouth_BaseColor.png", "SammieRockbottom/SammieRockbottom_NoMouth_Normal.png", 0.3f);
             Material skin = Plain("Sammie Skin", new Color(0.62f, 0.40f, 0.275f), 0f, 0.3f);

@@ -22,6 +22,8 @@ namespace Shredmancer.Gear
         public float scaleLength = 0.66f, bridgeX = 0.07f;
         public float spacingAtNut = 0.0098f, spacingAtBridge = 0.0118f;
         public float stringThickness = 1f;
+        public float bodyBack = -0.0225f; // how deep the body goes
+        public bool acoustic;             // a sound hole instead of pickups and knobs
         public float neckEnd = -0.06f; // how far the neck reaches into the body
     }
 
@@ -73,6 +75,19 @@ namespace Shredmancer.Gear
             headstock = Points(0f, 0.032f, -0.035f, 0.030f, -0.030f, 0.074f, -0.075f, 0.084f, -0.135f, 0.056f, -0.235f, 0f,
                                -0.135f, -0.056f, -0.075f, -0.084f, -0.030f, -0.074f, -0.035f, -0.030f, 0f, -0.032f),
             strapHorn = new Vector2(-0.235f, 0.120f), strapTail = new Vector2(0.255f, 0.02f),
+        };
+
+        // The busker's. You can't choose it either, only borrow it.
+        public static readonly GuitarPreset Acoustic = new GuitarPreset
+        {
+            name = "Park Acoustic", frets = 20, roundBody = true, bareHeadstock = true, threeAndThree = true, acoustic = true,
+            scaleLength = 0.65f, bridgeX = 0.075f, bodyBack = -0.055f, neckEnd = -0.2f,
+            accent = new Color(0.16f, 0.11f, 0.08f),
+            body = Points(-0.215f, 0.05f, -0.205f, 0.115f, -0.165f, 0.142f, -0.11f, 0.14f, -0.045f, 0.122f, 0.02f, 0.134f, 0.10f, 0.176f, 0.19f, 0.188f,
+                          0.255f, 0.15f, 0.283f, 0.06f, 0.283f, -0.06f, 0.255f, -0.15f, 0.19f, -0.188f, 0.10f, -0.176f, 0.02f, -0.134f, -0.045f, -0.122f,
+                          -0.11f, -0.14f, -0.165f, -0.142f, -0.205f, -0.115f, -0.215f, -0.05f),
+            headstock = Points(0f, 0.032f, -0.03f, 0.04f, -0.185f, 0.036f, -0.185f, -0.036f, -0.03f, -0.04f, 0f, -0.032f),
+            strapHorn = new Vector2(-0.205f, 0.09f), strapTail = new Vector2(0.28f, 0.02f),
         };
 
         // A round moon with a round bite out of the neck side. The points are pulled out into horns, the upper one longest.

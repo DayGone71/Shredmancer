@@ -19,7 +19,8 @@ namespace Shredmancer.Characters
             float hand = 1f / root.localScale.x;
 
             // The fretting hand is a flat palm instead of a fist, so it fits behind the neck.
-            body.arms[0].end.localScale = new Vector3(0.115f, 0.085f, 0.075f) * hand;
+            guitarist.fist = body.arms[0].end.localScale;
+            guitarist.palm = body.arms[0].end.localScale = new Vector3(0.115f, 0.085f, 0.075f) * hand;
 
             guitarist.fingers = new WindmillBody.Limb[4];
             for (int i = 0; i < 4; i++) guitarist.fingers[i] = Finger("Finger " + (i + 1), root, skin, (i == 3 ? 0.0085f : 0.010f) * hand);

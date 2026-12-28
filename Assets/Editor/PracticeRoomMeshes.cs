@@ -194,6 +194,17 @@ namespace Shredmancer.EditorTools
                 }
             }
 
+            // Like Grid, but seen from the other side.
+            public void GridBack(int columns, int rows, int first)
+            {
+                for (int r = 0; r < rows; r++)
+                for (int c = 0; c < columns; c++)
+                {
+                    int a = first + r * (columns + 1) + c;
+                    Square(a, a + 1, a + columns + 2, a + columns + 1);
+                }
+            }
+
             // Like Grid, but the last column joins up with the first.
             public void Ring(int columns, int rows, int first)
             {

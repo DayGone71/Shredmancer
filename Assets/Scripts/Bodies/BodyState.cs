@@ -17,6 +17,7 @@ namespace Shredmancer.Bodies
         public float buzz;
         public float smokeLeft;                        // hours that the last smoke still works
         public float jLeft, foodOwed;                  // hours that a J still holds off hunger, and the food it will cost
+        public float wiredLeft, energyOwed, jitters;   // hours that a coffee still works, the energy it will cost, and the calm you miss meanwhile
         public float calm = BodyRules.StartCalm;       // trained
 
         // Outside

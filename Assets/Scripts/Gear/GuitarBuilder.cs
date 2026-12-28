@@ -32,7 +32,7 @@ namespace Shredmancer.Gear
             void Plank(string part, Vector2[] outline, float back, float front, Material material, float x = 0f) =>
                 GearParts.FromMesh(keepMesh(GearMeshes.Plank(preset.name + " " + part, outline, back, front)), root, material, new Vector3(x, 0f, 0f));
 
-            Plank("Body", preset.roundBody ? GearMeshes.Smooth(preset.body) : preset.body, -BodyFront, BodyFront, look.body);
+            Plank("Body", preset.roundBody ? GearMeshes.Smooth(preset.body) : preset.body, preset.bodyBack, BodyFront, look.body);
 
             float nut = guitar.NutX;
             float boardEnd = guitar.FretX(preset.frets) + 0.012f;
@@ -93,7 +93,15 @@ namespace Shredmancer.Gear
                 }
             }
 
-            for (int i = 0; i < 2; i++)
+            if (preset.acoustic)
+            {
+                Vector3 hole = new Vector3(boardEnd + 0.055f, 0f, BodyFront);
+                GearParts.Rod("Rosette", root, look.accent, hole, hole + Vector3.forward * 0.001f, 0.062f);
+                GearParts.Rod("Sound hole", root, look.dark, hole, hole + Vector3.forward * 0.002f, 0.05f);
+                GearParts.Shape(PrimitiveType.Cube, "Bridge plate", root, look.accent, new Vector3(bridge + 0.012f, 0f, BodyFront), new Vector3(0.036f, 0.16f, 0.01f));
+            }
+
+            for (int i = 0; i < 2 && !preset.acoustic; i++)
             {
                 var foot = new Vector3(0.115f + i * 0.045f, -0.085f - i * 0.02f, BodyFront);
                 if (preset.threeAndThree) foot = new Vector3(0.14f + i * 0.05f, -0.075f - i * 0.03f, BodyFront);

@@ -1,0 +1,75 @@
+# What Lizzy Sparks says at the Coffee Shop. Change anything you like, it's read again every time.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs. What coffee costs and does is in Scripts/Drinks/DrinkRules.cs.
+# {price coffee}, {price espresso} and {cash} are filled in by the game.
+# After "!buy coffee" the game goes on with "coffee", and after "!buy espresso" with "espresso". After that it's "menu" again.
+# Lizzy is bright, and nobody would guess what that voice can do. Open mics and asking Lizzy to sing aren't built yet, so it's only hinted at.
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== hello
+# CLAUDE WROTE THIS:
+Hi! You're upstairs! I'm Lizzy, I'm downstairs!
+# CLAUDE WROTE THIS:
+I can hear you practice. Don't stop. The cups like it.
+-> menu
+
+== hello again
+# CLAUDE WROTE THIS:
+Upstairs! You're back!
+-> menu
+
+== menu
+# CLAUDE WROTE THIS:
+What can I get you?
+# CLAUDE WROTE THIS:
+> [can pay coffee] Coffee. {price coffee} -> !buy coffee
+# CLAUDE WROTE THIS:
+> [can pay espresso] Espresso. {price espresso} -> !buy espresso
+# CLAUDE WROTE THIS:
+> [broke] What's free? -> broke
+# CLAUDE WROTE THIS:
+> What's the difference? -> difference
+# CLAUDE WROTE THIS:
+> What's the microphone for? -> microphone
+# CLAUDE WROTE THIS:
+> What's the black badge? -> badge
+# CLAUDE WROTE THIS:
+> Nothing, thanks. -> bye
+
+== coffee
+# CLAUDE WROTE THIS:
+Careful, it's hot! Also it's a loan!
+
+== espresso
+# CLAUDE WROTE THIS:
+Tiny cup! Terrible idea! Enjoy!
+
+== difference
+# CLAUDE WROTE THIS:
+Coffee holds your hand for three hours. Espresso pushes you down the stairs, but you get there faster!
+# CLAUDE WROTE THIS:
+You pay them both back later. Nobody ever asks me about that part.
+-> menu
+
+== microphone
+# CLAUDE WROTE THIS:
+Open mic! There's no night for it yet, but there's a stool, and I believe in the stool.
+# CLAUDE WROTE THIS:
+I only sing when I close up. The upstairs neighbor thought it was the pipes.
+-> menu
+
+== badge
+# CLAUDE WROTE THIS:
+Oh, that's my favorite band! It says... well, it says something. They're very sweet people.
+-> menu
+
+== broke
+# CLAUDE WROTE THIS:
+Water! And any chair you like, until eleven!
+-> menu
+
+== bye
+# CLAUDE WROTE THIS:
+Okay, bye! Mind the step!

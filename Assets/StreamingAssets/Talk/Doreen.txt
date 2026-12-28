@@ -1,0 +1,69 @@
+# What Duck-Pond Doreen says on her bench at the pond. Her name is a placeholder too. Change anything you like, it's read again every time.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs.
+# {js}, {price}, {can sell}, {total}, {wants}, {sold}, {paid} and {cash} are filled in by the game.
+# "!sell one" and "!sell all" are what the game does. After those it goes on with "sold".
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== hello
+# CLAUDE WROTE THIS:
+Sit still a second. The small one's deciding about you.
+# CLAUDE WROTE THIS:
+He likes you. Doreen. That's me, not the duck. The duck is Gene.
+-> menu
+
+== hello again
+# CLAUDE WROTE THIS:
+Gene said you'd be back.
+-> menu
+
+== menu
+# CLAUDE WROTE THIS:
+What have you got?
+# CLAUDE WROTE THIS:
+> I've got something for you. -> deal
+# CLAUDE WROTE THIS:
+> Do the ducks all have names? -> ducks
+# CLAUDE WROTE THIS:
+> See you around. -> bye
+
+== deal
+# CLAUDE WROTE THIS:
+{price}? It's for my knees. The other thing it does is a bonus.
+# CLAUDE WROTE THIS:
+> [can sell] One for {price}. -> !sell one
+# CLAUDE WROTE THIS:
+> [can sell more] {can sell} for {total}. -> !sell all
+# CLAUDE WROTE THIS:
+> [had enough] I've got {js} left. -> enough
+# CLAUDE WROTE THIS:
+> [nothing on you] I'm out. -> nothing
+# CLAUDE WROTE THIS:
+> Never mind. -> menu
+
+== sold
+# CLAUDE WROTE THIS:
+{paid}, and not a word to Gene.
+-> menu
+
+== enough
+# CLAUDE WROTE THIS:
+Two's plenty. After two I start telling them my problems.
+-> menu
+
+== nothing
+# CLAUDE WROTE THIS:
+Then you're just company. That's all right.
+-> menu
+
+== ducks
+# CLAUDE WROTE THIS:
+All of them. Gene, Cozy, Buddy, Neil, Ginger. And Philthy, he's the one that bites.
+-> menu
+
+== bye
+# CLAUDE WROTE THIS:
+Mind the geese. We don't have any. Mind them anyway.
+-> end

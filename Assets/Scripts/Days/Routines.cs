@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Shredmancer.Characters;
+using Shredmancer.Drinks;
+using Shredmancer.Hustle;
 using Shredmancer.Lessons;
 using Shredmancer.Room;
 using Shredmancer.Store;
@@ -28,6 +30,7 @@ namespace Shredmancer.Days
         {
             public string name;
             public Type spot;     // the script you talk to them through
+            public string called; // the object that has it, if more people use the same script
             public string body;   // the object that's them, if that isn't the one with the script
             public Stop[] stops;
         }
@@ -50,6 +53,45 @@ namespace Shredmancer.Days
                 name = "Vargoth", spot = typeof(VargothSpot),
                 stops = new[] { new Stop { scene = Places.Room, from = 17f, to = 9f, wait = "Vargoth is off work" } }
             },
+
+            new Person // open to close, until there's somebody else to do it
+            {
+                name = "Lizzy Sparks", spot = typeof(OrderSpot), called = "Order: coffee",
+                stops = new[] { new Stop { scene = Places.Coffee, from = 7f, to = 23f } }
+            },
+
+            // Uncle Jay isn't in here because he's always on his couch.
+            new Person
+            {
+                name = "Sledge Jackson", spot = typeof(BuyerSpot), called = "Buyer: sledge",
+                stops = new[] { new Stop { scene = Places.Street, from = 11f, to = 2f, wait = "Sledge is out on the street" } }
+            },
+            new Person // on her way to work
+            {
+                name = "Night-Shift Linda", spot = typeof(BuyerSpot), called = "Buyer: linda",
+                stops = new[] { new Stop { scene = Places.Street, from = 14f, to = 20f } }
+            },
+            new Person
+            {
+                name = "Two-Beer Todd", spot = typeof(BuyerSpot), called = "Buyer: todd",
+                stops = new[] { new Stop { scene = Places.Street, from = 18f, to = 2f } }
+            },
+            // Leo Pitt comes and goes by himself, because you can watch him do it. See Outdoors/Busker.
+            new Person
+            {
+                name = "Duck-Pond Doreen", spot = typeof(BuyerSpot), called = "Buyer: doreen",
+                stops = new[] { new Stop { scene = Places.Park, from = 8f, to = 17f } }
+            },
+            new Person
+            {
+                name = "Hacky-Sack Hank", spot = typeof(BuyerSpot), called = "Buyer: hank",
+                stops = new[] { new Stop { scene = Places.Park, from = 12f, to = 20f } }
+            },
+            new Person
+            {
+                name = "Midnight Marv", spot = typeof(BuyerSpot), called = "Buyer: marv",
+                stops = new[] { new Stop { scene = Places.Park, from = 21f, to = 4f } }
+            },
         };
 
         class Here
@@ -71,7 +113,7 @@ namespace Shredmancer.Days
             foreach (Person person in All)
             {
                 if (Array.TrueForAll(person.stops, stop => stop.scene != scene)) continue;
-                var found = UnityEngine.Object.FindFirstObjectByType(person.spot, FindObjectsInactive.Include) as MonoBehaviour;
+                MonoBehaviour found = Find(person);
                 if (found == null) continue;
                 var one = new Here { person = person };
                 GameObject body = person.body != null ? GameObject.Find(person.body) : BodyOf(found);
@@ -82,10 +124,18 @@ namespace Shredmancer.Days
             }
         }
 
+        static MonoBehaviour Find(Person person)
+        {
+            foreach (UnityEngine.Object one in UnityEngine.Object.FindObjectsByType(person.spot, FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (person.called == null || one.name == person.called) return one as MonoBehaviour;
+            return null;
+        }
+
         static GameObject BodyOf(MonoBehaviour spot)
         {
             if (spot is VargothSpot vargoth) return vargoth.body.gameObject;
             if (spot is SammieSpot sammie) return sammie.body.gameObject;
+            if (spot is PersonSpot somebody && somebody.body != null) return somebody.body.gameObject;
             return spot.gameObject;
         }
 

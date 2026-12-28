@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d98beadf10c448f42b5e970d393f9180, type: 3}
+  m_Name: Sledge Mouths
+  m_EditorClassIdentifier: Assembly-CSharp::Shredmancer.Characters.MouthSet
+  pictures:
+  - {fileID: 2800000, guid: bea7c7e0b90cd514e9118a784c18363b, type: 3}
+  - {fileID: 2800000, guid: 0ce94eff0cada7f4bbd3ca5c43e76c98, type: 3}
+  - {fileID: 2800000, guid: 901431d0f7fc0154ba9a9f5126c36939, type: 3}
+  - {fileID: 2800000, guid: edb32abd1d8d3044d8f733da78f94a2b, type: 3}
+  - {fileID: 2800000, guid: 8141e033806aafc4291b76fed830baaa, type: 3}
+  - {fileID: 2800000, guid: d44f1df525288ef449251626df4837f2, type: 3}
+  - {fileID: 2800000, guid: d0d9e19ef2c95bd478cda1167da8df96, type: 3}
+  lipDrop: []
+  chuckle: 0

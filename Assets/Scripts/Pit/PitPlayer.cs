@@ -68,6 +68,7 @@ namespace Shredmancer.Pit
             player = GetComponent<RoomPlayer>();
             body = GetComponent<CharacterController>();
             walkSpeed = player.walkSpeed;
+            player.runsByItself = false; // in a crowd there's more to it, see Pace
             radius = 0.3f;
 
             neck = new GameObject("Neck").transform;

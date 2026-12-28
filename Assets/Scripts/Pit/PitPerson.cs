@@ -63,7 +63,7 @@ namespace Shredmancer.Pit
         {
             velocity += change;
             if (IsDown) return;
-            balance -= change.magnitude * violence * Random.Range(0.75f, 1.25f) * pit.tippiness / Footing * (by != null ? by.Roughness : 1f);
+            balance -= change.magnitude * violence * Random.Range(0.75f, 1.25f) * (pit.tippiness + 0.05f * pit.Rowdy) / Footing * (by != null ? by.Roughness : 1f);
             if (balance > 0f) return;
             flooredBy = by;
             helper = null;

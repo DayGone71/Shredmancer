@@ -1,0 +1,69 @@
+# What Two-Beer Todd says outside The Lion's Den. His name is a placeholder too. Change anything you like, it's read again every time.
+# How it works is explained at the top of Scripts/Talk/TalkScript.cs.
+# {js}, {price}, {can sell}, {total}, {wants}, {sold}, {paid} and {cash} are filled in by the game.
+# "!sell one" and "!sell all" are what the game does. After those it goes on with "sold".
+#
+# Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
+# Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
+# The flags never show in the game.
+
+== hello
+# CLAUDE WROTE THIS:
+Heyyy. Do I owe you money, or do you owe me money?
+# CLAUDE WROTE THIS:
+Todd. They call me Two-Beer Todd. Because of how many I say I had.
+-> menu
+
+== hello again
+# CLAUDE WROTE THIS:
+There's my best friend. What's your name again?
+-> menu
+
+== menu
+# CLAUDE WROTE THIS:
+What's the word?
+# CLAUDE WROTE THIS:
+> I've got something for you. -> deal
+# CLAUDE WROTE THIS:
+> Who's playing tonight? -> tonight
+# CLAUDE WROTE THIS:
+> Night, Todd. -> bye
+
+== deal
+# CLAUDE WROTE THIS:
+{price}? Yeah. Yeah, yeah. Which pocket was it. Okay.
+# CLAUDE WROTE THIS:
+> [can sell] One for {price}. -> !sell one
+# CLAUDE WROTE THIS:
+> [can sell more] {can sell} for {total}. -> !sell all
+# CLAUDE WROTE THIS:
+> [had enough] I've got {js} left. -> enough
+# CLAUDE WROTE THIS:
+> [nothing on you] I'm empty. -> nothing
+# CLAUDE WROTE THIS:
+> Forget it. -> menu
+
+== sold
+# CLAUDE WROTE THIS:
+{paid}. Count it. No, don't, I believe in me.
+-> menu
+
+== enough
+# CLAUDE WROTE THIS:
+I've already got two. I've got a whole thing with the number two.
+-> menu
+
+== nothing
+# CLAUDE WROTE THIS:
+Aw. Okay. Wanna just stand here?
+-> menu
+
+== tonight
+# CLAUDE WROTE THIS:
+A band. Loud one. I've been listening through this wall since six.
+-> menu
+
+== bye
+# CLAUDE WROTE THIS:
+If anybody asks, two.
+-> end

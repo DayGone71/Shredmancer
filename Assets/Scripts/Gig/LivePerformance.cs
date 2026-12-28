@@ -51,8 +51,8 @@ namespace Shredmancer.Gig
         public string LastSong { get; private set; } = "";
 
         // Where you're looking from while you're on stage, null when you're not. For whoever has to know
-        // what's in view, like the crowd.
-        public static Transform Eyes { get; private set; }
+        // what's in view, like the crowd. Playing on the bridge in the park sets it too (see Outdoors/Busking).
+        public static Transform Eyes { get; internal set; }
 
         public static LivePerformance Create(BandShow band)
         {

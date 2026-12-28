@@ -22,6 +22,13 @@ namespace Shredmancer.Characters
         Action arrived;
 
         public bool Walking => points != null;
+        public float ArmSwing => Mathf.Cos(phase) * amount; // -1 to 1: how far the right hand is ahead of the left
+
+        public void Stop()
+        {
+            points = null;
+            arrived = null;
+        }
 
         public void Go(Vector3[] way, float yawAtTheEnd, Action whenThere)
         {
