@@ -17,6 +17,7 @@ namespace Shredmancer.Bodies
         static readonly Color Empty = new Color(0f, 0f, 0f, 0.55f);
         static readonly Color Air = new Color(0.72f, 0.88f, 0.95f), Junk = new Color(0.52f, 0.30f, 0.12f), SoSo = new Color(0.90f, 0.62f, 0.22f), Good = new Color(0.45f, 0.78f, 0.28f), Blood = new Color(0.95f, 0.30f, 0.30f);
         static readonly Color Sober = new Color(1f, 0.62f, 0.74f), Buzzing = new Color(0.56f, 0.26f, 0.82f), Gone = new Color(0.10f, 0.07f, 0.36f);
+        const float CoffeeHurries = 0.9f;
         static readonly Vector2 HeartAt = new Vector2(0.5f, 0.70f); // where the heart is in the picture, so it grows from there
 
         static readonly Dictionary<string, Sprite> loaded = new Dictionary<string, Sprite>();
@@ -80,7 +81,8 @@ namespace Shredmancer.Bodies
             brain.color = Color.Lerp(Numb, BuzzColour(body.buzz), Calling(BodySignal.Buzz));
             brain.color = Color.Lerp(brain.color, Color.white, flashing == null ? 0f : flashing[(int)BodySignal.Buzz] * 0.7f);
 
-            float hurry = Mathf.Clamp01(1f - PlayerBody.CalmNow / 100f) + 1f - PlayerBody.Breath / 100f;
+            // A coffee makes it race for as long as it works.
+            float hurry = Mathf.Clamp01(1f - PlayerBody.CalmNow / 100f) + 1f - PlayerBody.Breath / 100f + (body.wiredLeft > 0f ? CoffeeHurries : 0f);
             beat += Time.deltaTime * Mathf.Lerp(0.8f, 2.4f, hurry * 0.6f);
             float t = beat % 1f; // two thumps and a rest
             beating.localScale = Vector3.one * (1f + 0.16f * Mathf.Exp(-t * 14f) + (t > 0.25f ? 0.10f * Mathf.Exp(-(t - 0.25f) * 14f) : 0f));
@@ -92,6 +94,7 @@ namespace Shredmancer.Bodies
         void Organ(BodySignal signal, Image filling, Image shape, Color colour, Color empty)
         {
             float call = Calling(signal);
+            colour = Color.Lerp(colour, Color.white, flashing == null ? 0f : flashing[(int)signal] * 0.7f);
             filling.color = new Color(colour.r, colour.g, colour.b, call);
             Color throbbing = Bad;
             throbbing.a = 0.75f + 0.25f * Mathf.Sin(Time.time * 7f);

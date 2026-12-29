@@ -28,6 +28,14 @@ namespace Shredmancer.Bodies
         public GlassMarks glass = new GlassMarks(); // what you drew on the mirror
         public double livedUntil = -1; // hours, like DayClock.Now. Below 0: not used yet.
 
+        // The same numbers, to try something out on.
+        public BodyState Copy()
+        {
+            var copy = (BodyState)MemberwiseClone();
+            copy.condition = (float[])condition.Clone();
+            return copy;
+        }
+
         public float this[BodyPart part]
         {
             get => condition[(int)part];

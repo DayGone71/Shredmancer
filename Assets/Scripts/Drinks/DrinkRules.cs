@@ -21,6 +21,7 @@ namespace Shredmancer.Drinks
             public float energy;     // for the coffee: what it lends you
             public float wired;      // hours that it lasts. After that you pay for it.
             public float jitters;    // calm that you miss while it lasts
+            public Vessel vessel;    // what's in your hand
         }
 
         public class Counter
@@ -37,12 +38,12 @@ namespace Shredmancer.Drinks
 
         public static readonly Drink[] Drinks =
         {
-            new Drink { id = "beer", price = 3, hours = 0.15f, buzz = 12f, fills = 2f },
-            new Drink { id = "cold beer", price = 5, hours = 0.15f, buzz = 12f, fills = 2f, breath = 35f },
-            new Drink { id = "stout", price = 6, hours = 0.25f, buzz = 16f, fills = 12f }, // half a meal
-            new Drink { id = "shot", price = 4, buzz = 22f },
-            new Drink { id = "coffee", price = 2, hours = 0.25f, energy = 15f, wired = 3f, jitters = 3f },
-            new Drink { id = "espresso", price = 3, hours = 0.05f, energy = 25f, wired = 2f, jitters = 10f },
+            new Drink { id = "beer", vessel = Vessel.Glass, price = 3, hours = 0.15f, buzz = 12f, fills = 2f },
+            new Drink { id = "cold beer", vessel = Vessel.Bottle, price = 5, hours = 0.15f, buzz = 12f, fills = 2f, breath = 35f },
+            new Drink { id = "stout", vessel = Vessel.StoutGlass, price = 6, hours = 0.25f, buzz = 16f, fills = 12f }, // half a meal
+            new Drink { id = "shot", vessel = Vessel.ShotGlass, price = 4, buzz = 22f },
+            new Drink { id = "coffee", vessel = Vessel.Cup, price = 2, hours = 0.25f, energy = 15f, wired = 3f, jitters = 3f },
+            new Drink { id = "espresso", vessel = Vessel.LittleCup, price = 3, hours = 0.05f, energy = 25f, wired = 2f, jitters = 10f },
         };
 
         static readonly string[] Liquor = { "beer", "cold beer", "stout", "shot" };

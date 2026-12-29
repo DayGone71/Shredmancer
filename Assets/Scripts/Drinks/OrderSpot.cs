@@ -114,8 +114,18 @@ namespace Shredmancer.Drinks
             {
                 if (!Drinking.Buy(drink)) return;
                 player.hud.ShowWallet();
-                if (Drinking.TooMuch) talk.Go("last one", () => talk.Close(() => Blackout.Begin(player)));
-                else talk.Go(drink.id, () => talk.Go(drink.buzz > 0f && PlayerBody.State.buzz >= DrinkRules.WarnedAt ? "careful" : "menu"));
+                // It's in your hand while they say something about it. Then you drink it.
+                bool lastOne = drink.buzz > 0f && Drinking.WouldBeTooMuch(drink);
+                DrinkInHand hand = DrinkInHand.Take(drink);
+                talk.Go(lastOne ? "last one" : drink.id, () =>
+                {
+                    talk.Hide();
+                    hand.Sip(() =>
+                    {
+                        if (Drinking.TooMuch) talk.Close(() => Blackout.Begin(player));
+                        else talk.Go(drink.buzz > 0f && PlayerBody.State.buzz >= DrinkRules.WarnedAt ? "careful" : "menu");
+                    });
+                });
             }
         }
 
