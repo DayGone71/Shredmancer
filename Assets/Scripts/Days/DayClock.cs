@@ -53,6 +53,8 @@ namespace Shredmancer.Days
         float hintLeft;
         float sinceTap = DoubleTap;
         bool hurrying; // T is held
+        bool routinesBehind; // somebody still has to come or go, once you look away
+        int racedAt = -10; // the frame
 
         TMP_Text timeText, dayText;
         Image curtain;
@@ -72,6 +74,12 @@ namespace Shredmancer.Days
 
         // For things you learn from: they go faster when you're rested.
         public static float Effort(float hours) => hours * (IsRested ? DayRules.RestedPractice : IsTired ? DayRules.TiredPractice : 1f);
+
+        // How many times as fast as normal people walk, so they keep up while you hold T or wait.
+        public static float Pace => clock != null && (clock.hurrying || clock.racing && clock.waiting) ? DayRules.HoldSpeed : 1f;
+
+        // Time is flying, or it was a moment ago: be where you should be at this hour, without walking there.
+        public static bool Raced => clock != null && (clock.racing || Time.frameCount - clock.racedAt <= 1);
 
         // You've done something that takes this long. The clock races ahead to catch up.
         public static void Pass(float hours)
@@ -137,6 +145,7 @@ namespace Shredmancer.Days
             band = FindFirstObjectByType<BandShow>();
             routines = null;
             justArrived = true;
+            routinesBehind = false;
             hintLeft = HintSeconds;
             BedSpot.Hang(scene.name);
             SkyOverTime.Hang(scene.name);
@@ -201,6 +210,8 @@ namespace Shredmancer.Days
             else if (!stopped && TimeGoesBy)
                 PlayerSave.Current.time += Time.deltaTime / 60f / MinutesPerHour * (hurrying ? DayRules.HoldSpeed : 1f);
 
+            if (hurrying) routinesBehind = true;
+            if (routinesBehind && IsWalking && !racing && TalkScreen.Current == null && routines != null) routinesBehind = !routines.Follow(Hour, player.eyes);
             if ((int)Now != savedHour && !racing) Save();
             if (hintLeft > 0f && IsWalking) hintLeft -= Time.deltaTime;
             Show();
@@ -245,6 +256,7 @@ namespace Shredmancer.Days
         void KeepRacing()
         {
             raceAge += Time.deltaTime;
+            racedAt = Time.frameCount;
             float share = Mathf.Clamp01(raceAge / raceSeconds);
             PlayerSave.Current.time = raceFrom + (raceTo - raceFrom) * Mathf.SmoothStep(0f, 1f, share);
             if (waiting && TalkScreen.Current == null) routines?.Follow(Hour);
@@ -254,6 +266,7 @@ namespace Shredmancer.Days
         void StopRace(bool atTheEnd = false)
         {
             if (!racing) return;
+            racedAt = Time.frameCount;
             if (atTheEnd) PlayerSave.Current.time = raceTo;
             if (waiting && TalkScreen.Current == null) routines?.Follow(Hour);
             racing = waiting = false;

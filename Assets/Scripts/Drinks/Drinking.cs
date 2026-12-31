@@ -27,6 +27,7 @@ namespace Shredmancer.Drinks
         {
             using BodyLog.Scope log = BodyLog.During(char.ToUpperInvariant(drink.id[0]) + drink.id.Substring(1));
             if (drink.buzz > 0f) PlayerBody.Drink(drink.buzz);
+            TooMuch = PlayerBody.State.buzz >= DrinkRules.BlackoutAt;
             if (drink.fills > 0f) PlayerBody.Eat(drink.fills, PlayerBody.State.foodQuality);
             if (drink.breath > 0f) PlayerBody.CatchBreath(drink.breath);
             if (drink.energy > 0f) PlayerBody.Coffee(drink.energy, drink.wired, drink.jitters);
@@ -34,7 +35,8 @@ namespace Shredmancer.Drinks
         }
 
         public static bool WouldBeTooMuch(DrinkRules.Drink drink) => PlayerBody.State.buzz + drink.buzz >= DrinkRules.BlackoutAt;
-        public static bool TooMuch => PlayerBody.State.buzz >= DrinkRules.BlackoutAt;
+        // Whether the last one was one too many. It's decided as it goes down: a moment later some of it has worn off.
+        public static bool TooMuch { get; private set; }
 
         // ---------- A round for everybody ----------
 

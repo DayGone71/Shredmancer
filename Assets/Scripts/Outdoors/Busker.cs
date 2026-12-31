@@ -41,7 +41,8 @@ namespace Shredmancer.Outdoors
         CapsuleCollider block;
         Transform spot, rest;
         int next;
-        float left, lastHour; // seconds of this piece or this pause
+        float walk; // metres from outside the gate to his guitar
+        float left; // seconds of this piece or this pause
         double beatsPerSecond = 1.5;
 
         void Start()
@@ -49,6 +50,7 @@ namespace Shredmancer.Outdoors
             spot = GameObject.Find("Busker Spot").transform;
             rest = GameObject.Find("Guitar Rest").transform;
             Shelf = guitar.transform.parent;
+            walk = LengthOf(WayToTheStand());
             hands = GuitaristBuilder.Build(body, strap, pick);
             hands.HandsFor(false);
             body.standingFeet = body.wideFeet = ParkWalker.FeetApart + 0.03f; // he isn't on a stage
@@ -84,7 +86,7 @@ namespace Shredmancer.Outdoors
         void BuildNotepad() => DevKeys.NewPage(this, "The Park")
             .Add(1, "Leo plays", () => DayClock.WaitUntil(ParkRules.LeoPlays[0].from + 0.1f))
             .Add(2, "Leo's guitar is free", () => DayClock.WaitUntil(ParkRules.LeoPlays[0].to + 0.1f))
-            .Add(3, "Leo comes walking in", () => DayClock.WaitUntil(ParkRules.LeoPlays[0].from - ParkRules.LeoWalksIn - 0.05f))
+            .Add(3, "Leo comes walking in", () => DayClock.WaitUntil(ParkRules.LeoPlays[0].from - WalkHours - 0.05f))
             .Add(4, "Leo is about to leave", () => DayClock.WaitUntil(ParkRules.LeoPlays[0].to - 0.2f))
             .Add(5, "just before midnight", () => DayClock.WaitUntil(23.95f))
             .Add(6, "go to the bridge", () => GoTo("Bridge Start"))
@@ -98,7 +100,19 @@ namespace Shredmancer.Outdoors
         }
 
         static bool OnShift(float hour) => ParkRules.LeoPlays.Any(shift => DayRules.Between(hour, shift.from, shift.to));
-        static bool OnTheWay(float hour) => ParkRules.LeoPlays.Any(shift => DayRules.Between(hour, shift.from - ParkRules.LeoWalksIn, shift.from));
+        bool OnTheWay(float hour) => ParkRules.LeoPlays.Any(shift => DayRules.Between(hour, shift.from - WalkHours, shift.from));
+
+        // How long before his hours he comes in through the gate.
+        float WalkHours => (walk / WalkSpeed + ParkRules.LeoSetsUp) / 60f / DayRules.DayMinutesPerHour;
+
+        static float LengthOf(List<Vector3> way)
+        {
+            float length = 0f;
+            for (int i = 1; i < way.Count; i++) length += MetresTo(way[i - 1], way[i]);
+            return length;
+        }
+
+        static float MetresTo(Vector3 from, Vector3 to) => new Vector2(to.x - from.x, to.z - from.z).magnitude;
 
         // When he starts again, for who's asking.
         public static float NextShift(float hour) => ParkRules.LeoPlays.Select(shift => shift.from).OrderBy(from => Mathf.Repeat(from - hour, 24f)).First();
@@ -108,7 +122,7 @@ namespace Shredmancer.Outdoors
         {
             StopPlaying();
             stroll.Stop();
-            if (OnShift(lastHour = DayClock.Hour) && !Busking.IsOn)
+            if (OnShift(DayClock.Hour) && !Busking.IsOn)
             {
                 Show(true);
                 Stand(spot.position, spot.eulerAngles.y);
@@ -148,13 +162,31 @@ namespace Shredmancer.Outdoors
             return way;
         }
 
+        // From outside the gate to where he picks up his guitar.
+        List<Vector3> WayToTheStand()
+        {
+            var way = new List<Vector3> { new Vector3(-ParkMap.Gate - 0.6f, 0f, 0f) };
+            way.AddRange(WayIn());
+            way.Add(AtTheStand);
+            return way;
+        }
+
         void Come()
         {
             Now = Doing.Coming;
             Show(true);
-            Stand(new Vector3(-ParkMap.Gate - 0.6f, 0f, 0f), 90f);
-            List<Vector3> way = WayIn();
-            way.Add(AtTheStand);
+            List<Vector3> way = WayToTheStand();
+            // If you come in while he's on his way, he's as far as he should be by now. So he always starts on time.
+            float hour = DayClock.Hour, done = 0f;
+            if (!OnShift(hour)) done = walk - Mathf.Max(0f, Mathf.Repeat(NextShift(hour) - hour, 24f) * 60f * DayRules.DayMinutesPerHour - ParkRules.LeoSetsUp) * WalkSpeed;
+            while (way.Count > 2 && done >= MetresTo(way[0], way[1]))
+            {
+                done -= MetresTo(way[0], way[1]);
+                way.RemoveAt(0);
+            }
+            Vector3 along = way[1] - way[0];
+            Stand(ParkMap.Feet(Vector3.MoveTowards(way[0], way[1], Mathf.Max(0f, done))), Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg);
+            way.RemoveAt(0);
             Vector3 to = rest.position - AtTheStand;
             stroll.Go(way.ToArray(), Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, WaitForTheGuitar);
         }
@@ -217,12 +249,10 @@ namespace Shredmancer.Outdoors
         void Update()
         {
             float hour = DayClock.Hour;
-            bool jumped = Mathf.Abs(Mathf.DeltaAngle(hour * 15f, lastHour * 15f)) > 15f * 0.02f;
-            lastHour = hour;
-            if (jumped && !Busking.IsOn && !Talking) Snap();
+            if (DayClock.Raced && !Busking.IsOn && !Talking) Snap();
 
             bool shift = OnShift(hour) || OnTheWay(hour);
-            left -= Time.deltaTime;
+            left -= Time.deltaTime * (Now == Doing.Playing ? 1f : DayClock.Pace); // music never gets rushed
             switch (Now)
             {
                 case Doing.Away:
@@ -237,7 +267,7 @@ namespace Shredmancer.Outdoors
                     else if (left <= 0f) Play();
                     break;
                 case Doing.Playing:
-                    if (Talking || left <= 0f)
+                    if (Talking || left <= 0f || !shift)
                     {
                         bool finished = !Talking;
                         StopPlaying();

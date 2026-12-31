@@ -1,4 +1,5 @@
 using System;
+using Shredmancer.Days;
 using UnityEngine;
 
 namespace Shredmancer.Characters
@@ -38,8 +39,11 @@ namespace Shredmancer.Characters
             arrived = whenThere;
         }
 
+        float dt; // people walk faster while time does
+
         void Update()
         {
+            dt = Time.deltaTime * DayClock.Pace;
             bool moving = false;
             if (points != null)
             {
@@ -56,9 +60,9 @@ namespace Shredmancer.Characters
                     then?.Invoke();
                 }
             }
-            amount = Mathf.MoveTowards(amount, moving ? 1f : 0f, Time.deltaTime * 4f);
+            amount = Mathf.MoveTowards(amount, moving ? 1f : 0f, dt * 4f);
             float size = transform.localScale.y;
-            phase = Mathf.Repeat(phase + Mathf.PI * speed / Stride / size * Time.deltaTime, 2f * Mathf.PI);
+            phase = Mathf.Repeat(phase + Mathf.PI * speed / Stride / size * dt, 2f * Mathf.PI);
         }
 
         float Stride => 0.3f + 0.17f * speed;
@@ -75,7 +79,7 @@ namespace Shredmancer.Characters
             }
             TurnTo(YawTo(goal));
             float ahead = Vector3.Dot(transform.forward, way / left);
-            float step = speed * Mathf.Clamp01(ahead * 1.6f - 0.6f) * Time.deltaTime; // turn first, then walk
+            float step = speed * Mathf.Clamp01(ahead * 1.6f - 0.6f) * dt; // turn first, then walk
             transform.position += way / left * Mathf.Min(step, left);
             return step > 0f;
         }
@@ -84,7 +88,7 @@ namespace Shredmancer.Characters
 
         bool TurnTo(float yaw)
         {
-            float now = Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, turnSpeed * Time.deltaTime);
+            float now = Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, turnSpeed * dt);
             transform.rotation = Quaternion.Euler(0f, now, 0f);
             return Mathf.Abs(Mathf.DeltaAngle(now, yaw)) < 0.5f;
         }

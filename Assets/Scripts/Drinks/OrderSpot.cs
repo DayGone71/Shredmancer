@@ -5,6 +5,7 @@ using Shredmancer.Pit;
 using Shredmancer.Room;
 using Shredmancer.Talk;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Shredmancer.Drinks
 {
@@ -27,10 +28,19 @@ namespace Shredmancer.Drinks
             foreach (DrinkRules.Counter counter in DrinkRules.Counters)
             {
                 if (counter.scene != scene) continue;
-                GameObject on = GameObject.Find(counter.on);
-                if (on != null) Make(counter, on.transform);
+                Transform on = FindIn(scene, counter.on);
+                if (on != null) Make(counter, on);
                 else Debug.LogWarning($"[Drinks] {scene} has no object called \"{counter.on}\", so nobody sells drinks there.");
             }
+        }
+
+        // Only in the scene itself. The loading screen is still up now, and it has something called "Bar" too.
+        static Transform FindIn(string scene, string name)
+        {
+            foreach (GameObject root in SceneManager.GetSceneByName(scene).GetRootGameObjects())
+            foreach (Transform thing in root.GetComponentsInChildren<Transform>())
+                if (thing.name == name) return thing;
+            return null;
         }
 
         static void Make(DrinkRules.Counter counter, Transform on)

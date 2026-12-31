@@ -12,7 +12,7 @@ using UnityEngine;
 namespace Shredmancer.Days
 {
     // Who is where at what time. Somebody is only in a scene during their hours there. They come and go while you
-    // aren't looking: when you walk in, or while time races because you wait or sleep.
+    // aren't looking: when you walk in, while time races because you wait or sleep, or behind your back while you hold T.
     //
     // To give somebody a day, add their stops to All. A stop with a marker also puts them on that object,
     // so the same person can be in several places in one scene.
@@ -139,11 +139,19 @@ namespace Shredmancer.Days
             return spot.gameObject;
         }
 
-        public void Follow(float hour)
+        // eyes: yours, if you're walking around. Then whoever you could see come or go doesn't yet.
+        // False if somebody still has to.
+        public bool Follow(float hour, Transform eyes = null)
         {
+            bool done = true;
             foreach (Here one in here)
             {
                 Stop stop = Array.Find(one.person.stops, s => s.scene == scene && DayRules.Between(hour, s.from, s.to));
+                if (eyes != null && (one.shown != (stop != null) || stop != one.now && stop?.marker != null) && CouldSee(eyes, one.body))
+                {
+                    done = false;
+                    continue;
+                }
                 if (stop != null && stop != one.now && stop.marker != null) StandAt(one, stop.marker);
                 one.now = stop;
                 if (one.shown == (stop != null)) continue;
@@ -153,6 +161,16 @@ namespace Shredmancer.Days
                 if (!one.shown || one.body == null) continue;
                 foreach (HairLocks hair in one.body.GetComponentsInChildren<HairLocks>()) hair.Restart(); // or it swings in from where it was
             }
+            return done;
+        }
+
+        const float Near = 6f; // metres. Closer than that you'd notice, whichever way you look.
+
+        static bool CouldSee(Transform eyes, Transform body)
+        {
+            if (body == null) return false;
+            Vector3 way = body.position + Vector3.up - eyes.position;
+            return way.magnitude < Near || Vector3.Angle(eyes.forward, way) < 65f;
         }
 
         static void StandAt(Here one, string marker)

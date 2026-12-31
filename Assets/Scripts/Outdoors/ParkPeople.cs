@@ -44,7 +44,7 @@ namespace Shredmancer.Outdoors
         Group play, talk;
         Transform frisbee, eyes, busker, box;
         int thrower, catcher = 1;
-        float air, sinceLook, lastMusic = -99f, good, lastHour;
+        float air, sinceLook, lastMusic = -99f, good;
         System.Action<int> onTip;
 
         public System.Random Dice { get; } = new System.Random();
@@ -59,7 +59,6 @@ namespace Shredmancer.Outdoors
         void Awake()
         {
             Here = this;
-            lastHour = DayClock.Hour;
             busker = Marker("Busker Spot");
             box = Marker("Busker Case");
             var player = FindFirstObjectByType<RoomPlayer>(FindObjectsInactive.Include);
@@ -363,23 +362,21 @@ namespace Shredmancer.Outdoors
         void Update()
         {
             if (slots == null) return;
-            float hour = DayClock.Hour;
-            sinceLook += Time.deltaTime;
-            bool jumped = Mathf.Abs(Mathf.DeltaAngle(hour * 15f, lastHour * 15f)) > 15f * 0.02f; // you're waiting, or you slept
+            sinceLook += Time.deltaTime * DayClock.Pace;
+            bool jumped = DayClock.Raced; // you're waiting, or you slept
             if (sinceLook >= LookEvery || jumped)
             {
                 Show(jumped);
                 Audience();
                 sinceLook = 0f;
             }
-            lastHour = hour;
             if (play != null && play.root.gameObject.activeSelf && (ParkMap.Meadow - eyes.position).sqrMagnitude < 60f * 60f) PlayFrisbee();
             if (talkers.Count > 0 && talk.root.gameObject.activeSelf && (talkers[0].transform.position - eyes.position).sqrMagnitude < 40f * 40f) Talk();
         }
 
         void PlayFrisbee()
         {
-            air += Time.deltaTime;
+            air += Time.deltaTime * DayClock.Pace;
             if (air > ThrowTime + HoldTime)
             {
                 air = 0f;

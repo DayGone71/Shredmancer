@@ -54,6 +54,7 @@ namespace Shredmancer.Pit
         public override bool Present => aloft == Aloft.No && isActiveAndEnabled && player.enabled && transform.position.y < pit.Floor + 0.4f;
         public bool OnStage => aloft != Aloft.Surfing && aloft != Aloft.Lifting && player.enabled && transform.position.y >= pit.Floor + 0.4f;
         public void Say(string line) => player.hud.Say(line);
+        public Transform Eyes => player.eyes;
         public bool Typing => player.hud.Panel.IsOpen;
         public override bool InPit => !IsDown && safeFor <= 0f && MoshPit.Flat(position - pit.middle).magnitude < pit.radius;
         public override Vector3 Facing => transform.forward;

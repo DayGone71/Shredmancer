@@ -22,7 +22,7 @@ namespace Shredmancer.World
         const float FlipSeconds = 0.32f, RaiseSeconds = 0.28f;
         const int Layer = 31;                       // only the notepad's own camera sees it, so walls can't cut through it
 
-        static readonly Vector3 HeldAt = new Vector3(0.18f, 0.012f, 0.34f), PutAwayAt = new Vector3(0.24f, -0.42f, 0.3f);
+        static readonly Vector3 HeldAt = new Vector3(0.135f, 0.012f, 0.34f), PutAwayAt = new Vector3(0.24f, -0.42f, 0.3f);
         static readonly Quaternion HeldTurn = Quaternion.Euler(8f, 10f, -3f), PutAwayTurn = Quaternion.Euler(60f, 10f, -20f);
         static readonly Color Blue = new Color(0.1f, 0.14f, 0.42f), Red = new Color(0.72f, 0.08f, 0.08f), Pencil = new Color(0.36f, 0.34f, 0.34f);
         static readonly Color Paper = new Color(0.9f, 0.88f, 0.84f); // a bit dim, because it's not lit by the room
