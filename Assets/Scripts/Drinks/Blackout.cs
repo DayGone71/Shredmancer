@@ -70,6 +70,7 @@ namespace Shredmancer.Drinks
         // The night happens without you.
         static void Pay()
         {
+            using BodyLog.Scope log = BodyLog.During("Blacked out");
             PlayerSave save = PlayerSave.Current;
             DayClock.SkipTo(DayRules.Next(DayClock.Now, DrinkRules.WakesAt));
             BodyState body = PlayerBody.State;
@@ -138,8 +139,7 @@ namespace Shredmancer.Drinks
 
         static void Have(string id)
         {
-            Drinking.Drink(DrinkRules.Find(id));
-            if (Drinking.TooMuch) Begin(FindFirstObjectByType<RoomPlayer>());
+            DrinkInHand.Take(DrinkRules.Find(id)).Sip(); // that also sees to it if it's one too many
         }
 
         static void Rich(int dollars)
@@ -158,6 +158,7 @@ namespace Shredmancer.Drinks
 
         static void Sober()
         {
+            using BodyLog.Scope log = BodyLog.During("Sober, nothing owed");
             BodyState body = PlayerBody.State;
             body.buzz = body.smokeLeft = body.wiredLeft = body.jitters = body.energyOwed = 0f;
         }

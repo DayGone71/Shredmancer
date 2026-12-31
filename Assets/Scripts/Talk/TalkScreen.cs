@@ -35,6 +35,8 @@ namespace Shredmancer.Talk
 
         public static TalkScreen Current { get; private set; } // null when you're not talking
 
+        public static bool IsShown => Current != null && !Current.hidden && !Current.closing; // not while a lesson has the screen
+
         RoomPlayer player;
         TalkScript script;
         TalkGuide guide;

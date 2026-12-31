@@ -242,7 +242,7 @@ namespace Shredmancer.Gig
             PlayerSave save = PlayerSave.Current;
             save.cash += cash;
             save.rep += rep;
-            PlayerBody.Tire(BodyRules.ShowCosts);
+            using (BodyLog.During("A song on stage")) PlayerBody.Tire(BodyRules.ShowCosts);
             save.Save();
             Ask(text + $"<color=#FFC23F>+${cash}    +{rep} rep</color>\n<size=70%>Space: play it again     Esc: back to the door</size>");
         }

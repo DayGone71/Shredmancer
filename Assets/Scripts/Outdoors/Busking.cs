@@ -351,7 +351,7 @@ namespace Shredmancer.Outdoors
             if (ParkPeople.Here != null) ParkPeople.Here.SongOver();
             int rep = ParkRules.Rep(rank, tippers);
             PlayerSave.Current.rep += rep;
-            PlayerBody.Tire(BodyRules.ShowCosts * Mathf.Clamp01((float)piece.length / 90f));
+            using (BodyLog.During("Busking")) PlayerBody.Tire(BodyRules.ShowCosts * Mathf.Clamp01((float)piece.length / 90f));
             PlayerSave.Current.Save();
             Ask(() => $"{text}{TipsSoFar}{(rep > 0 ? $"    <color=#FFC23F>+{rep} rep</color>" : "")}\n<size=70%>Space: play it again     Esc: put the guitar back</size>");
         }
