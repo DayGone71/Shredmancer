@@ -98,6 +98,7 @@ namespace Shredmancer.EditorTools
 
             Transform city = Group("City", all, Vector3.zero); // north of here. It's always drawn: you can see it from Jay's yard
             CityMap.Build(street, city, spots);
+            Customers.PutSammie(street, spots); // her place is in the storage yard
             CityStreets.Build(city, spots);
 
             UncleJaysHouse.Build(Group("Uncle Jay's house", all, Vector3.zero), street, spots);

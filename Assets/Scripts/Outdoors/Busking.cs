@@ -29,10 +29,6 @@ namespace Shredmancer.Outdoors
         const float AutopilotIs = 0.55f;
         const float AfterTheEnd = 0.8f;                 // seconds that the last notes ring
 
-        // Where you look. Degrees, metres and seconds.
-        const float EyesAboveNeck = 0.24f, EyesForward = 0.10f, LookBelow = 7f, TurnSmooth = 0.7f;
-        const float LookDownAt = 0.4f, LookUpAt = 0.55f, DownYaw = -34f, DownPitch = 79f, OverGuitar = 0.30f, TowardsNeck = 0.14f;
-
         // Remembered from one time to the next.
         static PlayLevel level = PlayLevel.Easy;
         static TabView tabView = TabView.Both;
@@ -56,7 +52,7 @@ namespace Shredmancer.Outdoors
         Metronome beat;
         SongPlayer songByItself;
         TabPlayer riffByItself;
-        Camera view;
+        GuitarView view;
 
         Step step;
         Song song;             // or
@@ -70,10 +66,7 @@ namespace Shredmancer.Outdoors
         string pieceName;
         Func<string> message; // what the screen says between two pieces
 
-        WindmillBody you;
-        Guitarist yours;
-        float eyeHeight, yaw, pitch, yawSpeed, pitchSpeed, leaning, leanSpeed, wantedYaw, wantedPitch, lookFor, going;
-        bool down;
+        float lookFor, going;
 
         public string LastPick { get; private set; } = "";
 
@@ -126,33 +119,11 @@ namespace Shredmancer.Outdoors
             IsOn = true;
             tips = tippers = 0;
 
-            Transform spot = busker.Spot;
-            you = PlayerFighter.Build(spot, 0); // the character you made, or null
-            if (you == null && PersonBuilder.Ready)
-            {
-                you = PersonBuilder.Build(PersonRecipe.Random(1));
-                you.transform.SetPositionAndRotation(spot.position, spot.rotation);
-            }
-            eyeHeight = 1.62f;
-            if (you != null)
-            {
-                eyeHeight = you.hips.position.y + (you.neck.position - you.hips.position).magnitude + EyesAboveNeck * you.transform.lossyScale.y - spot.position.y;
-                yours = GuitaristBuilder.Build(you, busker.strap, busker.pick);
-                yours.Hold(busker.guitar);
-                // You can't see your own head, so it's as good as gone. The rest of you is still there when you look down.
-                you.neck.localScale = Vector3.one * 0.0001f;
-                foreach (Component hair in you.GetComponentsInChildren<HairStrands>().Cast<Component>().Concat(you.GetComponentsInChildren<HairLocks>()).Concat(you.GetComponentsInChildren<HairTail>()))
-                    if (hair.TryGetComponent(out Renderer picture)) picture.enabled = false;
-            }
-
             hands.Enable();
             hands.SetLevel(level);
             screen.Open();
-            view.gameObject.SetActive(true);
+            view.Open(busker.Spot, busker.guitar, busker.strap, busker.pick);
             LivePerformance.Eyes = view.transform;
-            yaw = yawSpeed = pitchSpeed = leaning = leanSpeed = 0f;
-            pitch = 4f;
-            down = false;
             LookSomewhere();
             step = Step.Choosing;
         }
@@ -169,12 +140,7 @@ namespace Shredmancer.Outdoors
             riffByItself = Sound<TabPlayer>("Your riff");
             screen = new GigScreen(transform, Play, NextLevel, NextGuitar, NextView, SwitchHands) { Fretted = hands.Fretted };
 
-            view = new GameObject("Busking Eyes", typeof(Camera)).GetComponent<Camera>();
-            view.transform.SetParent(transform, false);
-            view.CopyFrom(player.eyes.GetComponent<Camera>());
-            view.fieldOfView = 68f;
-            view.tag = "MainCamera";
-            view.gameObject.SetActive(false);
+            view = GuitarView.Create(transform, player.eyes.GetComponent<Camera>());
 
             T Sound<T>(string called) where T : Component
             {
@@ -190,11 +156,7 @@ namespace Shredmancer.Outdoors
             LivePerformance.Eyes = null;
             hands.Disable();
             screen.Close();
-            view.gameObject.SetActive(false);
-            if (yours != null) yours.LetGo(busker.Rest, busker.Shelf);
-            if (you != null) Destroy(you.gameObject);
-            you = null;
-            yours = null;
+            view.Close(busker.Rest, busker.Shelf);
             IsOn = false;
             PlayerSave.Current.Save();
             player.hud.gameObject.SetActive(true);
@@ -283,7 +245,7 @@ namespace Shredmancer.Outdoors
             double start = beat.Begin(tempo, 1, steady ? Mathf.RoundToInt((float)(piece.length * tempo / 60.0)) : 0, true);
             hands.StartsAt(start);
             if (autopilot) PlayByItself(start);
-            if (yours != null)
+            if (view.Yours is Guitarist yours)
             {
                 if (song != null) yours.Follow((songHands = new SongPartHands(song, times, track)).riff, songHands);
                 else yours.Follow(riff, riffClock);
@@ -405,28 +367,18 @@ namespace Shredmancer.Outdoors
         void LookSomewhere()
         {
             // The people in front of you, the case, or over their heads at the stone.
-            Vector3 eyes = busker.Spot.position + Vector3.up * eyeHeight, at = new Vector3(UnityEngine.Random.Range(-9f, 9f), UnityEngine.Random.Range(1f, 9f), 0f);
+            var at = new Vector3(UnityEngine.Random.Range(-9f, 9f), UnityEngine.Random.Range(1f, 9f), 0f);
             ParkWalker[] here = FindObjectsByType<ParkWalker>(FindObjectsSortMode.None).Where(one => one.doing != ParkWalker.Doing.Walking).ToArray();
             if (here.Length > 0 && UnityEngine.Random.value < 0.75f) at = here[UnityEngine.Random.Range(0, here.Length)].body.neck.position;
-            Vector3 way = at - eyes;
-            wantedYaw = Mathf.Clamp(Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg, -60f, 60f);
-            wantedPitch = Mathf.Clamp(-Mathf.Atan2(way.y, new Vector2(way.x, way.z).magnitude) * Mathf.Rad2Deg, -12f, 14f) + LookBelow; // the tab covers the bottom of the screen
+            view.LookAt(at, 60f, 12f);
             lookFor = UnityEngine.Random.Range(3.5f, 7f);
         }
 
         void LateUpdate()
         {
             if (step == Step.Away) return;
-            float dt = Mathf.Max(Time.deltaTime, 0.0001f);
-            if ((lookFor -= dt) < 0f) LookSomewhere();
-            // Losing the song? Then your eyes go to your hands until you've got it back.
-            down = step == Step.Playing && !autopilot && yours != null && going < (down ? LookUpAt : LookDownAt);
-            leaning = Mathf.SmoothDamp(leaning, down ? 1f : 0f, ref leanSpeed, 0.5f, 10f, dt);
-            yaw = Mathf.SmoothDamp(yaw, down ? DownYaw : wantedYaw, ref yawSpeed, TurnSmooth, 160f, dt);
-            pitch = Mathf.SmoothDamp(pitch, down ? DownPitch : wantedPitch, ref pitchSpeed, TurnSmooth, 90f, dt);
-            Transform spot = busker.Spot;
-            Vector3 eyes = spot.position + Vector3.up * eyeHeight + spot.rotation * (Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * EyesForward + new Vector3(-TowardsNeck, 0f, OverGuitar) * leaning);
-            view.transform.SetPositionAndRotation(eyes, spot.rotation * Quaternion.Euler(Mathf.Min(pitch, 80f), yaw, 0f));
+            if ((lookFor -= Time.deltaTime) < 0f) LookSomewhere();
+            view.Going = step == Step.Playing && !autopilot ? going : (float?)null; // losing the song? Then you look at your hands
         }
     }
 }

@@ -1,7 +1,9 @@
-using System;
 using Shredmancer.Days;
+using Shredmancer.Gig;
+using Shredmancer.Room;
 using Shredmancer.Story;
 using Shredmancer.Talk;
+using UnityEngine;
 
 namespace Shredmancer.Hustle
 {
@@ -12,7 +14,7 @@ namespace Shredmancer.Hustle
         public const string Unit = "Unit: Couch"; // the marker of his place in The Ark
 
         // Returns the part of Sledge.txt he starts with.
-        public static string Prepare(TalkGuide guide, Action<string> go, bool firstTime, bool atUnit)
+        public static string Prepare(TalkGuide guide, System.Action<string> go, bool firstTime, bool atUnit)
         {
             guide.words["unit from"] = () => DayRules.Clock(MyBand.UnitFrom);
             guide.words["unit to"] = () => DayRules.Clock(MyBand.UnitTo);
@@ -28,9 +30,18 @@ namespace Shredmancer.Hustle
                 MyBand.Join();
                 go("joined");
             };
+            OfferPractice(guide);
             if (firstTime) return "hello";
             if (MyBand.IsIn) return atUnit ? "hello at the unit" : "hello bandmate";
             return MyBand.WasAsked ? "hello again" : "hello, one question"; // you left before he got to it
+        }
+
+        // "!practice" ends the conversation, and then you pick a song to play together. For every bandmate.
+        public static void OfferPractice(TalkGuide guide)
+        {
+            var amp = Object.FindFirstObjectByType<PracticeSpot>();
+            guide.conditions["can practice"] = () => amp != null && amp.whyNot() == null;
+            guide.actions["practice"] = () => TalkScreen.Current.Close(() => amp.Ask(Object.FindFirstObjectByType<RoomPlayer>()));
         }
     }
 }

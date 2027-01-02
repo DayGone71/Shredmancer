@@ -15,11 +15,12 @@ namespace Shredmancer.Story
         public bool joined;
     }
 
-    // The band you play in. It's Sledge's, and so far it's the two of you. What he says is in StreamingAssets/Talk/Sledge.txt.
+    // The band you play in. It's Sledge's. Who else is in it is in Bandmate. What he says is in StreamingAssets/Talk/Sledge.txt.
     public static class MyBand
     {
         // When Sledge is at his unit in The Ark instead of at his wall. Only once you're in the band.
-        public const float UnitFrom = 16f, UnitTo = 22f;
+        public const float UnitFrom = 16f, UnitTo = 24f;
+        public const float SammieFrom = 19.5f; // Jubilation closes at 7. She leaves when he does
 
         static BandState State => PlayerSave.Current.band ??= new BandState();
 
@@ -44,7 +45,8 @@ namespace Shredmancer.Story
         static void AddCodes() => DevKeys.NewPage(null, "Sledge's band")
             .Add(1, "you never met Sledge", StartOver)
             .Add(2, "you're in the band", Join)
-            .Add(3, "in, and he's at the unit", MeetAtUnit);
+            .Add(3, "in, and he's at the unit", MeetAtUnit)
+            .Add(4, "in, and Sammie's there too", MeetEverybody);
 
         static void StartOver()
         {
@@ -56,6 +58,12 @@ namespace Shredmancer.Story
         {
             Join();
             if (!DayRules.Between(DayClock.Hour, UnitFrom, UnitTo)) DayClock.WaitUntil(UnitFrom);
+        }
+
+        static void MeetEverybody()
+        {
+            Join();
+            if (!DayRules.Between(DayClock.Hour, SammieFrom, UnitTo)) DayClock.WaitUntil(SammieFrom);
         }
     }
 }

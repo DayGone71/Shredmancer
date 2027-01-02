@@ -1,5 +1,7 @@
 using Shredmancer.Gear;
+using Shredmancer.Gig;
 using Shredmancer.Room;
+using Shredmancer.Tab;
 using UnityEngine;
 using static Shredmancer.EditorTools.PracticeRoomKit;
 using static Shredmancer.EditorTools.PracticeRoomMeshes;
@@ -33,6 +35,7 @@ namespace Shredmancer.EditorTools
             BuildDoors(Group("Doors", unit, Vector3.zero));
             Props(Group("Things", unit, Vector3.zero), spots);
             Places(unit, spots);
+            Practice(unit, spots);
         }
 
         static void Props(Transform unit, Transform spots)
@@ -75,6 +78,57 @@ namespace Shredmancer.EditorTools
                 float turn = Mathf.Atan2(0f - x, 3.6f - z) * Mathf.Rad2Deg;
                 Group(name, spots, unit.TransformPoint(new Vector3(x, 0.02f, z)), unit.eulerAngles.y + turn);
             }
+        }
+
+        // Playing together (see Gig/BandPractice). The guitars are in their cases until then, so you don't see these.
+        static void Practice(Transform unit, Transform spots)
+        {
+            var practice = Group("Band practice", unit, Vector3.zero).gameObject.AddComponent<BandPractice>();
+            practice.you = spots.Find("Unit: You");
+            practice.yourGuitar = InItsCase(GuitarPresets.All[0]);
+            practice.places = new[]
+            {
+                new BandPractice.Place { instrument = Instruments.Guitar, spot = spots.Find("Unit: Sledge"), guitar = InItsCase(GuitarPresets.All[1]) },
+                new BandPractice.Place { instrument = Instruments.Bass, spot = spots.Find("Unit: Bass"), guitar = InItsCase(GuitarPresets.Bass) },
+                new BandPractice.Place { instrument = Instruments.Drums, spot = spots.Find("Unit: Drums") },
+                new BandPractice.Place { instrument = "", spot = spots.Find("Unit: Singer") },
+            };
+            practice.strap = Plain("Guitar Strap", new Color(0.16f, 0.13f, 0.12f), 0.3f);
+            practice.pick = Plain("Guitar Pick", new Color(0.95f, 0.75f, 0.2f), 0.6f);
+
+            // Your amp, under the whiteboard.
+            VenueSetup.Spot<PracticeSpot>(spots, "Your amp", unit.TransformPoint(new Vector3(-2.7f, 0.45f, 2.45f)), Turn(unit, new Vector3(0.8f, 0.9f, 1f))).practice = practice;
+
+            practice.metronome = Metronome(unit, spots);
+
+            GuitarModel InItsCase(GuitarPreset preset)
+            {
+                GuitarModel guitar = GearFactory.Guitar(preset);
+                guitar.transform.SetParent(practice.transform, false);
+                guitar.gameObject.SetActive(false);
+                return guitar;
+            }
+        }
+
+        // The box of a spot doesn't turn with the unit, so this does it. Only right for quarter turns.
+        static Vector3 Turn(Transform unit, Vector3 size)
+        {
+            Vector3 turned = unit.rotation * size;
+            return new Vector3(Mathf.Abs(turned.x), Mathf.Abs(turned.y), Mathf.Abs(turned.z));
+        }
+
+        // The old wooden kind, on top of your amp.
+        static MetronomeSpot Metronome(Transform unit, Transform spots)
+        {
+            Transform box = Group("Metronome", unit, new Vector3(-2.78f, 0.95f, 2.28f), 90f);
+            Put("Box", box, Turned(new[] { new Vector2(0f, 0f), new Vector2(0.075f, 0f), new Vector2(0.075f, 0.02f), new Vector2(0.034f, 0.2f), new Vector2(0f, 0.215f) }, 4, 0f, 1), Surface("Metronome Wood", "WoodPale", new Color(0.50f, 0.25f, 0.13f), 0.45f), Vector3.zero, new Vector3(0f, 45f, 0f));
+            Transform arm = Group("Arm", box, new Vector3(0f, 0.035f, 0.06f));
+            Bar("Rod", arm, Steel, Vector3.zero, Vector3.up * 0.18f, 0.0025f);
+            Put("Weight", arm, Box(new Vector3(0.024f, 0.022f, 0.01f), 0f, 1, 0.2f), HouseKit.Brass, new Vector3(0f, 0.11f, 0f));
+            foreach (Transform part in arm.GetComponentsInChildren<Transform>()) part.gameObject.isStatic = false; // it swings
+            var spot = VenueSetup.Spot<MetronomeSpot>(spots, "Unit metronome", unit.TransformPoint(new Vector3(-2.72f, 1.07f, 2.28f)), Turn(unit, new Vector3(0.55f, 0.3f, 0.3f)));
+            spot.arm = arm;
+            return spot;
         }
 
         // ---------- The room ----------

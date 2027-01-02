@@ -3,6 +3,7 @@
 # {js}, {price}, {can sell}, {total}, {wants}, {sold}, {paid} and {cash} are filled in by the game.
 # {unit from} and {unit to} are the hours he's at his unit, once you're in the band.
 # "!offer" remembers that he asked you, and goes on with "offer". "!join" puts you in the band, and goes on with "joined".
+# "!practice" ends the conversation, and then you pick a song to play together.
 # "!sell one" and "!sell all" are what the game does. After those it goes on with "sold".
 #
 # Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
@@ -48,7 +49,7 @@ Huh. I got a feeling about you, though, and my feelings are right almost half th
 
 == offer
 # CLAUDE WROTE THIS:
-So I've got a band. It's me. I've got the name on order, two storage units and a drum kit nobody sits at.
+So I've got a band. It's me, and Sammie on bass after work. I've got the name on order, two storage units and a drum kit nobody sits at.
 # CLAUDE WROTE THIS:
 What I don't have is a second guitar. You want in?
 # CLAUDE WROTE THIS:
@@ -96,6 +97,8 @@ Ayy, it's the delivery.
 == menu
 # CLAUDE WROTE THIS:
 What's up?
+# CLAUDE WROTE THIS:
+> [can practice] Let's play something. -> !practice
 # CLAUDE WROTE THIS:
 > I've got something for you. -> deal
 # CLAUDE WROTE THIS:
@@ -162,7 +165,7 @@ Wall's warm. The hall's kick drum comes through the bricks. Put your back on it,
 
 == plan
 # CLAUDE WROTE THIS:
-Right now we're two guitars. So: people. Then songs. Then somebody lets us on a stage and regrets it.
+Right now we're two guitars and Sammie. So: people. Then songs. Then somebody lets us on a stage and regrets it.
 -> menu
 
 == unit

@@ -231,7 +231,7 @@ namespace Shredmancer.Days
         }
 
         bool IsWalking => player != null && player.isActiveAndEnabled && !player.hud.Panel.IsOpen;
-        bool IsPlaying => band != null && band.Playing || Busking.IsPlaying;
+        bool IsPlaying => band != null && band.Playing || Busking.IsPlaying || BandPractice.IsPlaying;
         bool TimeGoesBy => LivePerformance.Eyes != null ? IsPlaying : IsWalking && TalkScreen.Current == null;
         float MinutesPerHour => IsPlaying ? DayRules.NightMinutesPerHour : DayRules.MinutesPerHour(Hour); // music never gets rushed
 

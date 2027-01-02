@@ -25,7 +25,7 @@ namespace Shredmancer.Gig
         readonly Image tabBack, roomBar;
         readonly NoteFeed feed;
         readonly TabSheet tab;
-        readonly KeyButton level, guitar, view, hands;
+        readonly KeyButton level, guitar, view, hands, click;
         readonly GameObject choices, room;
         readonly TMP_Text title, message, verdict, why, stats, countIn, roomText;
         PlayPiece piece;
@@ -34,7 +34,7 @@ namespace Shredmancer.Gig
         float verdictLeft;
 
         // What the buttons do. They only work while Choosing.
-        public GigScreen(Transform parent, System.Action play, System.Action nextLevel, System.Action nextGuitar, System.Action nextView, System.Action switchHands)
+        public GigScreen(Transform parent, System.Action play, System.Action nextLevel, System.Action nextGuitar, System.Action nextView, System.Action switchHands, System.Action switchClick = null)
         {
             canvas = new GameObject("Gig Screen", typeof(Canvas), typeof(CanvasScaler));
             canvas.transform.SetParent(parent, false);
@@ -73,12 +73,13 @@ namespace Shredmancer.Gig
             message = Draw.NewText("Message", plate.transform, 30f, 100f, 1040f, 214f, 28f, TextAlignmentOptions.Center);
             message.color = Draw.Bone;
             choices = Draw.NewRect("Choices", plate.transform, 0f, 324f, 1100f, 80f).gameObject;
-            var group = new ButtonGroup(choices.transform, buttons, 30f, 0f, 1040f, 5, 1, "BEFORE YOU GO ON");
+            var group = new ButtonGroup(choices.transform, buttons, 30f, 0f, 1040f, switchClick == null ? 5 : 6, 1, "BEFORE YOU GO ON");
             group.Add(Key.Space, "Space", "Play", play).SetOn(true);
             level = group.Add(Key.D, "D", "", nextLevel);
             guitar = group.Add(Key.P, "P", "", nextGuitar);
             view = group.Add(Key.T, "T", "", nextView);
             hands = group.Add(Key.A, "A", "", switchHands);
+            if (switchClick != null) click = group.Add(Key.M, "M", "", switchClick);
             canvas.SetActive(false);
         }
 
@@ -114,6 +115,14 @@ namespace Shredmancer.Gig
             ShowView();
             hands.SetLabel(byThemselves ? "Autopilot" : "By hand");
             hands.SetOn(byThemselves);
+        }
+
+        // Only where there's a metronome.
+        public void ShowClick(bool on, bool usable)
+        {
+            click.SetLabel(on ? "Metronome" : "No click");
+            click.SetOn(on);
+            click.SetUsable(usable);
         }
 
         public void Load(PlayPiece newPiece, TabView tabView)

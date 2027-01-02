@@ -52,7 +52,11 @@ namespace Shredmancer.Days
             new Person
             {
                 name = "Sammie Rockbottom", spot = typeof(SammieSpot),
-                stops = new[] { new Stop { scene = Places.Store, from = 10f, to = 19f } }
+                stops = new[]
+                {
+                    new Stop { scene = Places.Store, from = 10f, to = 19f },
+                    new Stop { scene = Places.Street, from = MyBand.SammieFrom, to = MyBand.UnitTo, wait = "Sammie is at the unit", when = () => MyBand.IsIn }
+                }
             },
             new Person // the day shift at Animal Kingdom, until that has an inside
             {

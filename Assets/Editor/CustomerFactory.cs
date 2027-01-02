@@ -1,5 +1,6 @@
 using Shredmancer.Characters;
 using Shredmancer.Hustle;
+using Shredmancer.Store;
 using UnityEditor;
 using UnityEngine;
 using static Shredmancer.EditorTools.PracticeRoomKit;
@@ -206,6 +207,20 @@ namespace Shredmancer.EditorTools
             Buyer(spots, "sledge", place, false, new Vector3(0.9f, 2.4f, 1.0f), street).body = sledge;
 
             Buyer(spots, "linda", Group("Linda's bench", spots, new Vector3(-2.75f, Pavement + BenchTop, -3.73f), 0f), true, new Vector3(0.9f, 1.5f, 1.0f), street);
+        }
+
+        // At the bass amp in Sledge's unit. Only once you're in the band, and after work: see Days/Routines.
+        public static void PutSammie(Transform street, Transform spots)
+        {
+            WindmillBody sammie = CharacterFactory.SammieRockbottom();
+            sammie.transform.SetParent(street, false);
+            Transform place = spots.Find("Unit: Bass");
+            sammie.transform.SetPositionAndRotation(place.position, place.rotation);
+            Block(sammie.gameObject);
+            var spot = VenueSetup.Spot<SammieSpot>(spots, "Sammie at the unit", place.position + Vector3.up * 1.05f, new Vector3(0.9f, 2.1f, 0.9f));
+            spot.prompt = "talk to Sammie Rockbottom";
+            spot.body = sammie;
+            spot.atUnit = true;
         }
 
         // place: where his feet are, with his back to the wall.
