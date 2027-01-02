@@ -24,7 +24,7 @@ namespace Shredmancer.Story
         // When Sledge is at his unit in The Ark instead of at his wall. Only once you're in the band.
         public const float UnitFrom = 16f, UnitTo = 24f;
         public const float SammieFrom = 17.5f; // Jubilation closes at 5. She leaves when he does
-        public const float RecruitsFrom = 19.5f; // Leo plays in the Park until 7, and Lizzy closes the shop then
+        public const float RecruitsFrom = 19.5f; // Vargoth is in the flat before that
 
         static BandState State => PlayerSave.Current.band ??= new BandState();
 
@@ -68,7 +68,8 @@ namespace Shredmancer.Story
             .Add(3, "in, and he's at the unit", MeetAtUnit)
             .Add(4, "in, and Sammie's there too", MeetEverybody)
             .Add(5, "everybody, Leo sings", () => MeetWith("leo"))
-            .Add(6, "everybody, Lizzy sings", () => MeetWith("lizzy"));
+            .Add(6, "everybody, Lizzy sings", () => MeetWith("lizzy"))
+            .Add(7, "Vargoth has a smoke at work", () => DayClock.WaitUntil(SmokeBreak.From));
 
         static void StartOver()
         {

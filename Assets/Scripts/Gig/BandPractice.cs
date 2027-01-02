@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Shredmancer.Bodies;
 using Shredmancer.Characters;
+using Shredmancer.Days;
 using Shredmancer.Gear;
 using Shredmancer.Playing;
 using Shredmancer.Room;
@@ -131,6 +132,7 @@ namespace Shredmancer.Gig
             LastSong = songName;
             player = walker;
             playedOnce = false;
+            DayClock.LetThemIn();
             PlugIn();
             vocals.Load(songName, band.Find(one => one.place.mic != null)?.mate.name);
             Changed();

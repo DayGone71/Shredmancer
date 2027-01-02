@@ -100,6 +100,7 @@ namespace Shredmancer.EditorTools
             CityMap.Build(street, city, spots);
             Customers.PutSammie(street, spots); // her place is in the storage yard
             Customers.PutRecruits(street, spots);
+            Customers.PutVargothAtWork(city, spots);
             CityStreets.Build(city, spots);
 
             UncleJaysHouse.Build(Group("Uncle Jay's house", all, Vector3.zero), street, spots);

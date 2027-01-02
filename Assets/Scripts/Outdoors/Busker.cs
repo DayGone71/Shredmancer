@@ -3,13 +3,14 @@ using System.Linq;
 using Shredmancer.Characters;
 using Shredmancer.Days;
 using Shredmancer.Gear;
+using Shredmancer.Story;
 using Shredmancer.Tab;
 using Shredmancer.World;
 using UnityEngine;
 
 namespace Shredmancer.Outdoors
 {
-    // Leo Pitt. During his hours (ParkRules.LeoPlays) he plays on the bridge. He walks in through the gate, takes his
+    // Leo Pitt. During his hours (ParkRules.LeoPlays, or LeoPlaysInBand) he plays on the bridge. He walks in through the gate, takes his
     // guitar off its stand, and when he's done he puts it back and walks home. He leaves it there, because this is his
     // bridge and everybody knows it. What he plays is in StreamingAssets/SongParts/Leo: put riffs in there, or change
     // them, and he plays those. It's always without an amp.
@@ -84,10 +85,10 @@ namespace Shredmancer.Outdoors
         }
 
         void BuildNotepad() => DevKeys.NewPage(this, "The Park")
-            .Add(1, "Leo plays", () => DayClock.WaitUntil(ParkRules.LeoPlays[0].from + 0.1f))
-            .Add(2, "Leo's guitar is free", () => DayClock.WaitUntil(ParkRules.LeoPlays[0].to + 0.1f))
-            .Add(3, "Leo comes walking in", () => DayClock.WaitUntil(ParkRules.LeoPlays[0].from - WalkHours - 0.05f))
-            .Add(4, "Leo is about to leave", () => DayClock.WaitUntil(ParkRules.LeoPlays[0].to - 0.2f))
+            .Add(1, "Leo plays", () => DayClock.WaitUntil(Shifts[0].from + 0.1f))
+            .Add(2, "Leo's guitar is free", () => DayClock.WaitUntil(Shifts[0].to + 0.1f))
+            .Add(3, "Leo comes walking in", () => DayClock.WaitUntil(Shifts[0].from - WalkHours - 0.05f))
+            .Add(4, "Leo is about to leave", () => DayClock.WaitUntil(Shifts[0].to - 0.2f))
             .Add(5, "just before midnight", () => DayClock.WaitUntil(23.95f))
             .Add(6, "go to the bridge", () => GoTo("Bridge Start"))
             .Add(7, "go to the midnight stone", () => GoTo("Midnight Spot"))
@@ -99,8 +100,10 @@ namespace Shredmancer.Outdoors
             GameMenu.Go(Places.Park);
         }
 
-        static bool OnShift(float hour) => ParkRules.LeoPlays.Any(shift => DayRules.Between(hour, shift.from, shift.to));
-        bool OnTheWay(float hour) => ParkRules.LeoPlays.Any(shift => DayRules.Between(hour, shift.from - WalkHours, shift.from));
+        static (float from, float to)[] Shifts => MyBand.Has("leo") ? ParkRules.LeoPlaysInBand : ParkRules.LeoPlays;
+
+        static bool OnShift(float hour) => Shifts.Any(shift => DayRules.Between(hour, shift.from, shift.to));
+        bool OnTheWay(float hour) => Shifts.Any(shift => DayRules.Between(hour, shift.from - WalkHours, shift.from));
 
         // How long before his hours he comes in through the gate.
         float WalkHours => (walk / WalkSpeed + ParkRules.LeoSetsUp) / 60f / DayRules.DayMinutesPerHour;
@@ -115,7 +118,7 @@ namespace Shredmancer.Outdoors
         static float MetresTo(Vector3 from, Vector3 to) => new Vector2(to.x - from.x, to.z - from.z).magnitude;
 
         // When he starts again, for who's asking.
-        public static float NextShift(float hour) => ParkRules.LeoPlays.Select(shift => shift.from).OrderBy(from => Mathf.Repeat(from - hour, 24f)).First();
+        public static float NextShift(float hour) => Shifts.Select(shift => shift.from).OrderBy(from => Mathf.Repeat(from - hour, 24f)).First();
 
         // Straight to where he should be: you just came in, or time flew.
         void Snap()

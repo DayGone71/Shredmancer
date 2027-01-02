@@ -1,6 +1,7 @@
 # What Vargoth says when you talk to him. Change anything you like, it's read again every time you press E.
 # How it works is explained at the top of Scripts/Talk/TalkScript.cs.
 # {riff} is the riff you picked, {part} is the drum part you kept.
+# [at home] is in the flat. Outside Animal Kingdom it starts with "hello at work", and {candle} is a cigarette there.
 #
 # Joining the band: "!join" makes it so, and goes on with "joined". {unit from} and {unit to} are the hours at Sledge's unit.
 # "!practice" ends the conversation, and then you pick a song. [can join], [in the band] and [somebody else] are in Scripts/Story/Recruiting.cs.
@@ -11,17 +12,29 @@
 
 == menu
 # CLAUDE WROTE THIS:
-Speak. The candle is short.
+Speak. The {candle} is short.
 # CLAUDE WROTE THIS:
-> Duel me. -> !duel
+> [at home] Duel me. -> !duel
 # CLAUDE WROTE THIS:
-> I need drums for a riff. -> !drums
+> [at home] I need drums for a riff. -> !drums
 # CLAUDE WROTE THIS:
 > [can join] Sledge has a drum kit nobody sits at. -> band
 # CLAUDE WROTE THIS:
 > [in the band] About the band. -> bandmate
 # CLAUDE WROTE THIS:
+> [not at home] I looked at the hat. -> hat
+# CLAUDE WROTE THIS:
 > Nothing. -> end
+
+== hello at work
+# CLAUDE WROTE THIS:
+Do not look at the hat.
+-> menu
+
+== hat
+# CLAUDE WROTE THIS:
+It is paper. It is a crown. I am the king of a fryer.
+-> menu
 
 == drums kept
 # CLAUDE WROTE THIS:
@@ -62,7 +75,7 @@ I will sit. I will not smile. These are the terms.
 # CLAUDE WROTE THIS:
 The Ark, then. Two of every animal, and one of me.
 # CLAUDE WROTE THIS:
-I am there from {unit from} to {unit to}. Before that and after that I am here, with the candle.
+I am there from {unit from} to {unit to}. Before that I am at home, with the candle. By day I belong to the King.
 -> menu
 
 == bandmate

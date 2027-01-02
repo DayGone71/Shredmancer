@@ -11,7 +11,9 @@ namespace Shredmancer.EditorTools
         const string Root = "Assets/Characters/";
         const string Generated = Root + "Generated/";
 
-        public static WindmillBody Vargoth() => MetalheadBuilder.Build(new MetalheadLook
+        public static WindmillBody Vargoth() => MetalheadBuilder.Build(VargothLook());
+
+        static MetalheadLook VargothLook() => new MetalheadLook
         {
             name = "Vargoth Nocturne",
             head = Face("Vargoth Open Face", "Vargoth/Vargoth_NoMouth_BaseColor.png", "Vargoth/Vargoth_NoMouth_Normal.png", 0.2f),
@@ -33,7 +35,7 @@ namespace Shredmancer.EditorTools
             hairLength = 0.55f,
             spikedGauntlets = true,
             bareArms = true,
-        });
+        };
 
         public static WindmillBody ChadLevi()
         {
@@ -431,7 +433,7 @@ namespace Shredmancer.EditorTools
             return material;
         }
 
-        static Material Glowing(string name, Color color, Color glow, float smoothness = 0.95f)
+        internal static Material Glowing(string name, Color color, Color glow, float smoothness = 0.95f)
         {
             Material material = Plain(name, color, 0f, smoothness);
             material.EnableKeyword("_EMISSION");

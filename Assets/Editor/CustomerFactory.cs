@@ -129,6 +129,41 @@ namespace Shredmancer.EditorTools
             return sledge;
         }
 
+        // In the uniform of Animal Kingdom: red shirt, apron, and a hat with a crown on it.
+        public static WindmillBody VargothAtWork()
+        {
+            Material red = Plain("Kingdom Uniform", new Color(0.66f, 0.07f, 0.06f), 0f, 0.15f), gold = Plain("Kingdom Gold Paper", new Color(0.90f, 0.66f, 0.18f), 0.1f, 0.4f);
+            MetalheadLook look = VargothLook();
+            look.name = "Vargoth at work";
+            look.torso = red;
+            look.spikedGauntlets = false;
+            look.noBelt = true;
+            WindmillBody vargoth = MetalheadBuilder.Build(look);
+            Dress(vargoth, SavedMesh("Kingdom Shirt", PersonClothes.Top(vargoth, -0.06f, 0.012f, 0.5f, 0f)), red);
+            Material apron = CutAway(Printed("Kingdom Apron", "Vargoth/KingdomApron.png", 0.12f));
+            Add(SavedMesh("Kingdom Apron", PersonClothes.Top(vargoth, -0.115f, 0.026f, 0.55f, 0f)), "Apron", vargoth.hips, apron, Vector3.zero, Vector3.one);
+            foreach (WindmillBody.Limb arm in vargoth.arms) arm.upper.GetComponent<Renderer>().sharedMaterial = red;
+
+            // The head is a ball that's 1 wide.
+            Transform hat = MetalheadBuilder.Pivot("Hat", vargoth.neck.Find("Head"), Vector3.zero);
+            hat.localRotation = Quaternion.Euler(-7f, 0f, 3f);
+            var dome = new Vector2[9];
+            for (int i = 0; i < dome.Length; i++)
+            {
+                float up = Mathf.Lerp(20f, 90f, i / (dome.Length - 1f)) * Mathf.Deg2Rad;
+                dome[i] = new Vector2(Mathf.Cos(up) * 0.56f, Mathf.Sin(up) * 0.60f);
+            }
+            Add(SavedMesh("Kingdom Hat", PracticeRoomMeshes.Turned(dome, 28, 0f, 2620)), "Dome", hat, red, Vector3.zero, Vector3.one);
+            Add(SavedMesh("Kingdom Hat Brim", PracticeRoomMeshes.Cushion(new Vector3(0.84f, 0.05f, 0.66f), 1.4f, 0f, 2621, 0.5f)), "Brim", hat, red, new Vector3(0f, 0.17f, 0.50f), Vector3.one).localRotation = Quaternion.Euler(10f, 0f, 0f);
+            Mesh spike = SavedMesh("Spike", CharacterMeshes.Spike());
+            for (int i = -2; i <= 2; i++)
+            {
+                Transform point = Add(spike, "Crown", hat, gold, Quaternion.Euler(0f, i * 13f, 0f) * new Vector3(0f, 0.27f, 0.525f), new Vector3(0.11f, i == 0 ? 0.24f : 0.19f, 0.05f));
+                point.localRotation = Quaternion.Euler(-24f, i * 13f, 0f);
+            }
+            return vargoth;
+        }
+
         static void Dress(WindmillBody body, Mesh cut, Material cloth)
         {
             foreach (Transform part in body.hips)
@@ -254,6 +289,45 @@ namespace Shredmancer.EditorTools
                 spot.prompt = "talk to " + Bandmate.Find(id).fullName;
                 return spot;
             }
+        }
+
+        // Outside Animal Kingdom, with a cigarette. What he looks like the rest of the time is in the flat and on the kit.
+        public static void PutVargothAtWork(Transform city, Transform spots)
+        {
+            Transform place = spots.Find(AnimalKingdom.Break);
+            WindmillBody vargoth = CharacterFactory.VargothAtWork();
+            vargoth.transform.SetParent(city, false);
+            Lounger lounger = Lounger.LeanOnWall(vargoth, place);
+            Block(vargoth.gameObject);
+            var spot = VenueSetup.Spot<SmokeBreak>(spots, "Vargoth at work", place.position + place.forward * 0.1f + Vector3.up * 1.15f, new Vector3(0.9f, 2.3f, 0.9f));
+            spot.body = vargoth;
+            spot.lounger = lounger;
+            spot.prompt = "talk to " + Bandmate.Find("vargoth").fullName;
+
+            var cigarette = new GameObject("Cigarette", typeof(MeshFilter), typeof(MeshRenderer));
+            cigarette.GetComponent<MeshFilter>().sharedMesh = PracticeRoomMeshes.Turned(new[]
+            {
+                new Vector2(0f, 0f), new Vector2(0.010f, 0f), new Vector2(0.010f, 0.15f), new Vector2(0f, 0.15f),
+            }, 8, 0f, 871);
+            cigarette.GetComponent<MeshRenderer>().sharedMaterial = CharacterFactory.Plain("Crowd Cigarette", new Color(0.92f, 0.88f, 0.80f), 0f, 0.1f);
+            cigarette.transform.SetParent(vargoth.transform, false);
+            spot.cigarette = cigarette.transform;
+            GameObject ember = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            ember.name = "Ember";
+            Object.DestroyImmediate(ember.GetComponent<Collider>());
+            ember.GetComponent<MeshRenderer>().sharedMaterial = CharacterFactory.Glowing("Ember", new Color(0.9f, 0.3f, 0.05f), new Color(1f, 0.28f, 0.03f));
+            ember.transform.SetParent(cigarette.transform, false);
+            ember.transform.localPosition = Vector3.up * 0.15f;
+            ember.transform.localScale = new Vector3(0.022f, 0.02f, 0.022f);
+
+            spot.smoke = WindmillSceneSetup.BuildSmoke(spot.transform, Vector3.zero, CharacterFactory.Glow("Smoke", "Assets/Stage/SmokePuff.png", false));
+            ParticleSystem.MainModule main = spot.smoke.main; // a mouthful of it
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.8f, 3.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.15f, 0.35f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.38f);
+            main.startColor = new Color(0.55f, 0.55f, 0.6f, 0.4f);
+            main.maxParticles = 30;
+            spot.Hold(0f);
         }
 
         // place: where his feet are, with his back to the wall.

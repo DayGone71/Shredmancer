@@ -174,6 +174,8 @@ namespace Shredmancer.EditorTools
     {
         const float LotSide = 16.45f, LotDeep = 26f, Front = 10f, Wide = 16f, Deep = 11f, Height = 3.9f;
 
+        public const string Break = "Smoke break";
+
         static Material Red => Surface("Kingdom Red", "Enamel", new Color(0.62f, 0.07f, 0.06f), 0.35f);
         static Material Cream => Surface("Kingdom Cream", "Enamel", new Color(0.92f, 0.80f, 0.58f), 0.25f);
 
@@ -204,6 +206,9 @@ namespace Shredmancer.EditorTools
             Put("Can", trash, Turned(new[] { new Vector2(0f, 0.01f), new Vector2(0.23f, 0f), new Vector2(0.29f, 0.8f), new Vector2(0.31f, 0.8f), new Vector2(0.31f, 0.84f), new Vector2(0.27f, 0.84f), new Vector2(0.22f, 0.05f), new Vector2(0f, 0.05f) }, 20, 0.03f, 630), Plain("Trash Can", new Color(0.32f, 0.34f, 0.35f), 0.5f, 0.6f), Vector3.zero, default, true);
             Put("Rubbish", trash, Cushion(new Vector3(0.5f, 0.4f, 0.5f), 1.3f, 0.2f, 631, 0.5f), Black, new Vector3(0f, 0.6f, 0f));
             Read(spots, trash, new Vector3(0f, 0.4f, 0f), new Vector3(0.8f, 1f, 0.8f), "look under the trash can", "Something rolled under here. Your fingers don't quite reach.");
+
+            // Where Vargoth smokes, between the window and the door.
+            Group(Break, spots, kingdom.TransformPoint(new Vector3(-3.1f, 0.1f, Front - 0.27f)), 180f);
 
             BuildCrown(Group("Crown", kingdom, new Vector3(-5.6f, Height + 0.1f, Front + 2.4f)));
             BuildDriveThrough(Group("Drive-through", kingdom, Vector3.zero), spots);

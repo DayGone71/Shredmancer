@@ -53,6 +53,8 @@ namespace Shredmancer.Room
             var guide = new TalkGuide();
             guide.actions["duel"] = () => talk.Close(() => player.hud.Panel.AskWhichRiff(PlayerSave.Current.lastRiff, duel.Begin, WindmillGame.MetronomeOnly));
             guide.actions["drums"] = () => drums.Begin(talk, player, Music.Bandmate.Vargoth);
+            guide.conditions["at home"] = () => true;
+            guide.words["candle"] = () => "candle";
             guide.words["riff"] = () => drums.RiffName;
             guide.words["part"] = () => drums.KeptName;
             Recruiting.Prepare(guide, Story.Bandmate.Find("vargoth"), part => talk.Go(part));

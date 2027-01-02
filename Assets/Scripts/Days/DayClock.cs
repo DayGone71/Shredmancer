@@ -180,6 +180,12 @@ namespace Shredmancer.Days
         }
 
         // For the notepad of other places too: time flies until it's that hour.
+        // Whoever should be here by now is, even if you've been looking at the place they come to. Nobody leaves.
+        public static void LetThemIn()
+        {
+            if (clock != null) clock.routines?.Follow(Hour, null, true, true);
+        }
+
         public static void WaitUntil(float hour) => clock.JumpTo(hour);
 
         void JumpTo(float hour) => Race(DayRules.Next(Now, hour), true);
@@ -295,7 +301,7 @@ namespace Shredmancer.Days
         static IEnumerable<(string text, double at)> NextThings()
         {
             foreach (Openings.Hours place in Openings.All)
-                if (!DayRules.Between(Hour, place.from, place.Until)) yield return (place.name + " opens", DayRules.Next(Now, place.from));
+                if (!DayRules.Between(Hour, place.from, place.to)) yield return (place.name + " opens", DayRules.Next(Now, place.from));
             foreach (Routines.Person person in Routines.All)
             foreach (Routines.Stop stop in person.stops)
                 if (stop.wait != null && stop.Counts && !DayRules.Between(Hour, stop.from, stop.to)) yield return (stop.wait, DayRules.Next(Now, stop.from));

@@ -39,6 +39,7 @@ namespace Shredmancer.Days
             public string called; // the object that has it, if more people use the same script
             public string body;   // the object that's them, if that isn't the one with the script
             public Stop[] stops;
+            public bool onTheDot; // comes and goes at normal speed too, like everybody with more than one stop
         }
 
         // The hours are the opening hours of where they work, where that's known.
@@ -58,7 +59,12 @@ namespace Shredmancer.Days
                     new Stop { scene = Places.Street, from = MyBand.SammieFrom, to = MyBand.UnitTo, wait = "Sammie is at the unit", when = () => MyBand.IsIn }
                 }
             },
-            new Person // the day shift at Animal Kingdom, until that has an inside
+            new Person // the day shift at Animal Kingdom: one long cigarette break, until that has an inside
+            {
+                name = "Vargoth at work", spot = typeof(SmokeBreak), onTheDot = true,
+                stops = new[] { new Stop { scene = Places.Street, from = SmokeBreak.From, to = SmokeBreak.To, wait = "Vargoth is at work" } }
+            },
+            new Person
             {
                 name = "Vargoth", spot = typeof(VargothSpot),
                 stops = new[]
@@ -72,11 +78,7 @@ namespace Shredmancer.Days
             new Person // open to close, until there's somebody else to do it
             {
                 name = "Lizzy Sparks", spot = typeof(OrderSpot), called = "Order: coffee",
-                stops = new[]
-                {
-                    new Stop { scene = Places.Coffee, from = 7f, to = Openings.LizzyClosesEarly, when = () => MyBand.Has("lizzy") }, // and the shop with it
-                    new Stop { scene = Places.Coffee, from = 7f, to = 23f, when = () => !MyBand.Has("lizzy") }
-                }
+                stops = new[] { new Stop { scene = Places.Coffee, from = 8f, to = 16f } }
             },
 
             // At Sledge's unit, for whoever you got to join.
@@ -122,7 +124,7 @@ namespace Shredmancer.Days
 
         static Person AtTheUnit(string id) => new Person
         {
-            name = Bandmate.Find(id).fullName + " at the unit", spot = typeof(BandmateSpot), called = "Bandmate: " + id,
+            name = Bandmate.Find(id).fullName + " at the unit", spot = typeof(BandmateSpot), called = "Bandmate: " + id, onTheDot = true,
             stops = new[] { new Stop { scene = Places.Street, from = MyBand.RecruitsFrom, to = MyBand.UnitTo, wait = "the whole band is at the unit", when = () => MyBand.IsIn && MyBand.Has(id) } }
         };
 
@@ -173,13 +175,14 @@ namespace Shredmancer.Days
         }
 
         // eyes: yours, if you're walking around. Then whoever you could see come or go doesn't yet.
-        // onlyMovers: just the people with more than one place to be. False if somebody still has to.
-        public bool Follow(float hour, Transform eyes = null, bool onlyMovers = false)
+        // onlyMovers: just the people with more than one place to be, or who are on the dot. onlyArrivals: whoever is here stays as they are.
+        // False if somebody still has to.
+        public bool Follow(float hour, Transform eyes = null, bool onlyMovers = false, bool onlyArrivals = false)
         {
             bool done = true;
             foreach (Here one in here)
             {
-                if (onlyMovers && one.person.stops.Length < 2) continue;
+                if (onlyMovers && one.person.stops.Length < 2 && !one.person.onTheDot || onlyArrivals && one.shown) continue;
                 Stop stop = Array.Find(one.person.stops, s => s.scene == scene && DayRules.Between(hour, s.from, s.to) && s.Counts);
                 bool moves = stop?.marker != null && stop != one.now, comesOrGoes = one.shown != (stop != null);
                 if (!moves && !comesOrGoes)
@@ -188,7 +191,7 @@ namespace Shredmancer.Days
                     continue;
                 }
                 Transform place = moves ? Marker(one, stop.marker) : null;
-                if (eyes != null && (one.shown && CouldSee(eyes, one.body) || stop != null && CouldSee(eyes, place != null ? place : one.body)))
+                if (eyes != null && (one.shown && CouldSee(eyes, one.body) || stop != null && CouldSee(eyes, place != null ? place : one.body, one.shown ? Near : NearArrival)))
                 {
                     done = false;
                     continue;
@@ -205,14 +208,15 @@ namespace Shredmancer.Days
         }
 
         const float Near = 6f; // metres. Closer than that you'd notice, whichever way you look.
+        const float NearArrival = 1.5f; // somebody who walks in behind you can be closer, or nobody could ever join you in a small room
         const float Far = 12f; // from here on, something solid in between hides them
 
-        static bool CouldSee(Transform eyes, Transform body)
+        static bool CouldSee(Transform eyes, Transform body, float near = Near)
         {
             if (body == null) return false;
             Vector3 way = body.position + Vector3.up - eyes.position;
             float far = way.magnitude;
-            if (far < Near) return true;
+            if (far < near) return true;
             if (Vector3.Angle(eyes.forward, way) >= 65f) return false;
             // The last bit doesn't count, because they're solid themselves.
             return far < Far || !Physics.Raycast(eyes.position, way, far - 1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);

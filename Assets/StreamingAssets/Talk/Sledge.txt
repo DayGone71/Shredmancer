@@ -182,7 +182,7 @@ There's Leo, on the bridge in the Park. And Lizzy, at the coffee place. Ask one.
 
 == plan, no drummer
 # CLAUDE WROTE THIS:
-We've got a voice and nothing to shout over. Go ask Vargoth, up in that flat after five.
+We've got a voice and nothing to shout over. Go ask Vargoth. Smokes outside Animal Kingdom all day, up in that flat after five.
 -> menu
 
 == plan, everybody

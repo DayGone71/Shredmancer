@@ -107,7 +107,7 @@ Okay, but I should warn you, it's a little bit loud. I had a neighbor. Had!
 
 == joined
 # CLAUDE WROTE THIS:
-Yes! I'm closing the shop at seven from now on! Coffee can wait, coffee is patient!
+Yes! I close at four, so my evenings are wide open! They were so quiet!
 # CLAUDE WROTE THIS:
 Sledge's unit, {unit from} to {unit to}! I'll bring cups!
 -> menu
