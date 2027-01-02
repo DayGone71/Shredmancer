@@ -51,8 +51,9 @@ namespace Shredmancer.Bodies
 
         public const float BuzzPerHour = 8f;                 // what wears off. A big night lasts the whole show.
         public const float LooseAt = 25f, LooseUntil = 45f;  // loose = a little calmer, most of all at LooseAt
-        // How drunk a buzz makes you: 0.27 at 15, 0.65 at 30, 1.6 at 60, 3 at 100. All the swaying, drifting and tripping follows it.
+        // How drunk a buzz makes you: 0.27 at 15, 0.65 at 30, 1.6 at 60, 3 at 100. The swaying and how badly you walk follow it.
         public const float DrunkAtMost = 3f, DrunkCurve = 1.27f; // a higher curve = milder at first
+        public const float StumbleFrom = 90f;                    // the buzz where your feet start to stumble and trip by themselves
         public const float BlurFrom = 60f, BlurAtFirst = 0.3f;   // the buzz where you start to see double, and how much of it you get right away
         public const float LooseCalm = 15f, TiredCalm = -10f;
         // A drink also lends you breath. Part of what you do costs nothing for now, and it's all owed once you slow down.

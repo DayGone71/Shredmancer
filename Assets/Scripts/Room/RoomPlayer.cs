@@ -47,7 +47,7 @@ namespace Shredmancer.Room
         bool holding;      // false while the head is on its way back
         float headYaw, headPitch; // on top of yaw and pitch
 
-        // Drunk: your feet go where they like.
+        // Drunk: your feet don't quite do what you tell them.
         Vector3 steering;       // what you do with the keys, as your feet get it
         Vector3 lurch;          // in the world, metres per second
         float nextLurch = 3f;
@@ -227,23 +227,25 @@ namespace Shredmancer.Room
                 lurch = Vector3.zero;
                 return steering = feet;
             }
-            // You start late and stop late, and never quite go straight.
+            // You start late and stop late, and while you walk you can't tell where the next step goes or how big it is.
+            // Standing still you stay where you are: the swaying is only in your head.
             steering = Vector3.Lerp(steering, feet, 1f - Mathf.Exp(-12f / drunk * frame));
-            float wander = Mathf.Sin(Time.time * 0.9f) + 0.7f * Mathf.Sin(Time.time * 1.7f + 1f);
-            float moving = Mathf.Clamp01(steering.magnitude / walkSpeed);
-            Vector3 way = Quaternion.Euler(0f, wander * 7f * drunk, 0f) * steering;
-            way += transform.right * (wander * 0.33f * drunk * Mathf.Lerp(0.2f, 1f, moving));
+            float turn = Noise(0.55f, 3f) + 0.5f * Noise(1.6f, 40f), push = Noise(0.8f, 80f);
+            Vector3 way = Quaternion.Euler(0f, turn * 14f * drunk, 0f) * steering * Mathf.Clamp(1f + push * 0.2f * drunk, 0.35f, 1.4f);
 
-            // And every now and then your feet go somewhere without you.
-            float much = Mathf.Min(drunk, 1.3f);
-            nextLurch -= frame * much;
+            // Nearly out, your feet also go somewhere without you.
+            float stumbling = PlayerBody.Stumbling;
+            bool moving = steering.magnitude > walkSpeed * 0.3f;
+            if (stumbling > 0f && moving) nextLurch -= frame * stumbling;
             if (nextLurch <= 0f)
             {
-                nextLurch = Random.Range(1.2f, 3.5f);
-                lurch += Quaternion.Euler(0f, Random.Range(-110f, 110f), 0f) * transform.forward * (Random.Range(0.8f, 1.8f) * (0.4f + much));
+                nextLurch = Random.Range(0.9f, 2.5f);
+                lurch += Quaternion.Euler(0f, Random.Range(-110f, 110f), 0f) * transform.forward * Random.Range(1.3f, 3f);
             }
             lurch *= Mathf.Exp(-3.2f * frame);
             return way + lurch;
+
+            static float Noise(float speed, float row) => Mathf.Clamp(Mathf.PerlinNoise(Time.time * speed, row) * 2f - 1f, -1f, 1f);
         }
 
         // Walking down, the feet follow the stairs. Without this you'd float off every step and drop.

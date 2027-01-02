@@ -292,12 +292,12 @@ namespace Shredmancer.Pit
 
         // ---- your own feet
 
-        // Everybody trips, mostly at a run in a circle pit, and more so drunk. Staggering about is in RoomPlayer.
+        // Everybody trips, mostly at a run in a circle pit, and more so when you're nearly out. Walking drunk is in RoomPlayer.
         void OwnFeet(float frame)
         {
             stumbled -= frame;
             if (!Present || IsDown || hop > 0f) return;
-            float drunk = PitBody.Wobble;
+            float drunk = 3f * PitBody.Stumbling;
             if (stumbled > 0f || walk.magnitude < walkSpeed * 1.2f) return;
             bool circle = pit.Moshing && pit.Move == CrowdMove.CirclePit && InPit;
             float chance = circle ? 0.02f : 0f; // a second, sober and on good legs

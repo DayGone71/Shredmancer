@@ -63,6 +63,9 @@ namespace Shredmancer.Bodies
         public static float Wobble => BodyRules.DrunkAtMost * Mathf.Pow(Mathf.Clamp01(State.buzz / 100f), BodyRules.DrunkCurve);
         public static float Drunk => Mathf.Clamp01(Wobble);
 
+        // 0..1: nearly out, so your feet go without you.
+        public static float Stumbling => State.buzz < BodyRules.StumbleFrom ? 0f : Mathf.Lerp(0.6f, 1f, Mathf.InverseLerp(BodyRules.StumbleFrom, 100f, State.buzz));
+
         // 0..1: how badly you see double.
         public static float Blur => State.buzz < BodyRules.BlurFrom ? 0f : Mathf.Lerp(BodyRules.BlurAtFirst, 1f, Mathf.InverseLerp(BodyRules.BlurFrom, 100f, State.buzz));
 
@@ -312,7 +315,7 @@ namespace Shredmancer.Bodies
             PitBody.Strength = Mathf.Clamp01(BodyRules.PitStrength(State.strength) * Fuel * Hurt(Arms, BodyRules.ArmsShove));
             PitBody.Stamina = breath / 100f;
             PitBody.Drunk = Drunk;
-            PitBody.Wobble = Wobble;
+            PitBody.Stumbling = Stumbling;
             PitBody.Legs = LegsNow / 100f;
         }
 
