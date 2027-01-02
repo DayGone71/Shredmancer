@@ -96,7 +96,7 @@ namespace Shredmancer.Gig
                 hands = new GuitarHands(band.metronome, new GameObject("Your Guitar", typeof(AudioSource)).AddComponent<StrumPlayer>());
                 hands.Judged += StrumJudged;
                 hands.HarmonicDone += text => screen.Explain(text);
-                screen = new GigScreen(transform, Play, NextLevel, NextGuitar, NextView, SwitchHands);
+                screen = new GigScreen(transform, Play, NextLevel, NextGuitar, NextView, SwitchHands) { Fretted = hands.Fretted };
                 eyes = StageEyes.Create(transform, band, player.eyes.GetComponent<Camera>());
             }
             // You're still standing at the door as far as the crowd knows, but nobody walks or looks for you.

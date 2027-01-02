@@ -80,6 +80,7 @@ namespace Shredmancer.Lessons
             run.teacherSound = run.NewSound("Teacher's Guitar").AddComponent<StrumPlayer>();
             run.hands = new GuitarHands(run.metronome, run.NewSound("Your Guitar").AddComponent<StrumPlayer>());
             run.screen = new RunScreen(run.transform);
+            run.screen.Fretted = row => run.kind == RunKind.Watch ? run.screen.Keys.Fretted(row) : run.hands.Fretted(row);
             run.hands.Judged += run.StrumJudged;
             run.hands.HarmonicDone += run.screen.Explain;
             run.hands.FretMoved += (row, column, down) => run.screen.Keys.HoldFret(row, column, down);
@@ -188,7 +189,8 @@ namespace Shredmancer.Lessons
             while (shown < sent && piece.times[shown] <= now)
             {
                 screen.Keys.LetGo();
-                foreach (Press press in piece.strums[shown].presses) screen.Keys.HoldFret(press.row, press.column, true);
+                foreach (Press press in piece.strums[shown].presses)
+                    if (!press.open) screen.Keys.HoldFret(press.row, press.column, true);
                 screen.Keys.HoldOther("down", true);
                 screen.Watched(shown++);
             }

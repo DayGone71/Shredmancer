@@ -23,6 +23,7 @@ namespace Shredmancer.Lessons
         int next = -1;
 
         public KeyboardPicture Keys { get; }
+        public System.Func<int, int> Fretted { set => feed.Fretted = value; }
 
         public RunScreen(Transform parent)
         {
@@ -41,7 +42,7 @@ namespace Shredmancer.Lessons
             Image plate = Draw.NewImage("Title Back", root, Margin, 24f, 640f, 92f, new Color(0.03f, 0.02f, 0.03f, 0.75f));
             title = Draw.ShrinkToFit(Draw.NewText("Title", plate.transform, 20f, 6f, 600f, 46f, 34f, TextAlignmentOptions.Left), 18f);
             title.color = Draw.Orange;
-            about = Draw.NewText("About", plate.transform, 20f, 52f, 600f, 30f, 22f, TextAlignmentOptions.Left);
+            about = Draw.ShrinkToFit(Draw.NewText("About", plate.transform, 20f, 52f, 600f, 30f, 22f, TextAlignmentOptions.Left), 12f);
             about.color = Draw.Bone;
 
             verdict = Draw.NewText("Verdict", root, 1300f, 912f, 560f, 60f, 46f, TextAlignmentOptions.Center);
@@ -58,8 +59,8 @@ namespace Shredmancer.Lessons
             canvas.SetActive(true);
             title.text = text;
             about.text = kind == RunKind.Watch ? "Watch the keys. Hands off.     Esc: stop"
-                       : kind == RunKind.Together ? "Both of you. Hold the letter, strum with Down.     Esc: stop"
-                       : "Just you. Hold the letter, strum with Down.     Esc: stop";
+                       : kind == RunKind.Together ? "Both of you. Hold the letter, strum with Down. Empty box: just strum.     Esc: stop"
+                       : "Just you. Hold the letter, strum with Down. Empty box: just strum.     Esc: stop";
             if (level == PlayLevel.Expert) about.text = about.text.Replace("strum with Down", "pick at the end of the row");
             feed.Load(piece);
             feed.HideSpareLanes();
