@@ -14,7 +14,7 @@ using static Shredmancer.EditorTools.VenueKit;
 
 namespace Shredmancer.EditorTools
 {
-    // Adds the menu item  Shredmancer > Scenes > Create Coffee Shop Scene. A first pass: one room under your flat, with
+    // Adds the menu item  Shredmancer > Scenes > Create Coffee Shop Scene. A first pass: one room, with
     // a counter, three tables and a corner for the open mic. Its front on the street is CoffeeShop.BuildFront, called by
     // StreetSetup. Who serves and what it costs is in Scripts/Drinks/DrinkRules, who sits there in CoffeeGuests.
     public static class CoffeeShopSetup

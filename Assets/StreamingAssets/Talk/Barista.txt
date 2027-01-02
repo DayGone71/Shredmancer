@@ -10,14 +10,14 @@
 
 == hello
 # CLAUDE WROTE THIS:
-Hi! You're upstairs! I'm Lizzy, I'm downstairs!
+Hi! You're from around the corner! I'm Lizzy, I'm the corner!
 # CLAUDE WROTE THIS:
-I can hear you practice. Don't stop. The cups like it.
+I can hear you practice from here. Don't stop. The cups like it.
 -> menu
 
 == hello again
 # CLAUDE WROTE THIS:
-Upstairs! You're back!
+Around the corner! You're back!
 -> menu
 
 == menu
@@ -57,7 +57,7 @@ You pay them both back later. Nobody ever asks me about that part.
 # CLAUDE WROTE THIS:
 Open mic! There's no night for it yet, but there's a stool, and I believe in the stool.
 # CLAUDE WROTE THIS:
-I only sing when I close up. The upstairs neighbor thought it was the pipes.
+I only sing when I close up. The neighbors thought it was the pipes.
 -> menu
 
 == badge

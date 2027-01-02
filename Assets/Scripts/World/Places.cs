@@ -47,7 +47,7 @@ namespace Shredmancer.World
             new Place { scene = Street, group = Walk, title = "The street", about = "28th and Bethel. Everything is a short walk away.", builder = "Create Street Scene" },
             new Place { scene = Street, marker = "House Start", group = Walk, title = "Uncle Jay's house", about = "At the dead end of the street. Yours too.", builder = "Create Street Scene" },
             new Place { scene = Store, group = Walk, title = "Jubilation", about = "Mike Jubal's music store. Sammie at the counter, lessons in the back, loud things in the basement.", builder = "Create Music Store Scene" },
-            new Place { scene = Coffee, group = Walk, title = "The coffee shop", about = "Under your flat. Coffee, espresso, and a microphone nobody is using yet.", builder = "Create Coffee Shop Scene" },
+            new Place { scene = Coffee, group = Walk, title = "The coffee shop", about = "On Bethel, around the corner. Coffee, espresso, and a microphone nobody is using yet.", builder = "Create Coffee Shop Scene" },
             new Place { scene = Park, group = Walk, title = "The Park", about = "Two paths, a pond, a stone. Somebody plays guitar on the bridge.", builder = "Create Park Scene" },
             new Place { scene = Club, group = Walk, title = "The Lion's Den", about = "The small club. Sold out since 1987.", crowd = 18, builder = "Create Venue Scene" },
             new Place { scene = Hall, group = Walk, title = "Minotaur's Maze", about = "The big hall, with room for a real crowd.", crowd = 150, builder = "Create Big Venue Scene" },

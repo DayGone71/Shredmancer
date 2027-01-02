@@ -206,8 +206,10 @@ namespace Shredmancer.EditorTools
             Buyer(spots, "sledge", place, false, new Vector3(0.9f, 2.4f, 1.0f), street).body = sledge;
 
             Buyer(spots, "linda", Group("Linda's bench", spots, new Vector3(-2.75f, Pavement + BenchTop, -3.73f), 0f), true, new Vector3(0.9f, 1.5f, 1.0f), street);
-            Buyer(spots, "todd", Group("Todd's wall", spots, new Vector3(-7.5f, Pavement, 5.30f), 180f), false, new Vector3(0.9f, 2.2f, 1.0f), street);
         }
+
+        // place: where his feet are, with his back to the wall.
+        public static void PutTodd(Transform place, Transform spots, Transform among) => Buyer(spots, "todd", place, false, new Vector3(0.9f, 2.2f, 1.0f), among);
 
         // Two on a bench and one against a tree. Who's there when is in Days/Routines.
         public static void PutInPark(Transform park, Transform spots)

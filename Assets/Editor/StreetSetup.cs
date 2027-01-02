@@ -14,18 +14,23 @@ using static Shredmancer.EditorTools.VenueKit;
 namespace Shredmancer.EditorTools
 {
     // Adds the menu item  Shredmancer > Scenes > Create Street Scene.
-    // One short block at night that joins the flat to the venues. A first version: the walls, the signs
-    // and the doors. The doors themselves work through Scripts/World; this only makes their markers.
+    // 28th Street at night: the road, the row of fronts on both sides, and their signs and doors. Where every building
+    // stands is in CityMap, the streets north of here are in CityStreets, and the buildings there are in CityPieces.
+    // The doors themselves work through Scripts/World; this only makes their markers.
     // At the -X end the street stops at Uncle Jay's gate. His house, yard and field are in UncleJaysHouse.
     public static class StreetSetup
     {
         const string ScenePath = "Assets/Scenes/Street.unity", Pictures = "Assets/Street/";
 
         // Metres. The street runs along X, and the laundromat is at +Z, across from your front door.
-        const float Curb = 3.2f, Front = 5.6f, Step = 0.12f, End = 17.5f, Far = 31f;
+        public const float Curb = 3.2f, Front = 5.6f, Step = 0.12f;
+        public const float HomeX = 2f; // the middle of your building
+        const float End = 17.5f, Far = 31f;
         public const float West = -19.5f; // where the road ends, at the gate
 
         static Material dark, steel, black, frame, white;
+        internal static Material Steel => steel;
+        internal static Material Black => black;
 
         [MenuItem("Shredmancer/Scenes/Create Street Scene")]
         static void CreateScene()
@@ -82,30 +87,18 @@ namespace Shredmancer.EditorTools
             BuildGround(ground);
             BuildSky(Group("Sky", all, Vector3.zero)); // not part of the block, because the yard needs the moon too
 
-            // Every building is made with its front along X, facing -Z. The ones on your side are turned around.
-            Transform laundry = Group("Jacob's Laundry", street, new Vector3(0f, Step, Front));
-            Transform club = Group("The Lion's Den", street, new Vector3(-13f, Step, Front));
-            Transform hall = Group("Minotaur's Maze", street, new Vector3(13.5f, Step, Front));
-            Transform home = Group("Home", street, new Vector3(0f, Step, -Front), 180f);
-            Transform store = Group("Music store", street, new Vector3(-12.5f, Step, -Front), 180f);
-            Transform kingdom = Group("Animal Kingdom", street, new Vector3(12.5f, Step, -Front), 180f);
-            BuildLaundry(laundry, spots);
-            BuildClub(club, spots);
-            BuildHall(hall, spots);
-            BuildHome(home, spots);
-            BuildStore(store, spots);
-            BuildKingdom(kingdom, spots);
-
             Transform things = Group("On the pavement", street, Vector3.zero);
             BuildPavement(things, spots);
             BuildEnds(Group("Ends", street, Vector3.zero));
+            foreach (Transform part in new[] { ground, things }) SceneMerger.Merge(part);
 
-            Group("Player Start", spots, new Vector3(0f, Step, -Front + 1.3f), 0f);
+            Group("Player Start", spots, new Vector3(HomeX, Step, -Front + 1.3f), 0f);
             PersonFactory.Refresh(); // for the hair, and for people who are made when the scene opens
             Customers.PutOnStreet(street, spots);
 
-            // One light is worth many small things, so glue everything together that stands still.
-            foreach (Transform part in new[] { ground, laundry, club, hall, home, store, kingdom, things }) SceneMerger.Merge(part);
+            Transform city = Group("City", all, Vector3.zero); // north of here. It's always drawn: you can see it from Jay's yard
+            CityMap.Build(street, city, spots);
+            CityStreets.Build(city, spots);
 
             UncleJaysHouse.Build(Group("Uncle Jay's house", all, Vector3.zero), street, spots);
         }
@@ -119,19 +112,27 @@ namespace Shredmancer.EditorTools
             for (int side = -1; side <= 1; side += 2)
             {
                 float wide = Front - Curb;
-                Put("Pavement", ground, Sheet(Long, wide, 0f, VenueSetup.Tiles(Long, wide, 2.4f)), Painted("Pavement", Color.white, 0.3f), new Vector3(Middle, Step, side * (Curb + wide / 2f)), new Vector3(90f, 0f, 0f));
-                Material kerb = Surface("Kerb", "Concrete", new Color(0.62f, 0.58f, 0.62f), 0.2f);
-                for (int i = 0; i < 19; i++) // kerb stones, none of them quite straight
-                    Put("Kerb", ground, Box(new Vector3(2.55f, Step + 0.015f, 0.16f), 0.012f, 40 + i, 0.8f), kerb, new Vector3(West + 1.3f + i * 2.6f, 0f, side * (Curb + 0.05f)));
-                Put("Kerb", ground, Box(new Vector3(0.16f, Step + 0.015f, wide), 0.01f, 39, 0.8f), kerb, new Vector3(West + 0.08f, 0f, side * (Curb + wide / 2f))); // where the pavement stops
-                Block("Pavement block", ground, new Vector3(Middle, Step - 0.25f, side * (Curb + 2f)), new Vector3(Long, 0.5f, 4f));
+                float z = side * (Curb + wide / 2f);
+                if (side < 0) Strip(West, Far);
+                else // Bethel Avenue comes out here
+                {
+                    Strip(West, CityStreets.BethelWest);
+                    Strip(CityStreets.BethelEast, Far);
+                }
+
+                void Strip(float west, float east)
+                {
+                    CityStreets.Pave(ground, west, east, z - wide / 2f, z + wide / 2f);
+                    CityStreets.KerbX(ground, west, east, side * (Curb + 0.05f), 40);
+                }
+                Put("Kerb", ground, Box(new Vector3(0.16f, Step + 0.015f, wide), 0.01f, 39, 0.8f), Surface("Kerb", "Concrete", new Color(0.62f, 0.58f, 0.62f), 0.2f), new Vector3(West + 0.08f, 0f, side * (Curb + wide / 2f))); // where the pavement stops
             }
             Block("Road block", ground, new Vector3(Middle, -0.25f, 0f), new Vector3(Long, 0.5f, Curb * 2f));
 
             for (int i = 0; i < 12; i++)
                 Put("Line", ground, Sheet(1.7f, 0.11f, 0f, Whole), white, new Vector3(-15.8f + i * 3.1f, 0.006f, 0.05f * Random(50, i)), new Vector3(90f, 1.5f * (Random(51, i) - 0.5f), 0f));
             for (int i = 0; i < 7; i++) // from your door to the laundromat
-                Put("Crossing", ground, Sheet(1.9f, 0.42f, 0f, Whole), white, new Vector3(0f, 0.008f, -2.7f + i * 0.9f), new Vector3(90f, 2f * (Random(52, i) - 0.5f), 0f));
+                Put("Crossing", ground, Sheet(1.9f, 0.42f, 0f, Whole), white, new Vector3(HomeX, 0.008f, -2.7f + i * 0.9f), new Vector3(90f, 2f * (Random(52, i) - 0.5f), 0f));
             Put("Manhole", ground, Turned(new[] { new Vector2(0.36f, 0f), new Vector2(0.36f, 0.012f), new Vector2(0.3f, 0.018f), new Vector2(0f, 0.018f) }, 22, 0.01f, 60), steel, new Vector3(4.3f, 0f, -1.4f));
         }
 
@@ -148,7 +149,7 @@ namespace Shredmancer.EditorTools
         // ---------- Buildings ----------
 
         // A block with a front at z = 0. Its windows start one floor up.
-        static void Walls(Transform building, float width, float height, Color tint, int seed, int windows, int floors, int lit)
+        static void Walls(Transform building, float width, float height, Color tint, int seed, int windows, int floors, int lit, bool back = false)
         {
             const float deep = 8f, tile = 2.4f;
             Material brick = VenueKit.Painted("Brick", tint, 0.16f, "Street Brick " + building.name.Replace("'", ""));
@@ -156,6 +157,7 @@ namespace Shredmancer.EditorTools
             VenueSetup.Closed(Put("Front", building, Sheet(width, height, 0f, VenueSetup.Tiles(width, height, tile)), brick, new Vector3(0f, middle, 0f)));
             Put("Left side", building, Sheet(deep, height, 0f, VenueSetup.Tiles(deep, height, tile)), brick, new Vector3(-width / 2f, middle, deep / 2f), new Vector3(0f, 90f, 0f));
             Put("Right side", building, Sheet(deep, height, 0f, VenueSetup.Tiles(deep, height, tile)), brick, new Vector3(width / 2f, middle, deep / 2f), new Vector3(0f, -90f, 0f));
+            if (back) VenueSetup.Closed(Put("Back", building, Sheet(width, height, 0f, VenueSetup.Tiles(width, height, tile)), brick, new Vector3(0f, middle, deep), new Vector3(0f, 180f, 0f)));
             Block("Building block", building, new Vector3(0f, middle, deep / 2f), new Vector3(width, height, deep));
             Material stone = Surface("Cornice", "Concrete", new Color(0.40f, 0.36f, 0.42f), 0.15f);
             Put("Cornice", building, Box(new Vector3(width + 0.02f, 0.3f, 0.5f), 0.03f, seed + 1, 0.9f), stone, new Vector3(0f, height - 0.35f, 0.05f));
@@ -172,7 +174,7 @@ namespace Shredmancer.EditorTools
             }
         }
 
-        static void Window(Transform building, Vector3 place, int picture, int seed)
+        internal static void Window(Transform building, Vector3 place, int picture, int seed)
         {
             Transform window = Group("Window", building, place);
             window.localRotation = Quaternion.Euler(0f, 0f, 1.6f * (Random(seed, 1) - 0.5f));
@@ -182,7 +184,7 @@ namespace Shredmancer.EditorTools
         }
 
         // A door in a front. The marker is for the game: its +Z points out into the street.
-        static Transform Door(Transform building, float x, Color tint, string material, int seed, float width = 1f)
+        internal static Transform Door(Transform building, float x, Color tint, string material, int seed, float width = 1f)
         {
             Transform door = Group("Door", building, new Vector3(x, 0f, 0f), 180f);
             Put("Door", door, Sheet(0.96f * width, 2.1f, 0f, Whole), Surface(material, "Door", tint, 0.35f), new Vector3(0f, 1.05f, 0.06f), new Vector3(0f, 180f, 0f));
@@ -194,15 +196,16 @@ namespace Shredmancer.EditorTools
             return door;
         }
 
-        static void Marker(Transform spots, string name, Transform door)
+        internal static void Marker(Transform spots, string name, Transform door)
         {
             Transform marker = Group(name, spots, Vector3.zero);
             marker.SetPositionAndRotation(door.position + door.forward * 0.3f, door.rotation);
         }
 
-        static void Read(Transform spots, Transform on, Vector3 local, Vector3 size, string prompt, string line)
+        internal static void Read(Transform spots, Transform on, Vector3 local, Vector3 size, string prompt, string line)
         {
-            var spot = VenueSetup.Spot<ReadSpot>(spots, prompt, on.TransformPoint(local), size);
+            Vector3 turned = Quaternion.Euler(0f, Mathf.Round(on.eulerAngles.y / 90f) * 90f, 0f) * size; // the box is always along X and Z
+            var spot = VenueSetup.Spot<ReadSpot>(spots, prompt, on.TransformPoint(local), new Vector3(Mathf.Abs(turned.x), size.y, Mathf.Abs(turned.z)));
             spot.prompt = prompt;
             spot.line = line;
         }
@@ -210,10 +213,10 @@ namespace Shredmancer.EditorTools
         static readonly Vector3 DoorBox = new Vector3(1.1f, 2.1f, 0.9f), NoteBox = new Vector3(0.6f, 0.7f, 0.5f);
 
         // Earth, mind, heaven: washing machines, a bookshop nobody mentions, and somebody living on the roof.
-        static void BuildLaundry(Transform laundry, Transform spots)
+        public static void BuildLaundry(Transform laundry, Transform spots)
         {
             const float Height = 8.6f;
-            Walls(laundry, 13f, Height, new Color(1.25f, 1.12f, 1.2f), 100, 3, 2, 0b010010);
+            Walls(laundry, 13f, Height, new Color(1.25f, 1.12f, 1.2f), 100, 3, 2, 0b010010, true);
 
             Put("Window", laundry, Sheet(5.6f, 2.1f, 0f, Whole), Lit("LaundryWindow", Color.white * 0.85f), new Vector3(-2.6f, 1.5f, -0.03f));
             Put("Window sill", laundry, Box(new Vector3(5.9f, 0.12f, 0.3f), 0.012f, 120, 0.7f), frame, new Vector3(-2.6f, 0.34f, -0.08f));
@@ -259,29 +262,9 @@ namespace Shredmancer.EditorTools
             Put("Beak", pigeon, Cushion(new Vector3(0.02f, 0.02f, 0.05f), 1f, 0f, 1, 0.3f), Plain("Beak", new Color(0.75f, 0.55f, 0.3f), 0.3f), new Vector3(0f, 0.195f, 0.165f));
         }
 
-        static void BuildClub(Transform club, Transform spots)
+        public static void BuildHall(Transform hall, Transform spots)
         {
-            Walls(club, 13f, 6.4f, new Color(0.95f, 0.86f, 0.95f), 200, 4, 1, 0b0100);
-            Transform door = Door(club, 1.6f, new Color(0.62f, 0.5f, 0.5f), "Venue Door", 220);
-            Marker(spots, "Club Door", door);
-
-            Transform sign = Put("Neon Lion", club, Sheet(4f, 2f, 0f, Whole), VenueKit.Lit("NeonLion", Color.white * 1.1f), new Vector3(1.6f, 3.55f, -0.3f), new Vector3(0f, 0f, 1f));
-            NoShadow(sign);
-            Flicker(Lamp("Lion light", club, new Vector3(1.6f, 3f, -1.7f), new Color(1f, 0.30f, 0.16f), 2.1f, 8f), sign, 0.1f, 7f, 0.15f);
-
-            string[] posters = { "IronProphet", "SlowEnd", "FourfoldFury", "Bonglords", "VelvetVenom", "Skyforge" };
-            for (int i = 0; i < 6; i++)
-                Hang("Poster_" + posters[i], club, 0.78f, 1.10f, new Vector3(-0.3f - i * 0.9f, 1.5f + 0.14f * Random(230, i), -0.015f - 0.004f * (i % 2)), 0f, 9f * (Random(231, i) - 0.5f), 0.05f);
-            Transform board = Group("Tonight", club, new Vector3(3.1f, 0f, -0.6f), 14f);
-            board.localRotation = Quaternion.Euler(12f, 14f, 0f);
-            Put("Frame", board, Box(new Vector3(0.72f, 0.98f, 0.03f), 0.006f, 240, 0.6f), dark, Vector3.zero, default, true);
-            Hang("Board_Tonight", board, 0.64f, 0.87f, new Vector3(0f, 0.49f, -0.022f), 0f, 0f, 0f);
-            Put("Permit", club, Sheet(0.32f, 0.43f, 0.01f, Whole), VenueKit.Print("Permit"), new Vector3(2.45f, 1.75f, -0.02f), new Vector3(0f, 0f, -2f));
-        }
-
-        static void BuildHall(Transform hall, Transform spots)
-        {
-            Walls(hall, 14f, 10.4f, new Color(1.2f, 1.0f, 0.92f), 300, 5, 2, 0);
+            Walls(hall, 14f, 10.4f, new Color(1.2f, 1.0f, 0.92f), 300, 5, 2, 0, true);
             Transform door = Door(hall, 0f, new Color(0.7f, 0.32f, 0.3f), "Hall Door", 320, 1.9f);
             Marker(spots, "Hall Door", door);
 
@@ -302,27 +285,28 @@ namespace Shredmancer.EditorTools
             Read(spots, hall, new Vector3(2.4f, 0.2f, -0.9f), new Vector3(1.2f, 0.5f, 0.6f), "pull the thread", "It's tied to the door. Whoever held the other end let go.");
         }
 
-        static void BuildHome(Transform home, Transform spots)
+        public static void BuildHome(Transform home, Transform spots)
         {
-            Walls(home, 12f, 9.4f, new Color(1.15f, 1.15f, 1.3f), 400, 5, 2, 0b1000100100);
+            Walls(home, 12f, 9.4f, new Color(1.15f, 1.15f, 1.3f), 400, 5, 2, 0b1000100100, true);
             Transform door = Door(home, 0f, Color.white, "Door", 420);
             Marker(spots, "Home Door", door);
             Put("Canopy", home, Box(new Vector3(1.9f, 0.08f, 0.95f), 0.02f, 425, 0.8f), Surface("Tin", "Enamel", new Color(0.45f, 0.42f, 0.46f), 0.4f, 0.3f), new Vector3(0f, 2.5f, -0.45f), new Vector3(-7f, 0f, 1f));
             NoShadow(Put("Bulb", home, Cushion(Vector3.one * 0.1f, 1f, 0f, 1, 1f), Glowing("Bulb Glow", null, new Color(1f, 0.86f, 0.58f)), new Vector3(0f, 2.33f, -0.35f)));
             Lamp("Door light", home, new Vector3(0f, 2.2f, -0.7f), new Color(1f, 0.76f, 0.48f), 1.3f, 5f);
 
-            // Downstairs from you, on the other side of the front door.
-            Marker(spots, "Coffee Door", Door(home, CoffeeShop.BuildFront(home).x, new Color(0.35f, 0.62f, 0.58f), "Coffee Door Paint", 440));
-            Read(spots, home, new Vector3(-3.05f, 0.5f, -1.0f), new Vector3(0.8f, 0.9f, 0.5f), "read the board", "It has a point."); // CLAUDE WROTE THIS: a placeholder
+            // The Coffee Shop was here until it got a building of its own.
+            Shutter(home, -3.65f, 3.2f, 440);
+            Hang("Poster_SlowEnd", home, 0.78f, 1.1f, new Vector3(-4.3f, 1.4f, -0.1f), 0f, -3f, 0.03f);
+            Hang("Poster_Bonglords", home, 0.78f, 1.1f, new Vector3(-3.3f, 1.45f, -0.1f), 0f, 4f, 0.03f);
 
             for (int i = 0; i < 6; i++)
                 Put("Mailbox", home, Box(new Vector3(0.3f, 0.22f, 0.12f), 0.006f, 430 + i, 0.5f), steel, new Vector3(1.15f + i % 3 * 0.33f, 1.1f + i / 3 * 0.26f, -0.06f), new Vector3(0f, 0f, i == 4 ? 5f : 0f));
             Read(spots, home, new Vector3(1.48f, 1.35f, -0.1f), new Vector3(1.1f, 0.7f, 0.5f), "check the mail", "Rent. Power. Rent again. Under it, a grey feather.");
         }
 
-        static void BuildStore(Transform store, Transform spots)
+        public static void BuildStore(Transform store, Transform spots)
         {
-            Walls(store, 13f, 6.6f, new Color(1.1f, 1.08f, 0.92f), 500, 4, 1, 0b0001);
+            Walls(store, 13f, 6.6f, new Color(1.1f, 1.08f, 0.92f), 500, 4, 1, 0b0001, true);
             Transform door = Door(store, -2.2f, new Color(0.5f, 0.38f, 0.25f), "Store Door", 520);
             Marker(spots, "Store Door", door);
             NoShadow(Put("Sign", store, Sheet(4.6f, 1.44f, 0f, Whole), Lit("Sign_MusicStore", Color.white * 0.95f), new Vector3(0.4f, 3.25f, -0.2f), new Vector3(0f, 0f, 0.7f)));
@@ -342,28 +326,23 @@ namespace Shredmancer.EditorTools
             Lamp("Shop light", store, new Vector3(1.0f, 2.6f, -1.3f), new Color(1f, 0.80f, 0.45f), 1.4f, 5f);
         }
 
-        static void BuildKingdom(Transform kingdom, Transform spots)
+        // Animal Kingdom was here before it got its own lot. Kept free for the Barbershop.
+        public static void BuildEmptyShop(Transform shop, Transform spots)
         {
-            Walls(kingdom, 13f, 4.4f, new Color(1.25f, 0.85f, 0.78f), 600, 1, 0, 0);
-            Material glow = Lit("KingdomWindow", Color.white * 0.9f);
-            for (int i = 0; i < 2; i++)
-            {
-                NoShadow(Put("Window", kingdom, Sheet(2.6f, 1.6f, 0f, Whole), glow, new Vector3(1.4f + i * 2.9f, 1.55f, -0.03f)));
-                foreach (float y in new[] { 0.7f, 2.33f }) Put("Window frame", kingdom, Box(new Vector3(2.8f, 0.09f, 0.14f), 0.01f, 610, 0.7f), frame, new Vector3(1.4f + i * 2.9f, y, -0.05f));
-                Put("Window frame", kingdom, Box(new Vector3(0.08f, 1.65f, 0.12f), 0.01f, 612, 0.7f), frame, new Vector3(1.4f + i * 2.9f, 0.7f, -0.05f));
-            }
-            Door(kingdom, -1.3f, new Color(0.85f, 0.3f, 0.25f), "Kingdom Door", 620);
-            NoShadow(Put("Sign", kingdom, Sheet(6f, 1.88f, 0f, Whole), Lit("Sign_AnimalKingdom", Color.white * 0.85f), new Vector3(0.4f, 3.85f, -0.35f)));
-            Put("Sign box", kingdom, Box(new Vector3(6.1f, 1.98f, 0.3f), 0.01f, 625, 0.9f), black, new Vector3(0.4f, 2.86f, -0.18f));
-            Note("Note_Help", kingdom, 0.42f, 0.56f, new Vector3(-0.35f, 1.5f, -0.02f), 3f);
-            Lamp("Kingdom light", kingdom, new Vector3(0.6f, 2.6f, -1.7f), new Color(1f, 0.18f, 0.12f), 1.9f, 8f);
-            Read(spots, kingdom, new Vector3(-1.3f, 1.1f, -0.2f), DoorBox, "go in to work", "You know what's in there. You know what it smells like.");
-            Read(spots, kingdom, new Vector3(-0.35f, 1.5f, -0.1f), NoteBox, "read the note", "It's your handwriting.");
+            Walls(shop, 12f, 4.4f, new Color(1.25f, 0.85f, 0.78f), 600, 1, 0, 0, true);
+            for (int i = 0; i < 2; i++) Shutter(shop, 1.4f + i * 2.9f, 2.6f, 610 + i * 4);
+            Door(shop, -1.3f, new Color(0.5f, 0.42f, 0.40f), "Empty Shop Door", 620);
+            Put("For lease", shop, Sheet(1.1f, 0.77f, 0.01f, Whole), Print("Sign_ForLease"), new Vector3(2.85f, 1.55f, -0.13f), new Vector3(0f, 0f, 2f));
+            Put("Where the sign was", shop, Sheet(6f, 1.88f, 0f, Whole), Plain("Sign Ghost", new Color(0.13f, 0.09f, 0.09f), 0.05f), new Vector3(0.4f, 3.3f, -0.012f));
+            Read(spots, shop, new Vector3(-1.3f, 1.1f, -0.2f), DoorBox, "try the door", "Empty. The floor inside is still greasy."); // CLAUDE WROTE THIS: a placeholder
+        }
 
-            Transform trash = Group("Trash can", kingdom, new Vector3(-3.4f, 0f, -0.5f));
-            Put("Can", trash, Turned(new[] { new Vector2(0f, 0.01f), new Vector2(0.23f, 0f), new Vector2(0.29f, 0.8f), new Vector2(0.31f, 0.8f), new Vector2(0.31f, 0.84f), new Vector2(0.27f, 0.84f), new Vector2(0.22f, 0.05f), new Vector2(0f, 0.05f) }, 20, 0.03f, 630), Plain("Trash Can", new Color(0.32f, 0.34f, 0.35f), 0.5f, 0.6f), Vector3.zero, default, true);
-            Put("Rubbish", trash, Cushion(new Vector3(0.5f, 0.4f, 0.5f), 1.3f, 0.2f, 631, 0.5f), black, new Vector3(0f, 0.6f, 0f));
-            Read(spots, trash, new Vector3(0f, 0.4f, 0f), new Vector3(0.8f, 1f, 0.8f), "look under the trash can", "Something rolled under here. Your fingers don't quite reach.");
+        // A shop window that's shut.
+        static void Shutter(Transform building, float x, float wide, int seed)
+        {
+            Material tin = Surface("Shutter", "Enamel", new Color(0.36f, 0.36f, 0.40f), 0.3f, 0.2f);
+            for (int i = 0; i < 9; i++) Put("Slat", building, Box(new Vector3(wide, 0.19f, 0.07f), 0.006f, seed + i % 3, 0.9f), tin, new Vector3(x, 0.55f + i * 0.2f, -0.04f), new Vector3(7f, 0f, 0f));
+            Put("Shutter box", building, Box(new Vector3(wide + 0.2f, 0.3f, 0.26f), 0.01f, seed + 3, 0.9f), frame, new Vector3(x, 2.35f, -0.1f));
         }
 
         // ---------- Between the buildings and the road ----------
@@ -373,7 +352,6 @@ namespace Shredmancer.EditorTools
             Streetlight(things, new Vector3(-6.6f, Step, -Curb - 0.45f), 1f, 700);
             Streetlight(things, new Vector3(7f, Step, Curb + 0.45f), -1f, 710);
             StreetSign(things, "Sign_28th", new Vector3(7f, 2.75f, Curb + 0.45f), 0f);
-            StreetSign(things, "Sign_Bethel", new Vector3(7f, 3.0f, Curb + 0.45f), 90f);
 
             // The bus stop. One line, and it comes when it comes.
             var stop = new Vector3(-4.6f, Step, -Curb - 0.4f);
@@ -396,19 +374,19 @@ namespace Shredmancer.EditorTools
         }
 
         // reach: which way over the road the arm goes.
-        static void Streetlight(Transform things, Vector3 foot, float reach, int seed)
+        internal static void Streetlight(Transform things, Vector3 foot, float reach, int seed, float turn = 0f, bool shadows = true)
         {
-            Transform light = Group("Streetlight", things, foot);
+            Transform light = Group("Streetlight", things, foot, turn);
             Put("Post", light, Turned(new[] { new Vector2(0.13f, 0f), new Vector2(0.12f, 0.3f), new Vector2(0.06f, 0.45f), new Vector2(0.045f, 5f), new Vector2(0f, 5.02f) }, 10, 0.02f, seed), steel, Vector3.zero, default, true);
             var head = new Vector3(0f, 5.15f, reach * 1.3f);
             Put("Arm", light, Cable(new[] { new Vector3(0f, 4.9f, 0f), new Vector3(0f, 5.2f, reach * 0.5f), head }, 0.035f), steel, Vector3.zero);
             NoShadow(Put("Lamp", light, Cushion(new Vector3(0.24f, 0.12f, 0.5f), 2f, 0.02f, seed + 1, 0.5f), Glowing("Streetlight Glow", null, new Color(1f, 0.74f, 0.42f)), head + new Vector3(0f, -0.12f, 0f)));
-            Light glow = Spotlight("Streetlight glow", light, head + Vector3.down * 0.2f, new Vector3(0f, 0f, reach * 0.9f), new Color(1f, 0.70f, 0.40f), 4.2f, 14f, 132f, true);
+            Light glow = Spotlight("Streetlight glow", light, head + Vector3.down * 0.2f, new Vector3(0f, 0f, reach * 0.9f), new Color(1f, 0.70f, 0.40f), 4.2f, 14f, 132f, shadows);
             glow.shadowStrength = 0.75f;
         }
 
         // Two-sided, on a post.
-        static void StreetSign(Transform things, string picture, Vector3 place, float turn)
+        internal static void StreetSign(Transform things, string picture, Vector3 place, float turn)
         {
             Transform sign = Group(picture, things, place, turn);
             Put("Front", sign, Sheet(0.9f, 0.225f, 0f, Whole), Print(picture), new Vector3(0.5f, 0f, -0.012f));
@@ -440,10 +418,10 @@ namespace Shredmancer.EditorTools
 
         // ---------- Pictures from Assets/Street ----------
 
-        static void Note(string picture, Transform parent, float width, float height, Vector3 place, float tilt) =>
+        internal static void Note(string picture, Transform parent, float width, float height, Vector3 place, float tilt) =>
             Put(picture, parent, Sheet(width, height, 0.02f, Whole), Print(picture), place, new Vector3(0f, 0f, tilt));
 
-        static Material Painted(string texture, Color tint, float smoothness)
+        internal static Material Painted(string texture, Color tint, float smoothness)
         {
             Material material = Saved(texture, tint, smoothness);
             material.mainTexture = Picture(texture + "_BaseColor.png", false);
@@ -452,14 +430,14 @@ namespace Shredmancer.EditorTools
             return material;
         }
 
-        static Material Print(string texture)
+        internal static Material Print(string texture)
         {
             Material material = Saved(texture, Color.white, 0.12f);
             material.mainTexture = Picture(texture + ".png", false);
             return material;
         }
 
-        static Material Lit(string texture, Color glow)
+        internal static Material Lit(string texture, Color glow)
         {
             Material material = Saved(texture, Color.black, 0.3f);
             material.SetTexture("_EmissionMap", Picture(texture + ".png", false));
