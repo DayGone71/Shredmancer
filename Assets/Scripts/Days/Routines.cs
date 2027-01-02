@@ -70,7 +70,6 @@ namespace Shredmancer.Days
                 stops = new[]
                 {
                     new Stop { scene = Places.Room, from = 17f, to = 9f, wait = "Vargoth is off work", when = () => !MyBand.Has("vargoth") },
-                    new Stop { scene = Places.Room, from = 17f, to = 19f, wait = "Vargoth is off work", when = () => MyBand.Has("vargoth") },
                     new Stop { scene = Places.Room, from = MyBand.UnitTo % 24f, to = 9f, wait = "Vargoth is home from practice", when = () => MyBand.Has("vargoth") }
                 }
             },

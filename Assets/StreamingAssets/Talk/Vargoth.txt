@@ -75,7 +75,7 @@ I will sit. I will not smile. These are the terms.
 # CLAUDE WROTE THIS:
 The Ark, then. Two of every animal, and one of me.
 # CLAUDE WROTE THIS:
-I am there from {unit from} to {unit to}. Before that I am at home, with the candle. By day I belong to the King.
+I am there from {unit from} to {unit to}. By day I belong to the King. After midnight I am at home, with the candle.
 -> menu
 
 == bandmate

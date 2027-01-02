@@ -187,7 +187,7 @@ We've got a voice and nothing to shout over. Go ask Vargoth. Smokes outside Anim
 
 == plan, everybody
 # CLAUDE WROTE THIS:
-That's a band. I counted twice. We're all here from half past seven. So now we play it until it's good.
+That's a band. I counted twice. We're all here from half past five. So now we play it until it's good.
 -> menu
 
 == unit

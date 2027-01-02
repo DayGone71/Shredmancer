@@ -24,7 +24,7 @@ namespace Shredmancer.Story
         // When Sledge is at his unit in The Ark instead of at his wall. Only once you're in the band.
         public const float UnitFrom = 16f, UnitTo = 24f;
         public const float SammieFrom = 17.5f; // Jubilation closes at 5. She leaves when he does
-        public const float RecruitsFrom = 19.5f; // Vargoth is in the flat before that
+        public const float RecruitsFrom = 17.5f; // straight from work, like Sammie
 
         static BandState State => PlayerSave.Current.band ??= new BandState();
 
