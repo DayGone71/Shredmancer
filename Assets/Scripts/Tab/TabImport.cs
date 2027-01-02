@@ -291,7 +291,7 @@ namespace Shredmancer.Tab
 
             var changed = new List<string>();
             if (moved > 0) changed.Add($"{Count(moved, "note")} moved to the nearest 16th (triplets and such)");
-            if (pickedAgain > 0) changed.Add($"{Count(pickedAgain, "held note")} picked again at the start of a riff");
+            if (pickedAgain > 0) changed.Add($"{Count(pickedAgain, "note")} that {(pickedAgain == 1 ? "rings" : "ring")} across the cut between two riffs: picked again where the next riff starts");
             if (barsWithTempoChange > 0) changed.Add($"{Count(barsWithTempoChange, "bar")} with a tempo change halfway, which now comes a bar later");
             Append(text, "CHANGED", changed);
 
