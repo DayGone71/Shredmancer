@@ -93,7 +93,7 @@ namespace Shredmancer.Bodies
             text.Append($"{Heading}CALM IS MADE OF{End}\n{Calm(body)}\n");
             text.Append($"{Heading}STILL WORKING ON YOU{End}\n{Working(body)}");
             text.Append($"{Heading}WHAT IT DOES{End}  {Grey}1 = a new game{End}\n");
-            text.Append($"Shoves {Pit.PitBody.Strength * 2f:0.00}   Lungs {PlayerBody.Lungs:0.00}   Playing live {PlayerBody.Grace:0.00}   Drunk {PlayerBody.Drunk * 100f:0}%");
+            text.Append($"Shoves {Pit.PitBody.Strength * 2f:0.00}   Lungs {PlayerBody.Lungs:0.00}   Playing live {PlayerBody.Grace:0.00}   Drunk {PlayerBody.Wobble:0.00} of {BodyRules.DrunkAtMost:0}");
             return text.ToString();
 
             void Row(string name, float now, float shortly, float then)

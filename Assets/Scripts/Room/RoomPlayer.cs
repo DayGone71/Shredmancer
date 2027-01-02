@@ -47,6 +47,11 @@ namespace Shredmancer.Room
         bool holding;      // false while the head is on its way back
         float headYaw, headPitch; // on top of yaw and pitch
 
+        // Drunk: your feet go where they like.
+        Vector3 steering;       // what you do with the keys, as your feet get it
+        Vector3 lurch;          // in the world, metres per second
+        float nextLurch = 3f;
+
         public Vector2 Look => new Vector2(yaw, pitch);
 
         // Something else moves you: the crowd carries you, or you're climbing. You can still look around.
@@ -78,6 +83,7 @@ namespace Shredmancer.Room
             ReleaseMouse();
             FreeEyes();
             LetGo();
+            steering = lurch = Vector3.zero;
         }
 
         void Start()
@@ -86,6 +92,7 @@ namespace Shredmancer.Room
             view = eyes.GetComponent<Camera>();
             spots = FindObjectsByType<RoomSpot>(FindObjectsInactive.Include, FindObjectsSortMode.None); // somebody who is out now can still come home
             yaw = transform.eulerAngles.y;
+            eyes.gameObject.AddComponent<DrunkView>();
 
             if (RoomVisit.TryGetPlace(out Vector3 place, out Vector2 look))
             {
@@ -121,6 +128,7 @@ namespace Shredmancer.Room
             if (carriedLine != null)
             {
                 LetGo();
+                lurch = Vector3.zero;
                 hud.ShowPrompt(carriedLine);
                 hud.CentreReticle();
                 return;
@@ -160,6 +168,7 @@ namespace Shredmancer.Room
         void HoldStill(Keyboard kb)
         {
             body.SimpleMove(Vector3.zero);
+            lurch = Vector3.zero;
             holding = kb.leftShiftKey.isPressed;
             if (holding) return;
 
@@ -204,8 +213,37 @@ namespace Shredmancer.Room
                 PlayerBody.Spend(RunCosts * Time.deltaTime);
             }
             bool wasOnFloor = body.isGrounded;
-            body.SimpleMove(transform.rotation * (eyesOn.HasValue ? new Vector3(direction.z, 0f, -direction.x) : direction) * speed); // adds gravity by itself
+            Vector3 feet = transform.rotation * (eyesOn.HasValue ? new Vector3(direction.z, 0f, -direction.x) : direction) * speed;
+            body.SimpleMove(Stagger(feet)); // adds gravity by itself
             if (wasOnFloor && !body.isGrounded) StayOnStairs();
+        }
+
+        // What's left of where you wanted to go. feet: metres per second, in the world.
+        Vector3 Stagger(Vector3 feet)
+        {
+            float drunk = PlayerBody.Wobble, frame = Time.deltaTime;
+            if (drunk < 0.05f || walkSpeed <= 0f) // sober, or on the floor
+            {
+                lurch = Vector3.zero;
+                return steering = feet;
+            }
+            // You start late and stop late, and never quite go straight.
+            steering = Vector3.Lerp(steering, feet, 1f - Mathf.Exp(-12f / drunk * frame));
+            float wander = Mathf.Sin(Time.time * 0.9f) + 0.7f * Mathf.Sin(Time.time * 1.7f + 1f);
+            float moving = Mathf.Clamp01(steering.magnitude / walkSpeed);
+            Vector3 way = Quaternion.Euler(0f, wander * 7f * drunk, 0f) * steering;
+            way += transform.right * (wander * 0.33f * drunk * Mathf.Lerp(0.2f, 1f, moving));
+
+            // And every now and then your feet go somewhere without you.
+            float much = Mathf.Min(drunk, 1.3f);
+            nextLurch -= frame * much;
+            if (nextLurch <= 0f)
+            {
+                nextLurch = Random.Range(1.2f, 3.5f);
+                lurch += Quaternion.Euler(0f, Random.Range(-110f, 110f), 0f) * transform.forward * (Random.Range(0.8f, 1.8f) * (0.4f + much));
+            }
+            lurch *= Mathf.Exp(-3.2f * frame);
+            return way + lurch;
         }
 
         // Walking down, the feet follow the stairs. Without this you'd float off every step and drop.
@@ -240,7 +278,8 @@ namespace Shredmancer.Room
         {
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             Vector3 swim = PlayerBody.Swim; // drunk, dizzy or out of breath
-            eyes.localRotation = Quaternion.Euler(pitch + headPitch + swim.x, headYaw + swim.y, swim.z);
+            Vector3 tip = transform.InverseTransformDirection(lurch) * 4f; // your head goes along with your feet
+            eyes.localRotation = Quaternion.Euler(pitch + headPitch + swim.x + tip.z, headYaw + swim.y, swim.z - tip.x);
         }
 
         // The closest spot along the line of sight, or null. Not through a wall.

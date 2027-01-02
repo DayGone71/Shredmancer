@@ -33,6 +33,7 @@ namespace Shredmancer.Room
 
         public float Goal { get; set; }           // 0..1
         public float Amount { get; private set; } // where it is now
+        public float Wider { get; set; }          // degrees on top, for as long as you throw yourself at somebody
 
         Camera view;
         Material material;
@@ -57,7 +58,7 @@ namespace Shredmancer.Room
             float goal = Wanted ? Mathf.Clamp01(Goal) : 0f;
             Amount = Mathf.SmoothDamp(Amount, goal, ref speed, goal > Amount ? comesIn : goesAway);
             if (goal == 0f && Amount < 0.002f) Amount = speed = 0f;
-            view.fieldOfView = usual - tighter * Amount;
+            view.fieldOfView = usual - tighter * Amount + (Wanted ? Wider : 0f);
         }
 
         void OnRenderImage(RenderTexture picture, RenderTexture screen)
