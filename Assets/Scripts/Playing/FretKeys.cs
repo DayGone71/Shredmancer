@@ -46,6 +46,10 @@ namespace Shredmancer.Playing
             return column >= 1 && column < ColumnsFor(level, row) ? column : -1;
         }
 
+        // From Normal up, the first key of a row is the open string, so a note there needs no finger. Easy has no real
+        // frets, so there the chart says which notes are open.
+        public static bool FirstKeyIsOpen(PlayLevel level) => level != PlayLevel.Easy;
+
         public static int FretAt(int column, int hand) => column == 0 ? 0 : hand + column - 1;
     }
 }

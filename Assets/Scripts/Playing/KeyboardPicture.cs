@@ -131,7 +131,8 @@ namespace Shredmancer.Playing
             foreach (Cap cap in frets)
                 if (cap != null) cap.next = false;
             if (strum != null)
-                foreach (Press press in strum.presses) frets[press.row, press.column].next = true;
+                foreach (Press press in strum.presses)
+                    if (!press.open) frets[press.row, press.column].next = true;
             if (strum != null) Recolour(strum);
             foreach (Cap cap in frets) cap?.Paint();
         }
@@ -146,6 +147,14 @@ namespace Shredmancer.Playing
                     cap.bright = NoteLooks.ColorOf(column, strum);
                     cap.rest = NoteLooks.Current == NoteLook.Still || NoteLooks.Covers(column, strum) ? Color.Lerp(Metal, cap.bright, 0.3f) : Metal;
                 }
+        }
+
+        // The rightmost key that's lit on a row, or -1.
+        public int Fretted(int row)
+        {
+            for (int column = FretKeys.Names[row].Length - 1; column >= 0; column--)
+                if (frets[row, column].held) return column;
+            return -1;
         }
 
         public void HoldFret(int row, int column, bool down) => Hold(frets[row, column], down);

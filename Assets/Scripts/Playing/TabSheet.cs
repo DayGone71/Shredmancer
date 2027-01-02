@@ -13,6 +13,20 @@ namespace Shredmancer.Playing
     // Under the strings are the keys, one row of letters for each row of the keyboard.
     public class TabSheet
     {
+        const string Setting = "Tablature";
+        static bool? wanted;
+
+        // Whether tablature is on screen while you play. Off, until you turn it on in the menu (F1). Remembered.
+        public static bool Wanted
+        {
+            get => wanted ?? (wanted = PlayerPrefs.GetInt(Setting, 0) == 1).Value;
+            set
+            {
+                wanted = value;
+                PlayerPrefs.SetInt(Setting, value ? 1 : 0);
+            }
+        }
+
         public const float Height = 2f * LineHeight;
 
         const float LineHeight = 166f, StringGap = 16f, FirstString = 30f, LabelWidth = 36f;
@@ -178,7 +192,7 @@ namespace Shredmancer.Playing
                 for (int i = 0; i < strum.presses.Length; i++) // the lowest row at the bottom
                 {
                     Press press = strum.presses[i];
-                    Write(line, FretKeys.Names[press.row][press.column].ToString(), PlaceOf(page, strum.step - from), top + (rows - 1 - i) * gap, rows <= 2 ? 18f : 38f / rows, Color.Lerp(NoteLooks.ColorOf(press.column, strum), Color.white, 0.2f));
+                    Write(line, press.open ? "o" : FretKeys.Names[press.row][press.column].ToString(), PlaceOf(page, strum.step - from), top + (rows - 1 - i) * gap, rows <= 2 ? 18f : 38f / rows, Color.Lerp(NoteLooks.ColorOf(press, strum), Color.white, 0.2f));
                 }
             }
         }

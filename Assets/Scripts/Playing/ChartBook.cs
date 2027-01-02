@@ -18,6 +18,8 @@ namespace Shredmancer.Playing
             public bool IsChanged => !Same(automatic, yours);
         }
 
+        public const string LessonCharts = "Mike's lesson, "; // what their names start with
+
         static readonly Dictionary<PlayLevel, SaveFolder> Folders = new Dictionary<PlayLevel, SaveFolder>
         {
             { PlayLevel.Easy, new SaveFolder("Charts/Easy") }, { PlayLevel.Normal, new SaveFolder("Charts/Normal") },
@@ -27,7 +29,7 @@ namespace Shredmancer.Playing
         // The chart to play. Without a name it's always the automatic one.
         public static KeyChart For(string name, Riff riff, PlayLevel level)
         {
-            var chart = new KeyChart(riff, level);
+            KeyChart chart = Automatic(name, riff, level);
             if (string.IsNullOrEmpty(name) || !Folders[level].Exists(name)) return chart;
             Entry entry = Open(name, riff, level, chart, out _);
             if (entry.IsChanged) ChartKeys.Apply(entry.yours, chart);
@@ -35,7 +37,11 @@ namespace Shredmancer.Playing
         }
 
         // What there is to edit. problem is empty, or why the saved keys couldn't be read.
-        public static Entry Open(string name, Riff riff, PlayLevel level, out string problem) => Open(name, riff, level, new KeyChart(riff, level), out problem);
+        public static Entry Open(string name, Riff riff, PlayLevel level, out string problem) => Open(name, riff, level, Automatic(name, riff, level), out problem);
+
+        // Mike says "Hold Z" for the thickest string, so his lessons have keys where other riffs have empty boxes.
+        public static KeyChart Automatic(string name, Riff riff, PlayLevel level) =>
+            new KeyChart(riff, level, string.IsNullOrEmpty(name) || !name.StartsWith(LessonCharts, StringComparison.Ordinal));
 
         static Entry Open(string name, Riff riff, PlayLevel level, KeyChart chart, out string problem)
         {

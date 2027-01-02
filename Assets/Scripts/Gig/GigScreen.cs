@@ -29,6 +29,8 @@ namespace Shredmancer.Gig
         readonly GameObject choices, room;
         readonly TMP_Text title, message, verdict, why, stats, countIn, roomText;
         PlayPiece piece;
+        TabView wantedView;
+        bool tabAllowed; // see TabSheet.Wanted
         float verdictLeft;
 
         // What the buttons do. They only work while Choosing.
@@ -80,10 +82,17 @@ namespace Shredmancer.Gig
             canvas.SetActive(false);
         }
 
+        // Which key you're fretting on a row, see NoteFeed.
+        public System.Func<int, int> Fretted { set => feed.Fretted = value; }
+
         public void Open() => canvas.SetActive(true);
         public void Close() => canvas.SetActive(false);
 
-        public void HandleKeys(Keyboard kb) => KeyButton.HandleKeys(kb, buttons);
+        public void HandleKeys(Keyboard kb)
+        {
+            if (piece != null && tabAllowed != TabSheet.Wanted) Arrange();
+            KeyButton.HandleKeys(kb, buttons);
+        }
 
         // ---------- Before and after ----------
 
@@ -101,7 +110,8 @@ namespace Shredmancer.Gig
             level.SetLabel(playLevel.ToString());
             guitar.SetLabel(guitarName);
             guitar.SetUsable(moreGuitars);
-            view.SetLabel(tabView == TabView.Both ? "Keys and tab" : tabView == TabView.KeysOnly ? "Keys only" : "Tab only");
+            wantedView = tabView;
+            ShowView();
             hands.SetLabel(byThemselves ? "Autopilot" : "By hand");
             hands.SetOn(byThemselves);
         }
@@ -113,8 +123,22 @@ namespace Shredmancer.Gig
             feed.HideSpareLanes();
             tab.Load(piece);
             feed.Show(-1.0);
+            wantedView = tabView;
+            Arrange();
+        }
 
-            bool showFeed = tabView != TabView.TabOnly, showTab = tabView != TabView.KeysOnly;
+        // Without tablature there's nothing to choose. It's turned on in the menu.
+        void ShowView()
+        {
+            view.SetLabel(!TabSheet.Wanted ? "No tab" : wantedView == TabView.Both ? "Keys and tab" : wantedView == TabView.KeysOnly ? "Keys only" : "Tab only");
+            view.SetUsable(TabSheet.Wanted);
+        }
+
+        void Arrange()
+        {
+            tabAllowed = TabSheet.Wanted;
+            ShowView();
+            bool showFeed = !tabAllowed || wantedView != TabView.TabOnly, showTab = tabAllowed && wantedView != TabView.KeysOnly;
             feedPlace.gameObject.SetActive(showFeed);
             tabPlace.gameObject.SetActive(showTab);
             float y = Bottom;
@@ -133,6 +157,7 @@ namespace Shredmancer.Gig
 
         public void Follow(double now)
         {
+            if (tabAllowed != TabSheet.Wanted) Arrange();
             PieceMeasure first = piece.measures[0];
             int beatsLeft = Mathf.CeilToInt((float)(-now * first.beats / (first.steps * first.secondsPerStep)));
             countIn.text = beatsLeft > 0 ? Mathf.Min(beatsLeft, Metronome.CountInBeats).ToString() : "";

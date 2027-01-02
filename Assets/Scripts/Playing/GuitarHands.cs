@@ -129,6 +129,14 @@ namespace Shredmancer.Playing
                 }
         }
 
+        // The key that sounds on a row: the rightmost one that's down, or -1.
+        public int Fretted(int row)
+        {
+            for (int column = FretKeys.ColumnsFor(level, row) - 1; column >= 0; column--)
+                if (keys[KeyIndex(row, column)].IsPressed()) return column;
+            return -1;
+        }
+
         // The frets are the first keys in the list, row by row.
         static int KeyIndex(int row, int column)
         {
