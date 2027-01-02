@@ -15,6 +15,7 @@ namespace Shredmancer.Playing
         public int version = CurrentVersion;
         public string riff;
         public string level;     // one of PlayLevel
+        public bool imported;    // the riff is from a tab file
         public string saved;     // when, in universal time
         public int tempo;
         public int stepsPerBeat, beatsPerMeasure, measures;
