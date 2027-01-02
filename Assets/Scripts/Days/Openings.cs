@@ -11,17 +11,24 @@ namespace Shredmancer.Days
         {
             public string scene, name;
             public float from, to;
+            public bool bands; // bands might be playing all the time it's open, so time goes by slowly in there
         }
 
         public static readonly Hours[] All =
         {
-            new Hours { scene = Places.Store, name = "Jubilation", from = 10f, to = 19f },
+            new Hours { scene = Places.Store, name = "Jubilation", from = 9f, to = 17f },
             new Hours { scene = Places.Coffee, name = "The coffee shop", from = 7f, to = 23f }, // Claude's guess
-            new Hours { scene = Places.Club, name = "The Lion's Den", from = 19.1f, to = 2f }, // the board outside says doors at 6:66
-            new Hours { scene = Places.Hall, name = "Minotaur's Maze", from = 20f, to = 3f },
+            new Hours { scene = Places.Club, name = "The Lion's Den", from = 19.1f, to = 2f, bands = true }, // the board outside says doors at 6:66
+            new Hours { scene = Places.Hall, name = "Minotaur's Maze", from = 20f, to = 3f, bands = true },
         };
 
         public static Hours Of(string scene) => Array.Find(All, hours => hours.scene == scene);
+
+        public static bool IsShowTime(string scene)
+        {
+            Hours hours = Of(scene);
+            return hours != null && hours.bands && DayRules.Between(DayClock.Hour, hours.from, hours.to);
+        }
 
         // Null when you can walk in, or else what the door has to say about it.
         public static string WhyClosed(string scene)

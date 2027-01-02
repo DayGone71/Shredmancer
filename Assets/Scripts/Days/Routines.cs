@@ -47,14 +47,14 @@ namespace Shredmancer.Days
             new Person
             {
                 name = "Mike Jubal", spot = typeof(MikeSpot), body = "Mike",
-                stops = new[] { new Stop { scene = Places.Store, from = 10f, to = 19f } }
+                stops = new[] { new Stop { scene = Places.Store, from = 9f, to = 17f } }
             },
             new Person
             {
                 name = "Sammie Rockbottom", spot = typeof(SammieSpot),
                 stops = new[]
                 {
-                    new Stop { scene = Places.Store, from = 10f, to = 19f },
+                    new Stop { scene = Places.Store, from = 9f, to = 17f },
                     new Stop { scene = Places.Street, from = MyBand.SammieFrom, to = MyBand.UnitTo, wait = "Sammie is at the unit", when = () => MyBand.IsIn }
                 }
             },
