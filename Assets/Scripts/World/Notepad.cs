@@ -19,6 +19,7 @@ namespace Shredmancer.World
         const float PageWidth = 560f, PageHeight = 800f;
         const float Scale = 0.31f / PageHeight;     // it's 31 cm tall
         const float LineHeight = 55f, FirstLine = -186f, Margin = 74f;
+        const float TopRightRoom = 385f;            // what the day and its hint need at the right edge of the screen, out of at least 1920
         const float FlipSeconds = 0.32f, RaiseSeconds = 0.28f;
         const int Layer = 31;                       // only the notepad's own camera sees it, so walls can't cut through it
 
@@ -208,7 +209,7 @@ namespace Shredmancer.World
             bob.y += Mathf.Sin(Time.time * 1.4f) * 0.0012f;
 
             float share = Mathf.SmoothStep(0f, 1f, raised);
-            pad.localPosition = Vector3.Lerp(PutAwayAt, HeldAt, share) + bob;
+            pad.localPosition = Vector3.Lerp(PutAwayAt, new Vector3(ClearOfTheClock(), HeldAt.y, HeldAt.z), share) + bob;
             pad.localRotation = Quaternion.Slerp(PutAwayTurn, HeldTurn, share);
 
             if (flip < 1f || !laid)
@@ -223,6 +224,16 @@ namespace Shredmancer.World
             if (doneLeft > 0f) return;
             justDone.color = Blue;
             justDone = null;
+        }
+
+        // How far to the right it can be without covering the day, whatever shape the screen has.
+        float ClearOfTheClock()
+        {
+            float wide = Mathf.Max(1920f, 1080f * view.aspect); // as the clock's canvas counts
+            float edge = 1f - 2f * TopRightRoom / wide;         // -1 to 1 across the screen
+            Vector3 corner = HeldTurn * new Vector3((PageWidth * 0.5f + 11f) * Scale, PageHeight * 0.38f * Scale, 0f); // its right side, beside the day
+            float halfWidth = Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad) * view.aspect * (HeldAt.z + corner.z);
+            return Mathf.Min(HeldAt.x, edge * halfWidth - corner.x);
         }
 
         // The turning sheet swings over the rings at the top. Forwards that's the old page, backwards the new one.

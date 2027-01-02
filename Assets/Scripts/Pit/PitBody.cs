@@ -12,7 +12,8 @@ namespace Shredmancer.Pit
 
         public static float Strength = 0.5f; // 0.5 = average. How hard you hit, and how firmly you stand
         public static float Stamina = 1f;    // what you can spend right now. Empty = no more running, and weak shoves
-        public static float Drunk = 0f;      // 1 = about to black out. You sway, lurch and trip
+        public static float Drunk = 0f;      // 1 = properly drunk. You're easier to knock over
+        public static float Stumbling = 0f;  // only when you're about to black out. You trip over your own feet
         public static float Legs = 1f;       // 1 = fine. Bad legs are slower and trip sooner
 
         // ---- what happens to you
@@ -38,7 +39,7 @@ namespace Shredmancer.Pit
         {
             Strength = 0.5f;
             Stamina = Legs = 1f;
-            Drunk = 0f;
+            Drunk = Stumbling = 0f;
             Tired = null;
             Fell = null;
             Hit = null;

@@ -59,8 +59,15 @@ namespace Shredmancer.Bodies
         public static bool IsHungry => IsHungryOn(State);
         static bool IsHungryOn(BodyState body) => body.jLeft <= 0f && body.food < BodyRules.HungryBelow;
 
-        // 0..1: too much of a good thing. A little buzz isn't drunk yet.
-        public static float Drunk => Mathf.InverseLerp(BodyRules.DrunkFrom, 100f, State.buzz);
+        // Too much of a good thing. Wobble goes up to DrunkAtMost and is for how you move and see, Drunk stops at 1.
+        public static float Wobble => BodyRules.DrunkAtMost * Mathf.Pow(Mathf.Clamp01(State.buzz / 100f), BodyRules.DrunkCurve);
+        public static float Drunk => Mathf.Clamp01(Wobble);
+
+        // 0..1: nearly out, so your feet go without you.
+        public static float Stumbling => State.buzz < BodyRules.StumbleFrom ? 0f : Mathf.Lerp(0.6f, 1f, Mathf.InverseLerp(BodyRules.StumbleFrom, 100f, State.buzz));
+
+        // 0..1: how badly you see double.
+        public static float Blur => State.buzz < BodyRules.BlurFrom ? 0f : Mathf.Lerp(BodyRules.BlurAtFirst, 1f, Mathf.InverseLerp(BodyRules.BlurFrom, 100f, State.buzz));
 
         // Your calm right now: the trained part, a drink that takes the edge off, and being tired.
         public static float CalmNow => CalmOf(State);
@@ -69,7 +76,7 @@ namespace Shredmancer.Bodies
                                                                   + (body.energy < BodyRules.TiredBelow ? BodyRules.TiredCalm : 0f) - body.jitters, 0f, 100f);
 
         public static float LooseCalm(BodyState body)
-            => BodyRules.LooseCalm * (body.buzz < BodyRules.LooseAt ? body.buzz / BodyRules.LooseAt : Mathf.InverseLerp(BodyRules.DrunkFrom, BodyRules.LooseAt, body.buzz));
+            => BodyRules.LooseCalm * (body.buzz < BodyRules.LooseAt ? body.buzz / BodyRules.LooseAt : Mathf.InverseLerp(BodyRules.LooseUntil, BodyRules.LooseAt, body.buzz));
 
         // ---------- What it does for you, 1 = like in a new game ----------
 
@@ -308,6 +315,7 @@ namespace Shredmancer.Bodies
             PitBody.Strength = Mathf.Clamp01(BodyRules.PitStrength(State.strength) * Fuel * Hurt(Arms, BodyRules.ArmsShove));
             PitBody.Stamina = breath / 100f;
             PitBody.Drunk = Drunk;
+            PitBody.Stumbling = Stumbling;
             PitBody.Legs = LegsNow / 100f;
         }
 
@@ -338,7 +346,7 @@ namespace Shredmancer.Bodies
 
         static Vector3 Swimming(float time)
         {
-            float dizzy = Mathf.Max(Drunk, 0.5f * Mathf.InverseLerp(40f, 0f, State[BodyPart.Head])) * BodyRules.Swaying;
+            float dizzy = Mathf.Max(Wobble, 0.5f * Mathf.InverseLerp(40f, 0f, State[BodyPart.Head])) * BodyRules.Swaying;
             float panting = 1f - Fresh;
             return new Vector3(dizzy * 0.6f * Mathf.Sin(time * 0.83f) + panting * 0.9f * Mathf.Sin(time * 6.5f),
                                dizzy * Mathf.Sin(time * 0.61f + 1f),

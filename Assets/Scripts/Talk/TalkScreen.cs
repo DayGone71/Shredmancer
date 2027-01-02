@@ -58,7 +58,7 @@ namespace Shredmancer.Talk
         bool hidden, closing;
         Action afterClosing;
 
-        Vector3 eyesPlace;    // where your eyes were, in your own space
+        Vector3 eyesPlace;    // where your eyes were, on whatever carries them: you, or in a crowd your neck (see PitPlayer)
         Quaternion eyesTurn;
         Transform seat;       // look from here instead
 
@@ -296,8 +296,8 @@ namespace Shredmancer.Talk
         {
             if (closing) return;
             Transform eyes = player.eyes;
-            Vector3 place = player.transform.TransformPoint(eyesPlace);
-            Quaternion turn = player.transform.rotation * eyesTurn;
+            Vector3 place = eyes.parent.TransformPoint(eyesPlace);
+            Quaternion turn = eyes.parent.rotation * eyesTurn;
             if (seat != null)
             {
                 place = seat.position;
