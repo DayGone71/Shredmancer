@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace Shredmancer.Drinks
 {
-    // One too many. It goes black, and you wake up in your flat the next afternoon, a bit poorer and with a headache.
+    // One too many. It goes black, and you wake up at Uncle Jay's the next afternoon, a bit poorer and with a headache.
     // It makes itself when the game starts and stays, so no scene needs to have it. The numbers are in DrinkRules.
     //   Blackout.Begin(player)
     public class Blackout : MonoBehaviour
@@ -46,8 +46,9 @@ namespace Shredmancer.Drinks
 
             Pay();
             RoomVisit.Forget(); // you don't come back to where you stood
-            if (GameMenu.Go(Places.Room))
+            if (GameMenu.Go(Places.Street, null, Places.HouseStart))
             {
+                DoorSpot.StartAt(Places.HouseStart); // next to your bed
                 yield return null;
                 while (GameMenu.IsLoading) yield return null;
                 player = FindFirstObjectByType<RoomPlayer>();
