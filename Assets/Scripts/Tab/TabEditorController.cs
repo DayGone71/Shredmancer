@@ -52,6 +52,7 @@ namespace Shredmancer.Tab
         const int TempoChange = 5;
         const int MostUndos = 100;
         const string NoGenre = "No genre";
+        static readonly Color WrongColor = new Color(1f, 0.35f, 0.3f);
 
         Riff riff;
         TabPlayer player;
@@ -131,6 +132,8 @@ namespace Shredmancer.Tab
             dottedButton = rhythmGroup.Add(Key.Period, ".", "Dotted", () => SetRhythm(new NoteLength(Rhythm.value, Rhythm.dots == 0 ? 1 : 0, Rhythm.count, Rhythm.inTimeOf)), Key.NumpadPeriod);
             tripletButton = rhythmGroup.Add(Key.Slash, "/", "Triplet", () => SetTuplet(IsTriplet ? (1, 1) : (3, 2)), Key.NumpadDivide);
             tupletButton = rhythmGroup.Add(Key.Y, "Y", "Other group", AskForTuplet);
+            rhythmGroup.Add(Key.Insert, "Ins", "Add a step", AddStep);
+            rhythmGroup.Add(Key.X, "X", "Remove step", RemoveStep);
 
             cellGroup = new ButtonGroup(root, buttons, Left + 2f * Next, Top, Width, 2, Rows, "THIS STEP");
             linkButton = cellGroup.Add(Key.L, "L", "Hold note", Link);
@@ -169,7 +172,9 @@ namespace Shredmancer.Tab
         {
             bool isDrums = riff.instrument == Instruments.Drums;
             title.text = (riffName == "" ? "untitled" : riffName) + (unsaved ? " (unsaved)" : "");
-            noticeText.text = notice;
+            bool showWrong = notice == "" && !riff.IsComplete;
+            noticeText.text = showWrong ? DescribeWrong() : notice;
+            noticeText.color = showWrong ? WrongColor : Draw.Orange;
             playButton.SetLabel(player.IsPlaying ? "Stop" : "Play");
             loopButton.SetLabel(player.Loop ? "Loop: on" : "Loop: off");
             loopButton.SetOn(player.Loop);
@@ -269,20 +274,50 @@ namespace Shredmancer.Tab
             notice = "";
             if (!riff.IsRestColumn(cursorStep) && wanted.Length != riff.LengthOf(cursorStep))
             {
-                RhythmEdit.Result result = RhythmEdit.SetLength(riff, cursorStep, wanted);
-                if (result.riff == null)
-                {
-                    notice = result.note;
-                    Redraw();
-                    return;
-                }
                 Remember();
-                UseEdited(result.riff);
+                UseEdited(RhythmEdit.SetLength(riff, cursorStep, wanted));
                 Edited($"Now {wanted}");
-                notice = result.note;
             }
             rhythm = wanted;
             Redraw();
+        }
+
+        // An empty one behind the cursor, as long as the rhythm says, to fill a measure that's too short.
+        void AddStep()
+        {
+            pendingDigit = -1;
+            Remember();
+            rhythm = Rhythm;
+            UseEdited(RhythmEdit.AddStep(riff, cursorStep, rhythm));
+            cursorStep++;
+            Edited("New step");
+            Redraw();
+        }
+
+        void RemoveStep()
+        {
+            pendingDigit = -1;
+            Riff without = RhythmEdit.RemoveStep(riff, cursorStep);
+            if (without == null)
+            {
+                Say("This is the only step in the measure. Give it another rhythm instead.");
+                return;
+            }
+            Remember();
+            UseEdited(without);
+            cursorStep = Mathf.Min(cursorStep, riff.StepCount - 1);
+            Edited("Step removed");
+            Redraw();
+        }
+
+        // Which measures don't add up, for the line above the buttons.
+        string DescribeWrong()
+        {
+            var wrong = new List<int>();
+            for (int m = 0; m < riff.measures; m++)
+                if (riff.TooLong(m) != 0) wrong.Add(m);
+            if (wrong.Count == 1) return $"Measure {wrong[0] + 1} is {NoteLength.DescribeTooLong(riff.TooLong(wrong[0]))} for {riff.beatsPerMeasure}/4.";
+            return $"Measures {string.Join(", ", wrong.ConvertAll(m => (m + 1).ToString()))} don't add up to {riff.beatsPerMeasure}/4.";
         }
 
         // ---------- Palm mutes ----------
@@ -468,7 +503,7 @@ namespace Shredmancer.Tab
             if (riff.instrument != Instruments.Drums) return riff;
             var starts = new long[riff.StepCount];
             for (int step = 0; step < starts.Length; step++) starts[step] = riff.StartOf(step);
-            return new Riff(Riff.EStandard, riff.measures, Riff.DefaultMaxFret, riff.beatsPerMeasure, starts) { tempo = riff.tempo, genre = riff.genre, ampOn = false };
+            return new Riff(Riff.EStandard, riff.measures, Riff.DefaultMaxFret, riff.beatsPerMeasure, starts, riff.BarStarts) { tempo = riff.tempo, genre = riff.genre, ampOn = false };
         }
 
         // A riff can have any number of measures, up to Riff.MaxMeasures.
@@ -658,7 +693,7 @@ namespace Shredmancer.Tab
                 riffName = name;
                 unsaved = false;
                 isRecovered = false;
-                notice = "Saved.";
+                notice = riff.IsComplete ? "Saved." : $"Saved as it is. {DescribeWrong()} Songs and games cut it off or fill it with silence until you fix it.";
             }
             catch (Exception e)
             {
@@ -672,7 +707,7 @@ namespace Shredmancer.Tab
             Riff loaded;
             try
             {
-                loaded = SongPartStorage.Load(name, instrument);
+                loaded = SongPartStorage.LoadAsWritten(name, instrument);
             }
             catch (Exception e)
             {
@@ -929,7 +964,7 @@ namespace Shredmancer.Tab
         string BuildReadout()
         {
             int measure = riff.MeasureOf(cursorStep);
-            string beat = (1.0 + riff.BeatOf(cursorStep) - measure * riff.beatsPerMeasure).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            string beat = (1.0 + riff.BeatInMeasure(cursorStep)).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
             string pages = gridView.PageCount < 2 ? "" : $"     showing {gridView.FirstShown + 1} to {gridView.LastShown + 1} of {riff.measures}";
 
             string line = riff.instrument == Instruments.Drums ? Instruments.DrumName(riff.tuning[cursorString])

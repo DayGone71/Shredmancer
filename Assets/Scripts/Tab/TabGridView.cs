@@ -44,6 +44,7 @@ namespace Shredmancer.Tab
         const float SlightlyTooWide = 1.15f; // two measures still share a row when that shrinks them only this much
         const float RhythmHeight = 36f;   // the stems and beams under a row
         const float MarksAbove = 18f;     // measure numbers and palm mutes
+        static readonly Color WrongColor = new Color(1f, 0.25f, 0.2f); // a measure that doesn't add up
         const float StemHeight = 20f, BeamHeight = 3f, BeamGap = 5f;
 
         class Row
@@ -251,6 +252,8 @@ namespace Shredmancer.Tab
                 int first = riff.FirstStepOf(rows[r].first), end = riff.FirstStepOf(rows[r].first + rows[r].count);
                 for (int step = first; step < end; step++) DrawStep(step);
                 DrawRhythm(first, end);
+                for (int m = rows[r].first; m < rows[r].first + rows[r].count; m++)
+                    if (riff.TooLong(m) != 0) DrawWrong(m);
             }
             for (int i = usedCells; i < cells.Count; i++) cells[i].back.gameObject.SetActive(false);
             Hide(rests, usedRests);
@@ -264,10 +267,28 @@ namespace Shredmancer.Tab
             for (int i = from; i < things.Count; i++) things[i].gameObject.SetActive(false);
         }
 
+        // A red frame, and what's wrong under it.
+        void DrawWrong(int measure)
+        {
+            const float Edge = 3f, LabelWidth = 300f;
+            int first = riff.FirstStepOf(measure), last = riff.FirstStepOf(measure + 1) - 1;
+            float left = lefts[first] - measureGap * 0.5f + 1f, width = lefts[last] + widths[last] + measureGap * 0.5f - 1f - left;
+            float top = TopOf(first) + 1f, height = riff.StringCount * cellHeight + 2f;
+            Color tint = WrongColor;
+            tint.a = 0.13f;
+            Mark(left, top, width, height, tint);
+            Mark(left, top, width, Edge, WrongColor);
+            Mark(left, top - height + Edge, width, Edge, WrongColor);
+            Mark(left, top, Edge, height, WrongColor);
+            Mark(left + width - Edge, top, Edge, height, WrongColor);
+            float middle = Mathf.Max(left + width * 0.5f, LabelWidth * 0.5f);
+            Label(NoteLength.DescribeTooLong(riff.TooLong(measure)), middle - LabelWidth * 0.5f, top - height - RhythmHeight + 4f, LabelWidth, 24f, 16f, WrongColor);
+        }
+
         void DrawStep(int step)
         {
             float top = TopOf(step);
-            bool evenBeat = (int)riff.BeatOf(step) % 2 == 0;
+            bool evenBeat = ((int)riff.BeatInMeasure(step) + riff.MeasureOf(step) * riff.beatsPerMeasure) % 2 == 0;
             for (int s = 0; s < riff.StringCount; s++)
             {
                 Cell cell = NextCell();
@@ -333,7 +354,7 @@ namespace Shredmancer.Tab
                 if (length.dots > 0) Mark(x + 5f, stemEnd + 6f, 4f, 4f, color);
 
                 int beams = BeamsOf(length), next = 0;
-                if (step + 1 < end && !riff.IsRestColumn(step + 1) && (long)riff.BeatOf(step) == (long)riff.BeatOf(step + 1))
+                if (step + 1 < end && !riff.IsRestColumn(step + 1) && (long)riff.BeatInMeasure(step) == (long)riff.BeatInMeasure(step + 1) && riff.MeasureOf(step) == riff.MeasureOf(step + 1))
                 {
                     NoteLength.TryFrom(riff.LengthOf(step + 1), out NoteLength after);
                     next = Mathf.Min(beams, BeamsOf(after));

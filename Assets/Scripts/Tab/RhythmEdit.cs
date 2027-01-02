@@ -3,9 +3,9 @@ using System.Collections.Generic;
 
 namespace Shredmancer.Tab
 {
-    // Fits notes into a riff: gives a step another length, and sorts out everything around it. Measures always stay full,
-    // so what a shorter note leaves open becomes rests, and a longer one takes the place of what comes after it.
-    // A tuplet is always a whole group, so its other notes are there as rests right away.
+    // Fits notes into a riff. A new note goes where there was nothing, so the measure stays full: what it doesn't need of
+    // that becomes rests, and the other notes of a tuplet are there as rests right away.
+    // Changing something that's already there leaves everything around it alone, even if the measure doesn't add up then.
     public static class RhythmEdit
     {
         public class Result
@@ -38,6 +38,8 @@ namespace Shredmancer.Tab
             riff.SetFret(s, step, fret, palmMuted);
             LetGo(riff, s, step + 1);
             if (wanted.Length == riff.LengthOf(step)) return new Result { riff = riff };
+            // The player is still working on this measure, so there's nothing to keep full.
+            if (riff.TooLong(riff.MeasureOf(step)) != 0) return new Result { riff = SetLength(riff, step, wanted) };
             FindGroup(riff, step, out int first, out int end);
             long room = RoomFor(riff, step) - riff.StartOf(step);
             if (end - first > 1)
@@ -53,21 +55,103 @@ namespace Shredmancer.Tab
                 return new Result { riff = Lay(riff, step, shorter).riff, note = $"Only a {shorter} fits here." };
             }
             Result result = Lay(riff, step, wanted);
+            if (result.riff != null && result.riff.NoteCount() < riff.NoteCount()) return new Result { riff = SetLength(riff, step, wanted) }; // never in the place of other notes
             if (result.riff != null) return result;
             result.riff = riff; // the note is there, with the length the step had
             return result;
         }
 
-        // Changes the length of what's on this step. riff is null in the result if that's impossible; note says why.
-        public static Result SetLength(Riff riff, int step, NoteLength wanted)
+        // Changes the length of what's on this step, and nothing else. The notes after it keep their own lengths, so the
+        // measure can end up too long or too short, and that's for the player to sort out. Only empty steps right behind
+        // it make room, and no more than it takes to keep the measure from getting too long.
+        public static Riff SetLength(Riff riff, int step, NoteLength wanted)
         {
+            int measure = riff.MeasureOf(step), end = riff.FirstStepOf(measure + 1);
+            long grows = wanted.Length - riff.LengthOf(step), tooMuch = Math.Min(grows, riff.TooLong(measure) + grows);
+            var steps = new List<(int from, long length)>();
+            for (int i = riff.FirstStepOf(measure); i < end; i++)
+            {
+                long length = riff.LengthOf(i);
+                if (i == step) length = wanted.Length;
+                else if (i > step && tooMuch > 0)
+                {
+                    long rest = length - tooMuch;
+                    if (riff.FirstNoteOn(i) >= 0) tooMuch = 0;
+                    else if (rest <= 0)
+                    {
+                        tooMuch -= length;
+                        continue;
+                    }
+                    else
+                    {
+                        NoteLength.TryFrom(length, out NoteLength was);
+                        if (NoteLength.TryFrom(rest, out NoteLength shorter) && shorter.IsTuplet == was.IsTuplet) length = rest;
+                        tooMuch = 0;
+                    }
+                }
+                steps.Add((i, length));
+            }
+            return WithSteps(riff, measure, steps);
+        }
+
+        // A new step behind this one. A note that was held there goes on through it.
+        public static Riff AddStep(Riff riff, int step, NoteLength length)
+        {
+            int measure = riff.MeasureOf(step);
+            List<(int from, long length)> steps = StepsOf(riff, measure);
+            steps.Insert(step - riff.FirstStepOf(measure) + 1, (-1, length.Length));
+            Riff changed = WithSteps(riff, measure, steps);
+            for (int s = 0; s < changed.StringCount && step + 2 < changed.StepCount; s++)
+                if (changed.Get(s, step + 2).type == CellType.Link && riff.IsLinkValid(s, step + 1)) changed.cells[changed.Index(s, step + 1)] = TabCell.Linked;
+            return changed;
+        }
+
+        // Takes this step out, with the notes on it. Null if it's the only one in its measure.
+        public static Riff RemoveStep(Riff riff, int step)
+        {
+            int measure = riff.MeasureOf(step);
+            if (riff.StepsIn(measure) == 1) return null;
             Riff copy = riff.Copy();
             for (int s = 0; s < riff.StringCount; s++)
-                if (riff.Get(s, step).type == CellType.Fret) LetGo(copy, s, step + 1); // its new length is all there is
-            return Lay(copy, step, wanted);
+                if (riff.Get(s, step).type == CellType.Fret) LetGo(copy, s, step + 1); // or it would hold the note before it
+            List<(int from, long length)> steps = StepsOf(riff, measure);
+            steps.RemoveAt(step - riff.FirstStepOf(measure));
+            return WithSteps(copy, measure, steps);
         }
 
         // ---------- ----------
+
+        static List<(int from, long length)> StepsOf(Riff riff, int measure)
+        {
+            var steps = new List<(int from, long length)>();
+            for (int i = riff.FirstStepOf(measure); i < riff.FirstStepOf(measure + 1); i++) steps.Add((i, riff.LengthOf(i)));
+            return steps;
+        }
+
+        // The same riff with these steps in one of its measures: which step each one was, or -1 for a new one.
+        static Riff WithSteps(Riff riff, int measure, List<(int from, long length)> steps)
+        {
+            var all = new List<(int from, long length)>();
+            var bars = new long[riff.measures + 1];
+            for (int m = 0; m < riff.measures; m++)
+            {
+                List<(int from, long length)> these = m == measure ? steps : StepsOf(riff, m);
+                all.AddRange(these);
+                bars[m + 1] = bars[m];
+                foreach ((int _, long length) in these) bars[m + 1] += length;
+            }
+            var starts = new List<long>();
+            long at = 0;
+            foreach ((int _, long length) in all)
+            {
+                starts.Add(at);
+                at += length;
+            }
+            Riff changed = riff.Empty(riff.measures, riff.beatsPerMeasure, starts, bars);
+            for (int i = 0; i < all.Count; i++)
+                for (int s = 0; s < riff.StringCount && all[i].from >= 0; s++) changed.cells[changed.Index(s, i)] = riff.Get(s, all[i].from);
+            return changed;
+        }
 
         // Ends whatever is held on this string from here on.
         static void LetGo(Riff riff, int s, int from)
@@ -76,13 +160,19 @@ namespace Shredmancer.Tab
         }
 
         // The tuplet around a step: from the last place before it that isn't in between, to the next one.
-        // For anything else that's just the step itself.
+        // For anything else that's just the step itself. A tuplet that isn't complete yet ends with its last short note.
         public static void FindGroup(Riff riff, int step, out int first, out int end)
         {
-            first = step;
-            while (!Ticks.IsPlain(riff.StartOf(first))) first--;
-            end = step + 1;
-            while (!Ticks.IsPlain(riff.StartOf(end))) end++;
+            int measure = riff.MeasureOf(step), last = riff.FirstStepOf(measure + 1);
+            first = end = riff.FirstStepOf(measure);
+            while (end <= step)
+            {
+                first = end++;
+                while (end < last && !Ticks.IsPlain(riff.StartOf(end) - riff.StartOf(first))) end++;
+                if (Ticks.IsPlain(riff.StartOf(end) - riff.StartOf(first))) continue;
+                end = first + 1;
+                while (end < last && !Ticks.IsPlain(riff.LengthOf(end))) end++;
+            }
         }
 
         // Up to the next note, or the end of the tuplet or measure, in ticks.
@@ -145,17 +235,13 @@ namespace Shredmancer.Tab
             }
 
             // Everything from the step up to resume is new. The rest is what it was.
-            int lost = 0, after = resume >= riff.TickCount ? riff.StepCount : riff.StepAt(resume);
-            for (int i = step + 1; i < after; i++)
-                for (int s = 0; s < riff.StringCount; s++)
-                    if (riff.Get(s, i).type == CellType.Fret) lost++;
-
+            int after = resume >= riff.TickCount ? riff.StepCount : riff.StepAt(resume);
             var starts = new List<long>();
             for (int i = 0; i <= step; i++) starts.Add(riff.StartOf(i));
             starts.AddRange(places);
             int shift = starts.Count - after;
             for (int i = after; i < riff.StepCount; i++) starts.Add(riff.StartOf(i));
-            Riff changed = riff.Empty(riff.measures, riff.beatsPerMeasure, starts);
+            Riff changed = riff.Empty(riff.measures, riff.beatsPerMeasure, starts, riff.BarStarts);
             for (int s = 0; s < riff.StringCount; s++)
             {
                 for (int i = 0; i <= step; i++) changed.cells[changed.Index(s, i)] = riff.Get(s, i);
@@ -170,7 +256,7 @@ namespace Shredmancer.Tab
                 for (int i = step + 1; i < changed.StepCount && changed.Get(s, i).type == CellType.Link; i++)
                     if (!changed.IsLinkValid(s, i)) changed.SetRest(s, i);
             }
-            return new Result { riff = changed, note = lost == 0 ? "" : $"It took the place of {lost} note{(lost == 1 ? "" : "s")}. F3 takes that back." };
+            return new Result { riff = changed };
         }
 
         static Result No(string why) => new Result { note = why };
@@ -193,18 +279,18 @@ namespace Shredmancer.Tab
                 FindGroup(riff, riff.StepAt(until), out int first, out int end);
                 if (riff.StartOf(first) != until) until = riff.StartOf(end);
             }
-            AddRests(from, until, places);
+            AddRests(from, until, riff.StartOf(riff.FirstStepOf(riff.MeasureOf(riff.StepAt(from)))), places);
             return until;
         }
 
         // 16ths, and shorter ones up to the first and after the last of them.
-        static void AddRests(long from, long until, List<long> places)
+        static void AddRests(long from, long until, long measureStart, List<long> places)
         {
             while (from < until)
             {
                 places.Add(from);
                 long length = Ticks.Sixteenth;
-                while (length > Ticks.Smallest && (from % length != 0 || from + length > until)) length /= 2;
+                while (length > Ticks.Smallest && ((from - measureStart) % length != 0 || from + length > until)) length /= 2;
                 from = Math.Min(until, from + length);
             }
         }

@@ -50,11 +50,15 @@ namespace Shredmancer.Tab
 
         public static void Save(Riff riff, string name) => FolderFor(riff.instrument).Write(name, SongPart.FromRiff(riff, name), riff.imported);
 
+        // Every measure in it is full, whatever was saved.
         public static Riff Load(string name, string instrument = Instruments.Guitar) => FolderFor(instrument).Read<SongPart>(name).ToRiff();
+
+        // For editing: measures that don't add up yet are still like that.
+        public static Riff LoadAsWritten(string name, string instrument = Instruments.Guitar) => FolderFor(instrument).Read<SongPart>(name).ToRiffAsWritten();
 
         // Only the file. PartRenamer also takes care of the songs that use it.
         public static void Rename(string from, string to, string instrument) =>
-            FolderFor(instrument).Rename(from, to, SongPart.FromRiff(Load(from, instrument), to));
+            FolderFor(instrument).Rename(from, to, SongPart.FromRiff(LoadAsWritten(from, instrument), to));
 
         public static void SaveRecovery(Riff riff) => FolderFor(riff.instrument).WriteRecovery(RecoveryName, SongPart.FromRiff(riff, RecoveryName));
 

@@ -353,7 +353,7 @@ namespace Shredmancer.World
 
             string here = SceneManager.GetActiveScene().name;
             float y = -180f;
-            AddRow(ref y, asTitle ? "Play" : "Continue", asTitle ? "Start in your flat." : "", true, Close);
+            AddRow(ref y, asTitle ? "Play" : "Continue", asTitle ? "Start in Vargoth's flat." : "", true, Close);
             if (RoomVisit.IsAway && RoomVisit.BackTo != here)
                 AddRow(ref y, "Back to " + BackName(), "To where you were standing.", Application.CanStreamedLevelBeLoaded(RoomVisit.BackTo), GoBack);
 

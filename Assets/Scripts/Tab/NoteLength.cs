@@ -130,6 +130,15 @@ namespace Shredmancer.Tab
             return !IsTuplet ? name : count == 3 && inTimeOf == 2 ? name + " triplet" : $"{name}, {count} in the time of {inTimeOf}";
         }
 
+        // "an 8th note too long", "1.25 beats too short". For Riff.TooLong.
+        public static string DescribeTooLong(long ticks)
+        {
+            long amount = Math.Abs(ticks);
+            string much = Ticks.ToBeats(amount).ToString("0.##", CultureInfo.InvariantCulture) + " beats";
+            if (TryFrom(amount, out NoteLength length) && !length.IsTuplet) much = (length.value == 8 && length.dots == 0 ? "an " : "a ") + length + " note";
+            return much + (ticks > 0 ? " too long" : " too short");
+        }
+
         public static string Describe(long ticks) =>
             TryFrom(ticks, out NoteLength length) ? length.ToString() : Ticks.ToBeats(ticks).ToString("0.###", CultureInfo.InvariantCulture) + " beats";
     }
