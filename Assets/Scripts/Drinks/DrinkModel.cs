@@ -140,7 +140,7 @@ namespace Shredmancer.Drinks
         static Vector2 P(float radius, float height) => new Vector2(radius, height);
 
         // Turns a line of points (from the outside bottom, up, over the rim and down inside) around the middle.
-        static Mesh Turned(params Vector2[] line)
+        public static Mesh Turned(params Vector2[] line)
         {
             const int sides = 28;
             List<Vector3> places = new List<Vector3>(), normals = new List<Vector3>();
@@ -171,7 +171,7 @@ namespace Shredmancer.Drinks
             Vector2 Along(int i) => (line[i + 1] - line[i]).normalized;
         }
 
-        static Mesh Ball()
+        public static Mesh Ball()
         {
             var line = new Vector2[9];
             for (int i = 0; i < line.Length; i++)
