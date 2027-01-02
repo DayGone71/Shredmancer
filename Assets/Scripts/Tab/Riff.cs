@@ -24,6 +24,7 @@ namespace Shredmancer.Tab
         public int tempo = 120;          // beats per minute
         public string genre = Genres.None;
         public bool ampOn = true;        // false = clean guitar
+        public bool imported;            // from a tab file, so it's only saved on the player's own computer (see SaveFolder)
         public int stepsPerBeat = 4;     // 16th-note grid
         public int beatsPerMeasure = 4;  // 4/4
         public int measures;
@@ -106,6 +107,7 @@ namespace Shredmancer.Tab
                 tempo = tempo,
                 genre = genre,
                 ampOn = ampOn,
+                imported = imported,
                 stepsPerBeat = stepsPerBeat,
                 beatsPerMeasure = beatsPerMeasure
             };

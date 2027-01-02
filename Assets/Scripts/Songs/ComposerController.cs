@@ -716,7 +716,7 @@ namespace Shredmancer.Songs
                 if (isRecovered) SongStorage.DeleteRecovery();
                 songName = name;
                 unsaved = isRecovered = false;
-                notice = "Saved.";
+                notice = SongStorage.HasImported(song) ? "Saved on this computer only, because there's an imported riff in it." : "Saved.";
             }
             catch (Exception e)
             {

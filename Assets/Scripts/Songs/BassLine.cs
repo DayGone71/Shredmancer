@@ -12,7 +12,7 @@ namespace Shredmancer.Songs
         {
             var bass = new Riff(Instruments.TuningFor(Instruments.Bass), guitar.measures)
             {
-                instrument = Instruments.Bass, genre = guitar.genre, tempo = guitar.tempo, ampOn = false,
+                instrument = Instruments.Bass, genre = guitar.genre, tempo = guitar.tempo, ampOn = false, imported = guitar.imported,
                 stepsPerBeat = guitar.stepsPerBeat, beatsPerMeasure = guitar.beatsPerMeasure
             };
             bass.cells = new TabCell[bass.StringCount * bass.StepCount];
