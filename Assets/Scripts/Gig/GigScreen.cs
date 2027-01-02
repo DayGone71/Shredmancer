@@ -159,7 +159,7 @@ namespace Shredmancer.Gig
         {
             if (tabAllowed != TabSheet.Wanted) Arrange();
             PieceMeasure first = piece.measures[0];
-            int beatsLeft = Mathf.CeilToInt((float)(-now * first.beats / (first.steps * first.secondsPerStep)));
+            int beatsLeft = Mathf.CeilToInt((float)(-now / first.secondsPerBeat));
             countIn.text = beatsLeft > 0 ? Mathf.Min(beatsLeft, Metronome.CountInBeats).ToString() : "";
             if (tabPlace.gameObject.activeSelf) tab.Follow(System.Math.Max(0.0, System.Math.Min(now, piece.length - 0.001)));
             if (feedPlace.gameObject.activeSelf) feed.Show(now);

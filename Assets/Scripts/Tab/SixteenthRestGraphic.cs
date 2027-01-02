@@ -3,8 +3,9 @@ using UnityEngine.UI;
 
 namespace Shredmancer.Tab
 {
-    // Draws a 16th rest (slanted stem, two flags) from triangles, so it needs no font or
-    // sprite. It fills the height of its RectTransform and stays centered.
+    // Draws a rest from triangles, so it needs no font or sprite: a slanted stem with a flag for an 8th and one more
+    // for every time it's halved, a zigzag for a quarter, and a block for a half or a whole.
+    // It fills the height of its RectTransform and stays centered.
     [RequireComponent(typeof(CanvasRenderer))]
     public class SixteenthRestGraphic : MaskableGraphic
     {
@@ -16,12 +17,41 @@ namespace Shredmancer.Tab
         const int CurveSegments = 8;
         const int DotSegments = 14;
 
+        static readonly Vector2[] Zigzag =
+        {
+            new Vector2(-0.08f, 0.42f), new Vector2(0.12f, 0.16f), new Vector2(-0.10f, -0.06f), new Vector2(0.14f, -0.30f), new Vector2(-0.08f, -0.24f), new Vector2(0.02f, -0.46f)
+        };
+
+        int noteValue = 16;
+
+        // 4 for a quarter rest, and so on.
+        public void Show(int value)
+        {
+            if (value == noteValue) return;
+            noteValue = value;
+            SetVerticesDirty();
+        }
+
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
+            if (noteValue <= 2) // a whole hangs from its line, a half lies on it
+            {
+                AddLine(vh, new Vector2(-0.3f, 0f), new Vector2(0.3f, 0f));
+                float middle = noteValue == 1 ? -0.1f : 0.1f;
+                for (int i = -1; i <= 1; i++) AddLine(vh, new Vector2(-0.18f, middle + i * LineThickness * 0.9f), new Vector2(0.18f, middle + i * LineThickness * 0.9f));
+                return;
+            }
+            if (noteValue == 4)
+            {
+                for (int i = 1; i < Zigzag.Length; i++) AddLine(vh, Zigzag[i - 1], Zigzag[i]);
+                return;
+            }
             AddLine(vh, StemTop, StemBottom);
-            AddFlag(vh, 0f);
-            AddFlag(vh, 0.36f);
+            int flags = 0;
+            for (int value = noteValue; value > 4; value /= 2) flags++;
+            float apart = flags <= 2 ? 0.36f : 0.72f / flags;
+            for (int i = 0; i < flags; i++) AddFlag(vh, i * apart);
         }
 
         // A dot on the left with a curve sweeping up to the stem. "along" is how far down the stem.

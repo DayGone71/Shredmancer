@@ -34,6 +34,9 @@ namespace Shredmancer.Tab
             GetComponent<AudioSource>().Play(); // no clip: the sound comes from OnAudioFilterRead
         }
 
+        // Call this when an edit made a new riff. The music keeps going.
+        public void Change(Riff edited) => sequencer.Change(edited);
+
         public void Play(int fromStep)
         {
             startRequest = null;

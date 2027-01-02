@@ -250,10 +250,11 @@ namespace Shredmancer.Playing
 
         // If the next strum is written right after it, a note rings until you play that one. It can't take forever.
         double RingOnAfter(Moment moment, int index) =>
-            index + 1 < piece.strums.Count && piece.strums[index + 1].step <= moment.step + moment.lengthSteps ? RingOn : 0.0;
+            index + 1 < piece.strums.Count && piece.times[index + 1] <= piece.TimeOf(moment.step) + piece.LengthOf(moment) + 0.0001 ? RingOn : 0.0;
 
         void Sound(Moment moment, Touch touch, double ringOn) =>
-            guitar.Play(startDspTime + piece.TimeOf(moment.step), piece.LengthOf(moment), moment.strings, moment.pitches, touch, ringOn);
+            guitar.Play(startDspTime + piece.TimeOf(moment.step), piece.LengthOf(moment), moment.strings, moment.pitches,
+                touch == Touch.Open && moment.palmMuted ? Touch.Palm : touch, ringOn); // written palm mutes come by themselves
 
         void HarmonicReleased(Harmonic kind, int index, double time, bool worked)
         {

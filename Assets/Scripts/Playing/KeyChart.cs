@@ -15,7 +15,9 @@ namespace Shredmancer.Playing
     public class Moment
     {
         public int step;             // from the start of the riff or the song
-        public int lengthSteps;      // of the longest note in it
+        public long tick;            // the same as a time, always from the start of the riff
+        public double beats;         // how long the longest note in it is
+        public bool palmMuted;
         public int[] strings, pitches;
 
         public Moment At(int newStep)
@@ -24,6 +26,8 @@ namespace Shredmancer.Playing
             copy.step = newStep;
             return copy;
         }
+
+        public Strum ToStrum() => new Strum { step = step, tick = tick, beats = beats, strings = strings, pitches = pitches, palmMuted = palmMuted };
     }
 
     // A moment you have to play yourself.
@@ -87,11 +91,11 @@ namespace Shredmancer.Playing
                 if (moment != null) moments.Add(moment);
             }
             if (moments.Count == 0) return;
-            bool[] kept = level == PlayLevel.Easy && riff.stepsPerBeat % 2 == 0 && EighthSeconds >= EasyGap ? EasyThin(moments) : Thin(moments);
+            bool[] kept = level == PlayLevel.Easy && EighthSeconds >= EasyGap ? EasyThin(moments) : Thin(moments);
             for (int i = 0; i < moments.Count; i++)
             {
                 Moment moment = moments[i];
-                if (kept[i]) strums.Add(new Strum { step = moment.step, lengthSteps = moment.lengthSteps, strings = moment.strings, pitches = moment.pitches });
+                if (kept[i]) strums.Add(moment.ToStrum());
                 else leftOut.Add(moment);
             }
 
@@ -103,16 +107,21 @@ namespace Shredmancer.Playing
         {
             var strings = new List<int>();
             var pitches = new List<int>();
-            int length = 1;
+            long length = 0;
+            bool palmMuted = true;
             for (int s = riff.StringCount - 1; s >= 0; s--) // the riff has the thinnest string first
             {
                 TabCell cell = riff.Get(s, step);
                 if (cell.type != CellType.Fret) continue;
                 strings.Add(s);
                 pitches.Add(riff.GetPitch(s, cell.fret));
-                length = Math.Max(length, riff.GetDurationSteps(s, step));
+                length = Math.Max(length, riff.GetDuration(s, step));
+                palmMuted &= cell.palmMuted;
             }
-            return strings.Count == 0 ? null : new Moment { step = step, lengthSteps = length, strings = strings.ToArray(), pitches = pitches.ToArray() };
+            return strings.Count == 0 ? null : new Moment
+            {
+                step = step, tick = riff.StartOf(step), beats = Ticks.ToBeats(length), strings = strings.ToArray(), pitches = pitches.ToArray(), palmMuted = palmMuted
+            };
         }
 
         double EighthSeconds => 30.0 / riff.tempo;
@@ -125,12 +134,12 @@ namespace Shredmancer.Playing
         bool[] EasyThin(List<Moment> moments)
         {
             var kept = new bool[moments.Count];
-            int eighth = riff.stepsPerBeat / 2, measureSteps = riff.StepsPerMeasure;
+            const long Eighth = Ticks.PerBeat / 2;
             for (int first = 0, end; first < moments.Count; first = end)
             {
                 // From one rest or longer note to the next.
                 end = first + 1;
-                while (end < moments.Count && moments[end].step - moments[end - 1].step < eighth && moments[end].step % measureSteps != 0) end++;
+                while (end < moments.Count && moments[end].tick - moments[end - 1].tick < Eighth && moments[end].tick % riff.TicksPerMeasure != 0) end++;
 
                 var starts = new List<int>();
                 for (int i = first; i < end; i++)
@@ -143,18 +152,18 @@ namespace Shredmancer.Playing
                 for (int g = 0; g < starts.Count - 1; g++)
                 {
                     int start = starts[g], next = starts[g + 1], count = next - start;
-                    bool onEighth = moments[start].step % eighth == 0, single = count == 1;
-                    bool nextOffEighth = next < end && moments[next].step % eighth != 0 && starts[g + 2] - next > 1;
+                    bool onEighth = moments[start].tick % Eighth == 0, single = count == 1;
+                    bool nextOffEighth = next < end && moments[next].tick % Eighth != 0 && starts[g + 2] - next > 1;
                     bool wayDown = !single && g > 0 && next < end && moments[start - 1].pitches[0] > moments[start].pitches[0] && moments[next].pitches[0] < moments[start].pitches[0]
                                    && start - starts[g - 1] == count && starts[g + 2] - next == count;
                     kept[start] = start == first || (onEighth ? !(single && nextOffEighth) && !wayDown : !single);
-                    int key = moments[start].step;
+                    long key = moments[start].tick;
                     for (int i = start + 1; i < next; i++)
                     {
-                        int step = moments[i].step;
-                        if (step % riff.stepsPerBeat != 0 || i == next - 1 && step - key < riff.stepsPerBeat) continue;
+                        long tick = moments[i].tick;
+                        if (tick % Ticks.PerBeat != 0 || i == next - 1 && tick - key < Ticks.PerBeat) continue;
                         kept[i] = true;
-                        key = step;
+                        key = tick;
                     }
                 }
             }
@@ -166,20 +175,23 @@ namespace Shredmancer.Playing
         {
             var kept = new bool[moments.Count];
             double gap = level == PlayLevel.Easy ? EasyGap : level == PlayLevel.Normal ? NormalGap : 0.0;
-            double stepSeconds = 60.0 / riff.tempo / riff.stepsPerBeat;
-            int apart = 1;
-            while (apart < riff.stepsPerBeat * 2 && apart * stepSeconds < gap) apart *= 2;
+            double tickSeconds = 60.0 / riff.tempo / Ticks.PerBeat;
+            long apart = gap > 0.0 ? Ticks.Smallest : 0;
+            while (apart > 0 && apart < Ticks.PerBeat * 2 && apart * tickSeconds < gap) apart *= 2;
 
-            for (int strength = riff.stepsPerBeat * 4; strength >= 1; strength /= 2)
+            // From every 4 beats down to 128ths, and then whatever is in between: tuplets.
+            for (long strength = Ticks.PerBeat * 4; strength > 0; strength = strength == 1 ? 0 : strength > Ticks.Smallest ? strength / 2 : 1)
                 for (int i = 0; i < moments.Count; i++)
                 {
-                    if (kept[i] || moments[i].step % riff.StepsPerMeasure % strength != 0) continue;
+                    if (kept[i] || moments[i].tick % riff.TicksPerMeasure % strength != 0) continue;
+                    bool plain = Ticks.IsPlain(moments[i].tick);
                     bool free = true;
                     for (int j = 0; j < moments.Count && free; j++)
                     {
                         if (!kept[j]) continue;
-                        int distance = Math.Abs(moments[i].step - moments[j].step);
-                        free = Math.Min(distance, riff.StepCount - distance) >= apart; // the riff goes round
+                        long distance = Math.Abs(moments[i].tick - moments[j].tick);
+                        distance = Math.Min(distance, riff.TickCount - distance); // the riff goes round
+                        free = distance >= apart || !plain && distance * tickSeconds >= gap;
                     }
                     kept[i] = free;
                 }
@@ -247,7 +259,7 @@ namespace Shredmancer.Playing
             foreach (Strum strum in strums) lowest = Math.Min(lowest, strum.pitches[0]);
             for (int measure = 0; measure < riff.measures; measure++)
             {
-                List<Strum> inside = strums.FindAll(strum => strum.step / riff.StepsPerMeasure == measure);
+                List<Strum> inside = strums.FindAll(strum => riff.MeasureOf(strum.step) == measure);
                 if (inside.Count > 0) ChooseEasyKeys(inside, lowest);
             }
         }

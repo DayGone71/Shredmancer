@@ -42,6 +42,18 @@ namespace Shredmancer.Outdoors
         // A name you make on a bridge is a small one. rankLevel is WindmillRank.Level: 4 = A.
         public static int Rep(int rankLevel, int tips) => rankLevel >= 4 && tips >= 3 ? 1 : 0;
 
+        // ---------- Bread for the ducks ----------
+
+        public const int BreadAtFirst = 3;      // dollars, while nobody leads the race for Mayor
+        public const int BreadPerAct = 1;       // dearer for every act Abel wins, cheaper for every act Cain wins
+        public const int BreadAtLeast = 1;      // as long as the race is on
+        public const int BreadUnderCain = 0;    // once Cain is the Mayor. Under Abel there's no machine any more
+        public const int BreadThrows = 3;       // a half and two quarters
+
+        public static int BreadPrice => Story.Race.Mayor == Story.Candidate.Cain
+            ? BreadUnderCain
+            : Mathf.Max(BreadAtLeast, BreadAtFirst - BreadPerAct * Story.Race.CainsLead);
+
         // ---------- How busy it is ----------
 
         public static int Walkers(float hour) =>

@@ -445,7 +445,7 @@ namespace Shredmancer.Songs
         }
 
         static bool Fits(Riff bass, Riff guitar) =>
-            bass != null && bass.beatsPerMeasure == guitar.beatsPerMeasure && bass.stepsPerBeat == guitar.stepsPerBeat && bass.measures >= guitar.measures;
+            bass != null && bass.beatsPerMeasure == guitar.beatsPerMeasure && bass.measures >= guitar.measures;
 
         // ---------- A drummer's ideas ----------
 
@@ -896,7 +896,7 @@ namespace Shredmancer.Songs
             shownMeasure = playedMeasure;
             shownStep = step;
             bool inSong = playing && playedMeasure < player.Timeline.measures.Length; // it may just have been made shorter
-            view.ShowPlayhead(inSong ? playedMeasure : -1, inSong ? step / (float)player.Timeline.measures[playedMeasure].steps : 0f);
+            view.ShowPlayhead(inSong ? playedMeasure : -1, inSong ? player.Timeline.measures[playedMeasure].ShareOf(step) : 0f);
             if (!newMeasure) return;
             if (inSong) view.ScrollTo(playedMeasure);
             DrawTexts();
@@ -950,12 +950,13 @@ namespace Shredmancer.Songs
             SongBar bar = song.BarAt(track, measure);
             if (bar.IsEmpty) return $"{row.name}, measure {measure + 1}: silent\n\n<color=#999999>Press Enter to put a block here.</color>";
             Riff riff = song.GetBlock(row.instrument, bar.block);
+            int page = bar.bar / 4 * 4; // a long riff doesn't fit
             string tempo = riff.tempo == Section.tempo ? "" : $", written at {riff.tempo} bpm";
             string why = song.WhyOutdated(row.instrument, bar.block);
             string warning = why == null ? "" : $"<color=#FF5040>OLD VERSION. The new one is {why}.</color>\n" +
                              "Enter: put the new one here (another time signature needs a section of its own).\nF2: keep the old one, under a name of its own.\n\n";
             return $"{row.name}, measure {measure + 1}: {bar.block}, measure {bar.bar + 1} of {riff.measures}{tempo}\n\n" + warning +
-                   $"<mspace=0.6em>{riff.ToAsciiTab()}</mspace>";
+                   $"<mspace=0.6em>{riff.ToAsciiTab(2, page, page + 3)}</mspace>";
         }
     }
 }

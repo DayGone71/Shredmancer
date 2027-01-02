@@ -264,7 +264,7 @@ namespace Shredmancer.Outdoors
                 return;
             }
             riffClock.IsPlaying = playing;
-            riffClock.CurrentStep = playing ? (int)(now / (60.0 / riff.tempo / riff.stepsPerBeat)) % riff.StepCount : 0;
+            riffClock.CurrentStep = playing ? riff.StepAtBeat(now * riff.tempo / 60.0 % (riff.measures * riff.beatsPerMeasure)) : 0;
         }
 
         float Tempo => song == null ? riff.tempo : times.SectionAt(Math.Max(0.0, Math.Min(beat.Now, times.length - 0.001))).tempo;

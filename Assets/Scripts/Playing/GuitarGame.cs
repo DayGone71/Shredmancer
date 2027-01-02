@@ -115,7 +115,7 @@ namespace Shredmancer.Playing
             {
                 hands.Advance(now);
                 PieceMeasure first = piece.measures[0];
-                int beatsLeft = Mathf.CeilToInt((float)(-now * first.beats / (first.steps * first.secondsPerStep)));
+                int beatsLeft = Mathf.CeilToInt((float)(-now / first.secondsPerBeat));
                 countIn.text = beatsLeft > 0 ? Mathf.Min(beatsLeft, Metronome.CountInBeats).ToString() : "";
                 tab.Follow(Math.Max(0.0, now));
                 ShowStats();
@@ -183,11 +183,10 @@ namespace Shredmancer.Playing
             Say("");
 
             PieceMeasure first = piece.measures[0];
-            float bpm = (float)(60.0 * first.beats / (first.steps * first.secondsPerStep));
+            float bpm = (float)(60.0 / first.secondsPerBeat);
             if (song == null)
             {
-                PieceMeasure last = piece.measures[piece.measures.Count - 1];
-                hands.StartsAt(metronome.Begin(bpm, 1, (last.firstStep + last.steps) / riff.stepsPerBeat, true));
+                hands.StartsAt(metronome.Begin(bpm, 1, piece.measures.Count * riff.beatsPerMeasure, true));
                 return;
             }
             double start = metronome.Begin(bpm, 1, 0, true); // only the count-in: a song has drums

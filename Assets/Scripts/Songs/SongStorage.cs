@@ -86,7 +86,6 @@ namespace Shredmancer.Songs
         public static string WhyItDoesNotFit(Riff latest, Riff old)
         {
             if (latest.beatsPerMeasure != old.beatsPerMeasure) return $"in {latest.beatsPerMeasure}/4 instead of {old.beatsPerMeasure}/4";
-            if (latest.stepsPerBeat != old.stepsPerBeat) return "divided into other steps";
             return latest.measures < old.measures ? $"{latest.measures} measure{(latest.measures == 1 ? "" : "s")} instead of {old.measures}" : "";
         }
 

@@ -80,7 +80,7 @@ namespace Shredmancer.Lessons
         public void Follow(double now, int nextStrum)
         {
             PieceMeasure first = piece.measures[0];
-            int beatsLeft = Mathf.CeilToInt((float)(-now * first.beats / (first.steps * first.secondsPerStep)));
+            int beatsLeft = Mathf.CeilToInt((float)(-now / first.secondsPerBeat));
             countIn.text = beatsLeft > 0 ? Mathf.Min(beatsLeft, Metronome.CountInBeats).ToString() : "";
             feed.Show(now);
             ShowNext(nextStrum);

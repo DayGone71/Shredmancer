@@ -8,6 +8,7 @@ namespace Shredmancer.Music
     {
         // In the same order as the lines of a drum tab.
         public const int Crash = 0, Ride = 1, OpenHat = 2, ClosedHat = 3, HighTom = 4, MidTom = 5, FloorTom = 6, Snare = 7, Kick = 8;
+        public const int StepsPerBeat = 4;
         const int Pieces = 9;
         public const int Cymbals = 1 << Crash | 1 << Ride | 1 << OpenHat | 1 << ClosedHat;
         public const int Toms = 1 << HighTom | 1 << MidTom | 1 << FloorTom;
@@ -68,7 +69,8 @@ namespace Shredmancer.Music
 
         public static DrumPart FromRiff(Riff riff)
         {
-            var part = new DrumPart(riff.stepsPerBeat, riff.StepsPerMeasure, riff.measures);
+            riff = riff.InSixteenths(); // the critic and the drummers think in those
+            var part = new DrumPart(StepsPerBeat, riff.beatsPerMeasure * StepsPerBeat, riff.measures);
             int[] kit = Instruments.TuningFor(Instruments.Drums);
             for (int s = 0; s < riff.StringCount; s++)
             {
@@ -82,12 +84,10 @@ namespace Shredmancer.Music
 
         public Riff ToRiff(int tempo, string genre)
         {
-            var riff = new Riff(Instruments.TuningFor(Instruments.Drums), 1)
+            var riff = new Riff(Instruments.TuningFor(Instruments.Drums), Measures, Riff.DefaultMaxFret, stepsPerMeasure / stepsPerBeat)
             {
-                instrument = Instruments.Drums, tempo = tempo, genre = genre, ampOn = false,
-                stepsPerBeat = stepsPerBeat, beatsPerMeasure = stepsPerMeasure / stepsPerBeat, measures = Measures
+                instrument = Instruments.Drums, tempo = tempo, genre = genre, ampOn = false
             };
-            riff.cells = new TabCell[riff.StringCount * riff.StepCount];
             for (int step = 0; step < Steps; step++)
                 for (int piece = 0; piece < Pieces; piece++)
                     if (Has(step, piece)) riff.SetFret(piece, step, 0);

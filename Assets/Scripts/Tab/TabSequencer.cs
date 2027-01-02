@@ -1,3 +1,5 @@
+using System;
+
 namespace Shredmancer.Tab
 {
     // Reads a riff and tells an instrument what to play. Time is counted in audio samples
@@ -5,7 +7,7 @@ namespace Shredmancer.Tab
     // Play, Stop and the properties are called from the game; NextSample from the audio thread.
     public class TabSequencer
     {
-        readonly Riff riff;
+        volatile Riff riff;
         readonly ITabInstrument instrument;
         readonly int sampleRate;
 
@@ -17,7 +19,7 @@ namespace Shredmancer.Tab
 
         // Audio thread only
         bool wasPlaying;
-        int nextStep;
+        long nextTick; // kept as a time, because after an edit the steps can be different ones
         double samplesUntilNextStep;
 
         public TabSequencer(Riff riff, ITabInstrument instrument, int sampleRate)
@@ -41,6 +43,9 @@ namespace Shredmancer.Tab
 
         public void Stop() => playing = false;
 
+        // Swaps in an edited version, also while it's playing. It goes on from the same moment.
+        public void Change(Riff edited) => riff = edited;
+
         public float NextSample()
         {
             if (playing) Advance();
@@ -51,18 +56,19 @@ namespace Shredmancer.Tab
 
         void Advance()
         {
+            Riff riff = this.riff;
             int request = startRequest;
             if (request >= 0)
             {
                 startRequest = -1;
-                nextStep = request;
+                nextTick = riff.StartOf(Math.Min(request, riff.StepCount - 1));
                 samplesUntilNextStep = startDelay;
                 if (startDelay > 0) instrument.MuteAll();
             }
 
             if (samplesUntilNextStep <= 0)
             {
-                if (nextStep >= riff.StepCount)
+                if (nextTick >= riff.TickCount)
                 {
                     if (!loop)
                     {
@@ -70,23 +76,30 @@ namespace Shredmancer.Tab
                         instrument.MuteAll();
                         return;
                     }
-                    nextStep = 0;
+                    nextTick = 0;
                 }
 
-                PlayStep(nextStep);
-                currentStep = nextStep;
-                nextStep++;
-                samplesUntilNextStep += sampleRate * 60.0 / riff.tempo / riff.stepsPerBeat;
+                int step = riff.StepAt(nextTick);
+                if (riff.StartOf(step) < nextTick) step++; // the one it was waiting for is gone
+                if (step < riff.StepCount && riff.StartOf(step) == nextTick)
+                {
+                    PlayStep(riff, step);
+                    currentStep = step;
+                    step++;
+                }
+                long until = step < riff.StepCount ? riff.StartOf(step) : riff.TickCount;
+                samplesUntilNextStep += sampleRate * 60.0 / riff.tempo * Ticks.ToBeats(until - nextTick);
+                nextTick = until;
             }
             samplesUntilNextStep--;
         }
 
-        void PlayStep(int step)
+        void PlayStep(Riff riff, int step)
         {
             for (int s = 0; s < riff.StringCount; s++)
             {
                 TabCell cell = riff.Get(s, step);
-                if (cell.type == CellType.Fret) instrument.Pluck(s, riff.GetPitch(s, cell.fret));
+                if (cell.type == CellType.Fret) instrument.Pluck(s, riff.GetPitch(s, cell.fret), cell.palmMuted);
                 else if (cell.type == CellType.Rest || !riff.IsLinkValid(s, step)) instrument.Mute(s);
                 // A valid link does nothing, so the note keeps ringing.
             }

@@ -197,8 +197,12 @@ namespace Shredmancer.Characters
         void Animate(float deltaTime, bool jump)
         {
             bool playing = plan != null && player != null && player.IsPlaying;
-            float stepTime = riff == null ? 0.125f : 60f / riff.tempo / riff.stepsPerBeat;
-            if (playing) FollowPlayer(deltaTime);
+            float stepTime = 0.125f;
+            if (playing)
+            {
+                FollowPlayer(deltaTime);
+                stepTime = TimeOf(playedStep);
+            }
             wasPlaying = playing;
 
             groove = jump ? 0f : Glide(groove, playing ? 1f : 0f, 5f, deltaTime);
@@ -228,6 +232,9 @@ namespace Shredmancer.Characters
                 if (riff.Get(s, step).type == CellType.Fret) guitar.Pluck(OnGuitar(s));
         }
 
+        // How long a step takes, in seconds.
+        float TimeOf(int step) => (float)(riff.BeatsOf(step) * 60.0 / riff.tempo);
+
         int NextStep(int step)
         {
             if (step + 1 < plan.steps.Length) return step + 1;
@@ -242,7 +249,7 @@ namespace Shredmancer.Characters
             float amount = 0f;
             if (riff != null)
             {
-                if (playing) beat = (playedStep + Mathf.Min(sinceStep / stepTime, 1f)) / riff.stepsPerBeat;
+                if (playing) beat = (float)(riff.BeatOf(playedStep) + riff.BeatsOf(playedStep) * Mathf.Min(sinceStep / stepTime, 1f));
                 if (riff.tempo > halfTimeAbove) beat *= 0.5f;
                 beat = bandNods ?? beat;
                 amount = (riff.ampOn ? headbang : gentleNod) * groove;
@@ -336,7 +343,7 @@ namespace Shredmancer.Characters
                     // Get ready on the right side of the strings before the next note.
                     int next = playedStep;
                     float wait = stepTime - sinceStep;
-                    for (int i = 0; i < plan.steps.Length; i++, wait += stepTime)
+                    for (int i = 0; i < plan.steps.Length; i++, wait += TimeOf(next))
                     {
                         next = NextStep(next);
                         if (!plan.steps[next].picked) continue;
@@ -362,10 +369,17 @@ namespace Shredmancer.Characters
             }
         }
 
-        // Steps on an even count (the 8ths) are picked down, the ones in between up.
-        float StrokeStart(int step) => StrokeEdge(step % 2 == 0 ? plan.steps[step].lowestString : plan.steps[step].highestString, step % 2 == 0);
+        // Whatever is on an 8th is picked down, the ones in between up. In a tuplet they take turns.
+        bool IsDown(int step)
+        {
+            long tick = riff.StartOf(step);
+            if (Ticks.IsPlain(tick) && tick % Ticks.Sixteenth == 0) return tick % (Ticks.Sixteenth * 2) == 0;
+            return (step - riff.FirstStepOf(riff.MeasureOf(step))) % 2 == 0;
+        }
 
-        float StrokeEnd(int step) => StrokeEdge(step % 2 == 0 ? plan.steps[step].highestString : plan.steps[step].lowestString, step % 2 != 0);
+        float StrokeStart(int step) => StrokeEdge(IsDown(step) ? plan.steps[step].lowestString : plan.steps[step].highestString, IsDown(step));
+
+        float StrokeEnd(int step) => StrokeEdge(IsDown(step) ? plan.steps[step].highestString : plan.steps[step].lowestString, !IsDown(step));
 
         // Just above or below a string.
         float StrokeEdge(int s, bool above) => EdgeOf(OnGuitar(s), above);

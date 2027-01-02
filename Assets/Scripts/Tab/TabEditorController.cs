@@ -50,7 +50,7 @@ namespace Shredmancer.Tab
         };
 
         const int TempoChange = 5;
-        static readonly int[] MeasurePresets = { 1, 2, 4 }; // 1 is for fills
+        const int MostUndos = 100;
         const string NoGenre = "No genre";
 
         Riff riff;
@@ -58,10 +58,11 @@ namespace Shredmancer.Tab
         SongPartPanel panel;
         MusicScreens screens;
         readonly List<KeyButton> buttons = new List<KeyButton>();
-        ButtonGroup cellGroup;
+        ButtonGroup cellGroup, rhythmGroup;
         KeyButton playButton, loopButton, genreButton, measuresButton, meterButton, instrumentButton, ampButton;
         KeyButton guitarButton, playerButton, viewButton, linkButton, renameButton;
-        TMP_Text title, noticeText, tempoText;
+        KeyButton dottedButton, tripletButton, tupletButton, palmButton, undoButton, redoButton;
+        TMP_Text title, noticeText, tempoText, rhythmText;
         string riffName = "";   // empty until it has been saved
         bool unsaved;
         bool isRecovered;       // this riff came from the safety copy
@@ -70,6 +71,12 @@ namespace Shredmancer.Tab
         int shownPlayStep = -1;  // -1 when stopped
         int cursorString;
         int cursorStep;
+
+        NoteLength rhythm = NoteLength.Sixteenth; // what new notes get
+        bool palmMuted;                           // the same
+
+        class Memory { public Riff riff, setAside; public int cursorString, cursorStep; }
+        readonly List<Memory> undo = new List<Memory>(), redo = new List<Memory>();
 
         int pendingDigit = -1;   // first digit of a possible two-digit fret
         float pendingDigitTime;
@@ -111,22 +118,33 @@ namespace Shredmancer.Tab
             noticeText = Draw.ShrinkToFit(Draw.NewText("Notice", root, Left, Top - 40f, Wide, 32f, 22f, TextAlignmentOptions.Left), 14f);
             noticeText.color = Draw.Orange;
 
-            var play = new ButtonGroup(root, buttons, Left, Top, 390f, 2, 2, "PLAY");
+            const float Width = (Wide - 3f * Gap) / 4f, Next = Width + Gap;
+            const int Rows = 3;
+            var play = new ButtonGroup(root, buttons, Left, Top, Width, 2, Rows, "PLAY");
             playButton = play.Add(Key.Space, "Space", "", PlayOrStop);
             loopButton = play.Add(Key.O, "O", "", () => { player.Loop = !player.Loop; Redraw(); });
             tempoText = play.AddDial(Key.Minus, "-", Key.Equals, "=", by => ChangeTempo(by * TempoChange), Key.NumpadMinus, Key.NumpadPlus);
             play.Add(Key.Home, "Home", "To start", () => { MoveCursor(0, -cursorStep); Redraw(); });
 
-            cellGroup = new ButtonGroup(root, buttons, Left + 390f + Gap, Top, 390f, 2, 2, "THIS STEP");
-            linkButton = cellGroup.Add(Key.L, "L", "Hold the note", Link);
+            rhythmGroup = new ButtonGroup(root, buttons, Left + Next, Top, Width, 2, Rows, "RHYTHM");
+            rhythmText = rhythmGroup.AddDial(Key.LeftBracket, "[", Key.RightBracket, "]", ChangeValue);
+            dottedButton = rhythmGroup.Add(Key.Period, ".", "Dotted", () => SetRhythm(new NoteLength(Rhythm.value, Rhythm.dots == 0 ? 1 : 0, Rhythm.count, Rhythm.inTimeOf)), Key.NumpadPeriod);
+            tripletButton = rhythmGroup.Add(Key.Slash, "/", "Triplet", () => SetTuplet(IsTriplet ? (1, 1) : (3, 2)), Key.NumpadDivide);
+            tupletButton = rhythmGroup.Add(Key.Y, "Y", "Other group", AskForTuplet);
+
+            cellGroup = new ButtonGroup(root, buttons, Left + 2f * Next, Top, Width, 2, Rows, "THIS STEP");
+            linkButton = cellGroup.Add(Key.L, "L", "Hold note", Link);
+            palmButton = cellGroup.Add(Key.H, "H", "Palm mute", SwitchPalmMute);
             cellGroup.Add(Key.Delete, "Del", "Clear", ClearCell, Key.Backspace);
             cellGroup.Add(Key.R, "R", "Rest them all", RestColumn);
+            undoButton = cellGroup.Add(Key.F3, "F3", "Undo", () => GoBack(undo, redo));
+            redoButton = cellGroup.Add(Key.F4, "F4", "Redo", () => GoBack(redo, undo));
 
-            var about = new ButtonGroup(root, buttons, Left + 780f + 2f * Gap, Top, Wide - 780f - 2f * Gap, 3, 2, "THIS RIFF");
+            var about = new ButtonGroup(root, buttons, Left + 3f * Next, Top, Width, 2, Rows, "THIS RIFF");
             instrumentButton = about.Add(Key.B, "B", "", NextInstrument);
             genreButton = about.Add(Key.G, "G", "", AskForGenre);
             ampButton = about.Add(Key.A, "A", "", SwitchAmp);
-            measuresButton = about.Add(Key.M, "M", "", SwitchMeasures);
+            measuresButton = about.Add(Key.M, "M", "", AskForMeasures);
             meterButton = about.Add(Key.T, "T", "", AskForMeter);
             renameButton = about.Add(Key.F2, "F2", "Rename", AskForNewName);
 
@@ -142,8 +160,8 @@ namespace Shredmancer.Tab
             var place = (RectTransform)readout.transform;
             place.SetParent(root, false);
             place.anchorMin = place.anchorMax = place.pivot = new Vector2(0f, 1f);
-            place.anchoredPosition = new Vector2(Left, -(Top + ButtonGroup.HeightFor(2) + 14f));
-            place.sizeDelta = new Vector2(Wide, 1080f - Top - ButtonGroup.HeightFor(2) - 30f);
+            place.anchoredPosition = new Vector2(Left, -(Top + ButtonGroup.HeightFor(Rows) + 14f));
+            place.sizeDelta = new Vector2(Wide, 1080f - Top - ButtonGroup.HeightFor(Rows) - 30f);
             Draw.ShrinkToFit(readout, 9f);
         }
 
@@ -158,6 +176,18 @@ namespace Shredmancer.Tab
             tempoText.text = $"{riff.tempo} bpm";
             cellGroup.SetTitle("THIS STEP", isDrums ? "any number: hit" : $"0 to {riff.maxFret}: fret");
             linkButton.SetUsable(!isDrums);
+            bool onNote = !riff.IsRestColumn(cursorStep);
+            NoteLength now = Rhythm;
+            rhythmGroup.SetTitle("RHYTHM", onNote ? "of this step" : "for new notes");
+            rhythmText.text = now.value == 1 ? "whole" : now.value == 2 ? "half" : now.value == 4 ? "quarter" : now.value == 32 ? "32nd" : now.value + "th";
+            dottedButton.SetOn(now.dots > 0);
+            tripletButton.SetOn(IsTriplet);
+            tupletButton.SetOn(now.IsTuplet && !IsTriplet);
+            tupletButton.SetLabel(now.IsTuplet && !IsTriplet ? $"{now.count} in {now.inTimeOf}" : "Other group");
+            palmButton.SetUsable(!isDrums);
+            palmButton.SetOn(!isDrums && PalmMuteHere);
+            undoButton.SetUsable(undo.Count > 0);
+            redoButton.SetUsable(redo.Count > 0);
             instrumentButton.SetLabel(riff.instrument);
             genreButton.SetLabel(riff.genre == Genres.None ? "No genre" : riff.genre);
             ampButton.SetLabel(player.AmpOn ? "Amp: on" : "Amp: off");
@@ -181,7 +211,12 @@ namespace Shredmancer.Tab
         void Link()
         {
             pendingDigit = -1;
-            if (riff.SetLink(cursorString, cursorStep)) Edited("Link");
+            if (riff.FindNoteBefore(cursorString, cursorStep) >= 0)
+            {
+                Remember();
+                riff.SetLink(cursorString, cursorStep);
+                Edited("Link");
+            }
             else notice = "There's no earlier note on this string to hold.";
             Redraw();
         }
@@ -189,6 +224,7 @@ namespace Shredmancer.Tab
         void ClearCell()
         {
             pendingDigit = -1;
+            Remember();
             riff.SetRest(cursorString, cursorStep);
             Edited("Cleared");
             Redraw();
@@ -197,9 +233,126 @@ namespace Shredmancer.Tab
         void RestColumn()
         {
             pendingDigit = -1;
+            Remember();
             riff.SetRestColumn(cursorStep);
             Edited("Rest (whole column)");
             Redraw();
+        }
+
+        // ---------- Rhythm ----------
+
+        // On a step that has something, the keys change that. On a rest they only choose what new notes get.
+        NoteLength Rhythm => !riff.IsRestColumn(cursorStep) && NoteLength.TryFrom(riff.LengthOf(cursorStep), out NoteLength here) ? here : rhythm;
+        bool IsTriplet => Rhythm.IsTuplet && Rhythm.count * 2 == Rhythm.inTimeOf * 3;
+
+        void ChangeValue(int by)
+        {
+            int value = by > 0 ? Rhythm.value * 2 : Rhythm.value / 2;
+            SetRhythm(new NoteLength(Mathf.Clamp(value, 1, NoteLength.Shortest), Rhythm.dots, Rhythm.count, Rhythm.inTimeOf));
+        }
+
+        void SetTuplet((int count, int inTimeOf) tuplet) => SetRhythm(new NoteLength(Rhythm.value, Rhythm.dots, tuplet.count, tuplet.inTimeOf));
+
+        void AskForTuplet()
+        {
+            const string None = "No group";
+            var choices = new List<string> { None };
+            foreach ((int count, int inTimeOf) in NoteLength.Tuplets) choices.Add($"{count} in the time of {inTimeOf}");
+            NoteLength now = Rhythm;
+            string current = now.IsTuplet ? $"{now.count} in the time of {now.inTimeOf}" : None;
+            panel.AskFromList("GROUP", choices, current, choice => SetTuplet(choice == None ? (1, 1) : NoteLength.Tuplets[choices.IndexOf(choice) - 1]));
+        }
+
+        void SetRhythm(NoteLength wanted)
+        {
+            pendingDigit = -1;
+            notice = "";
+            if (!riff.IsRestColumn(cursorStep) && wanted.Length != riff.LengthOf(cursorStep))
+            {
+                RhythmEdit.Result result = RhythmEdit.SetLength(riff, cursorStep, wanted);
+                if (result.riff == null)
+                {
+                    notice = result.note;
+                    Redraw();
+                    return;
+                }
+                Remember();
+                UseEdited(result.riff);
+                Edited($"Now {wanted}");
+                notice = result.note;
+            }
+            rhythm = wanted;
+            Redraw();
+        }
+
+        // ---------- Palm mutes ----------
+
+        bool PalmMuteHere
+        {
+            get
+            {
+                int s = riff.FirstNoteOn(cursorStep);
+                return s < 0 ? palmMuted : riff.Get(s, cursorStep).palmMuted;
+            }
+        }
+
+        void SwitchPalmMute()
+        {
+            if (riff.instrument == Instruments.Drums) return;
+            pendingDigit = -1;
+            palmMuted = !PalmMuteHere;
+            if (riff.FirstNoteOn(cursorStep) >= 0)
+            {
+                Remember();
+                for (int s = 0; s < riff.StringCount; s++)
+                    if (riff.Get(s, cursorStep).type == CellType.Fret) riff.SetFret(s, cursorStep, riff.Get(s, cursorStep).fret, palmMuted);
+                Edited(palmMuted ? "Palm mute" : "No palm mute");
+            }
+            Redraw();
+        }
+
+        // ---------- Undo ----------
+
+        Memory Now() => new Memory { riff = riff.Copy(), setAside = setAside, cursorString = cursorString, cursorStep = cursorStep };
+
+        void Remember()
+        {
+            undo.Add(Now());
+            if (undo.Count > MostUndos) undo.RemoveAt(0);
+            redo.Clear();
+        }
+
+        void GoBack(List<Memory> from, List<Memory> to)
+        {
+            if (from.Count == 0) return;
+            to.Add(Now());
+            Memory memory = from[from.Count - 1];
+            from.RemoveAt(from.Count - 1);
+            // Only the notes and the measures. What the riff is called, its tempo and its tone stay as they are now.
+            Riff back = memory.riff;
+            back.tempo = riff.tempo;
+            back.genre = riff.genre;
+            back.ampOn = riff.ampOn;
+            back.maxFret = riff.maxFret;
+            setAside = memory.setAside;
+            cursorString = memory.cursorString;
+            cursorStep = memory.cursorStep;
+            pendingDigit = -1;
+            UseEdited(back);
+            unsaved = true;
+            notice = "";
+            Redraw();
+        }
+
+        // Shows a new version of the riff you're working on. If it's playing, it goes on playing.
+        void UseEdited(Riff edited)
+        {
+            if (edited == riff) return;
+            riff = edited;
+            player.Change(riff);
+            shownPlayStep = -1;
+            gridView.Build(riff, OnCellClicked);
+            if (stage != null) stage.Show(ShownOnStage(), player);
         }
 
         void NextInstrument()
@@ -292,6 +445,8 @@ namespace Shredmancer.Tab
             unsaved = false;
             isRecovered = false;
             setAside = null;
+            undo.Clear();
+            redo.Clear();
             notice = "";
             cursorString = cursorStep = 0;
             LoadIntoViews();
@@ -311,22 +466,32 @@ namespace Shredmancer.Tab
         Riff ShownOnStage()
         {
             if (riff.instrument != Instruments.Drums) return riff;
-            return new Riff(Riff.EStandard, riff.measures) { tempo = riff.tempo, genre = riff.genre, ampOn = false }.WithMeter(riff.beatsPerMeasure);
+            var starts = new long[riff.StepCount];
+            for (int step = 0; step < starts.Length; step++) starts[step] = riff.StartOf(step);
+            return new Riff(Riff.EStandard, riff.measures, Riff.DefaultMaxFret, riff.beatsPerMeasure, starts) { tempo = riff.tempo, genre = riff.genre, ampOn = false };
         }
 
-        // Goes to the next preset length. Measures that get cut off are kept until the riff is closed,
-        // so switching back brings them back.
-        void SwitchMeasures()
+        // A riff can have any number of measures, up to Riff.MaxMeasures.
+        void AskForMeasures()
         {
-            int next = Array.Find(MeasurePresets, preset => preset > riff.measures);
-            if (next == 0) next = MeasurePresets[0];
+            var choices = new List<string>();
+            for (int count = 1; count <= Mathf.Max(Riff.MaxMeasures, riff.measures); count++) choices.Add($"{count} measure{(count == 1 ? "" : "s")}");
+            panel.AskFromList("HOW LONG?", choices, choices[riff.measures - 1], choice => SetMeasures(choices.IndexOf(choice) + 1));
+        }
 
+        // Measures that get cut off are kept until the riff is closed,
+        // so switching back brings them back.
+        void SetMeasures(int next)
+        {
+            if (next == riff.measures) return;
+            Remember();
+            long place = riff.StartOf(cursorStep);
             Riff complete = CompleteRiff();
             riff = riff.WithMeasures(next, complete);
             setAside = complete.measures > next ? complete : null;
-            cursorStep = Mathf.Min(cursorStep, riff.StepCount - 1);
+            cursorStep = riff.StepAt(place);
             unsaved = true;
-            notice = HasNotesSetAside() ? "The later measures are set aside. Press M to bring them back." : "";
+            notice = HasNotesSetAside() ? "The later measures are set aside. Make it longer again (M) to bring them back." : "";
             LoadIntoViews();
         }
 
@@ -346,6 +511,7 @@ namespace Shredmancer.Tab
         void SetMeter(int beats)
         {
             if (beats == riff.beatsPerMeasure) return;
+            Remember();
             riff = riff.WithMeter(beats);
             setAside = setAside?.WithMeter(beats);
             cursorStep = Mathf.Min(cursorStep, riff.StepCount - 1);
@@ -361,7 +527,7 @@ namespace Shredmancer.Tab
         {
             if (setAside == null) return false;
             for (int s = 0; s < setAside.StringCount; s++)
-                for (int step = riff.StepCount; step < setAside.StepCount; step++)
+                for (int step = setAside.FirstStepOf(Mathf.Min(riff.measures, setAside.measures)); step < setAside.StepCount; step++)
                     if (setAside.Get(s, step).type == CellType.Fret) return true;
             return false;
         }
@@ -684,8 +850,8 @@ namespace Shredmancer.Tab
 
             // Moving off the top or bottom of a row goes to the row above or below, if there is one.
             int rowChange = s < 0 ? -1 : s >= riff.StringCount ? 1 : 0;
-            int stepInNextRow = step + rowChange * gridView.StepsPerRow;
-            if (rowChange != 0 && stepInNextRow >= 0 && stepInNextRow < riff.StepCount)
+            int stepInNextRow = rowChange == 0 ? -1 : gridView.StepInRow(cursorStep, rowChange);
+            if (stepInNextRow >= 0)
             {
                 s = rowChange < 0 ? riff.StringCount - 1 : 0;
                 step = stepInNextRow;
@@ -713,8 +879,7 @@ namespace Shredmancer.Tab
         {
             if (riff.instrument == Instruments.Drums)
             {
-                riff.SetFret(cursorString, cursorStep, 0);
-                Edited("Hit");
+                PutNote(0, "Hit");
                 return;
             }
 
@@ -735,8 +900,17 @@ namespace Shredmancer.Tab
                 pendingDigitTime = Time.unscaledTime;
             }
 
-            riff.SetFret(cursorString, cursorStep, fret);
-            Edited($"Fret {fret}");
+            PutNote(fret, $"Fret {fret}", combine);
+        }
+
+        // The second digit of a fret belongs to the same edit as the first.
+        void PutNote(int fret, string action, bool sameEdit = false)
+        {
+            if (!sameEdit) Remember();
+            RhythmEdit.Result result = RhythmEdit.AddNote(riff, cursorString, cursorStep, fret, palmMuted && riff.instrument != Instruments.Drums, rhythm);
+            UseEdited(result.riff);
+            Edited(action);
+            notice = result.note;
         }
 
         void Redraw()
@@ -754,15 +928,14 @@ namespace Shredmancer.Tab
 
         string BuildReadout()
         {
-            int spm = riff.StepsPerMeasure;
-            int measure = cursorStep / spm + 1;
-            int beat = cursorStep % spm / riff.stepsPerBeat + 1;
-            int sixteenth = cursorStep % riff.stepsPerBeat + 1;
+            int measure = riff.MeasureOf(cursorStep);
+            string beat = (1.0 + riff.BeatOf(cursorStep) - measure * riff.beatsPerMeasure).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            string pages = gridView.PageCount < 2 ? "" : $"     showing {gridView.FirstShown + 1} to {gridView.LastShown + 1} of {riff.measures}";
 
             string line = riff.instrument == Instruments.Drums ? Instruments.DrumName(riff.tuning[cursorString])
                                                                : $"String {cursorString + 1} ({Riff.NoteName(riff.tuning[cursorString])})";
-            return $"Measure {measure}, beat {beat}, 16th {sixteenth}     {line}     {DescribeCell(cursorString, cursorStep)}\n\n" +
-                   $"<mspace=0.6em>{riff.ToAsciiTab()}</mspace>";
+            return $"Measure {measure + 1}, beat {beat}, {NoteLength.Describe(riff.LengthOf(cursorStep))}     {line}     {DescribeCell(cursorString, cursorStep)}{pages}\n\n" +
+                   $"<mspace=0.6em>{riff.ToAsciiTab(2, gridView.FirstShown, gridView.LastShown)}</mspace>";
         }
 
         string DescribeCell(int s, int step)
@@ -772,9 +945,8 @@ namespace Shredmancer.Tab
             {
                 case CellType.Fret:
                     if (riff.instrument == Instruments.Drums) return "Hit";
-                    int steps = riff.GetDurationSteps(s, step);
                     return $"Fret {cell.fret} = {Riff.NoteName(riff.GetPitch(s, cell.fret))}, " +
-                           $"lasts {steps} sixteenth{(steps == 1 ? "" : "s")}";
+                           $"lasts: {NoteLength.Describe(riff.GetDuration(s, step))}{(cell.palmMuted ? ", palm muted" : "")}";
                 case CellType.Link:
                     return riff.IsLinkValid(s, step)
                         ? "Link (holds the note before it)"
@@ -788,7 +960,7 @@ namespace Shredmancer.Tab
         {
             unsaved = true;
             notice = "";
-            Debug.Log($"[Tab] {action} at string {cursorString + 1}, step {cursorStep + 1}\n{riff.ToAsciiTab()}");
+            Debug.Log($"[Tab] {action} at string {cursorString + 1}, step {cursorStep + 1}\n{riff.ToAsciiTab(2, riff.MeasureOf(cursorStep), riff.MeasureOf(cursorStep))}");
         }
     }
 }

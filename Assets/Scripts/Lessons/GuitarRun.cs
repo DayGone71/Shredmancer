@@ -47,11 +47,11 @@ namespace Shredmancer.Lessons
         class Clock : IRiffClock
         {
             public Metronome metronome;
-            public double secondsPerStep;
-            public int steps;
+            public Riff riff;
+            public double bpm;
             public bool on;
             public bool IsPlaying => on && metronome.Now >= 0.0;
-            public int CurrentStep => Math.Max(0, (int)(metronome.Now / secondsPerStep)) % steps;
+            public int CurrentStep => riff.StepAtBeat(Math.Max(0.0, metronome.Now) * bpm / 60.0 % (riff.measures * riff.beatsPerMeasure));
             public bool Loop => true;
         }
 
@@ -107,7 +107,7 @@ namespace Shredmancer.Lessons
             sent = shown = 0;
 
             float bpm = riff.tempo * speed;
-            int beats = (piece.measures[piece.measures.Count - 1].firstStep + piece.measures[piece.measures.Count - 1].steps) / riff.stepsPerBeat;
+            int beats = piece.measures.Count * riff.beatsPerMeasure;
             if (kind == RunKind.Watch) // once is enough, unless it's very short
             {
                 int once = riff.measures * riff.beatsPerMeasure;
@@ -131,8 +131,8 @@ namespace Shredmancer.Lessons
                 Riff atSpeed = riff.WithMeasures(riff.measures);
                 atSpeed.tempo = Mathf.Max(1, Mathf.RoundToInt(bpm)); // so the hands move as fast as they should
                 clock.metronome = metronome;
-                clock.secondsPerStep = 60.0 / bpm / riff.stepsPerBeat;
-                clock.steps = riff.StepCount;
+                clock.riff = atSpeed;
+                clock.bpm = bpm;
                 clock.on = true;
                 teacher.Follow(atSpeed, clock);
             }
@@ -197,7 +197,7 @@ namespace Shredmancer.Lessons
         }
 
         void Send(Moment moment) =>
-            teacherSound.Play(start + piece.TimeOf(moment.step), piece.LengthOf(moment), moment.strings, moment.pitches, Touch.Open);
+            teacherSound.Play(start + piece.TimeOf(moment.step), piece.LengthOf(moment), moment.strings, moment.pitches, moment.palmMuted ? Touch.Palm : Touch.Open);
 
         void StrumJudged(Hit hit, int index, string reason)
         {
