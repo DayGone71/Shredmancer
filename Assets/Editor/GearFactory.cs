@@ -58,6 +58,22 @@ namespace Shredmancer.EditorTools
             lid = Plain("Bucket Lid", new Color(0.52f, 0.05f, 0.05f), 0f, 0.4f),
         }, SavedMesh);
 
+        // A kit without candles, bones or blood, in the same size. For practice rooms.
+        public static DrumKitModel PlainDrumKit()
+        {
+            Material metal = Plain("Guitar Metal", new Color(0.78f, 0.78f, 0.80f), 0.7f, 0.65f), dark = Plain("Gear Black", new Color(0.03f, 0.03f, 0.035f), 0f, 0.45f);
+            Material head = Textured("Drum Head", 0f, 0.3f);
+            DrumKitModel kit = DrumKitBuilder.Build(new DrumKitBuilder.Materials
+            {
+                shell = Plain("Plain Drum Shell", new Color(0.10f, 0.24f, 0.36f), 0.25f, 0.6f),
+                hoop = metal, metal = metal, dark = dark, head = head, bone = head,
+                cymbal = Textured("Cymbal", 0.55f, 0.6f),
+                kickHeads = new[] { head, head },
+            }, SavedMesh, true);
+            kit.name = "Plain Drum Kit";
+            return kit;
+        }
+
         // Its middle is at the origin and the tip points up.
         public static Transform DrumStick(Transform parent)
         {

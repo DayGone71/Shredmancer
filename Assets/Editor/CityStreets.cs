@@ -62,7 +62,7 @@ namespace Shredmancer.EditorTools
 
             // Boards along the field, and where 29th isn't finished.
             Transform fences = Group("Fences", open, Vector3.zero);
-            HouseYard.FenceLine(fences, new Vector3(West + 0.12f, Step, Front + 0.3f), new Vector3(West + 0.12f, Step, Lots), 1900);
+            HouseYard.FenceLine(fences, new Vector3(West + 0.12f, Step, Front + 0.3f), new Vector3(West + 0.12f, Step, 18f), 1900); // from there on it's the front of the storage units
             HouseYard.FenceLine(fences, new Vector3(EastEnd - 0.1f, Step, Lots), new Vector3(EastEnd - 0.1f, Step, Walls), 2100);
             HouseYard.FenceLine(fences, new Vector3(EastEnd - 0.1f, Step, Walls + 0.1f), new Vector3(20.5f, Step, Walls + 0.1f), 2200);
             for (int i = 0; i < 3; i++)

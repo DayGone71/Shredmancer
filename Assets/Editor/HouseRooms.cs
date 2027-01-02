@@ -106,7 +106,7 @@ namespace Shredmancer.EditorTools
             Lamp("Living room light", look, new Vector3(-34.2f, Floor + 2.3f, -3.2f), new Color(1f, 0.70f, 0.42f), 1.0f, 7f);
         }
 
-        static void Couch(Transform couch, Material cloth, float width, int seed)
+        internal static void Couch(Transform couch, Material cloth, float width, int seed)
         {
             Put("Base", couch, Box(new Vector3(width, 0.26f, 0.82f), 0.015f, seed, 0.7f), cloth, new Vector3(0f, 0.08f, 0.45f));
             for (int i = 0; i < 3; i++)

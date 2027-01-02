@@ -46,6 +46,7 @@ namespace Shredmancer.World
             new Place { scene = Room, group = Walk, title = "Your flat", about = "The guitar, the pizza, and Vargoth.", builder = "Create Practice Room Scene" },
             new Place { scene = Street, group = Walk, title = "The street", about = "28th and Bethel. Everything is a short walk away.", builder = "Create Street Scene" },
             new Place { scene = Street, marker = "House Start", group = Walk, title = "Uncle Jay's house", about = "At the dead end of the street. Yours too.", builder = "Create Street Scene" },
+            new Place { scene = Street, marker = "Storage Start", group = Walk, title = "Sledge's unit", about = "The Ark, self storage. Where 29th stops. Units 7 and 8.", builder = "Create Street Scene" },
             new Place { scene = Store, group = Walk, title = "Jubilation", about = "Mike Jubal's music store. Sammie at the counter, lessons in the back, loud things in the basement.", builder = "Create Music Store Scene" },
             new Place { scene = Coffee, group = Walk, title = "The coffee shop", about = "On Bethel, around the corner. Coffee, espresso, and a microphone nobody is using yet.", builder = "Create Coffee Shop Scene" },
             new Place { scene = Park, group = Walk, title = "The Park", about = "Two paths, a pond, a stone. Somebody plays guitar on the bridge.", builder = "Create Park Scene" },

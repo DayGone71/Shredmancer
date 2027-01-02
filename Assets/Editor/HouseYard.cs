@@ -39,7 +39,9 @@ namespace Shredmancer.EditorTools
             float hills = 1.5f * Mathf.Sin(x * 0.071f + 1.3f) + 1.3f * Mathf.Sin(z * 0.083f + x * 0.023f) + 0.5f * Mathf.Sin(z * 0.19f - x * 0.13f);
             float share = Mathf.Clamp01(outside / 22f);
             float city = Mathf.Clamp01((LotFront - x) / 20f); // flat where the city begins
-            return share * share * (3f - 2f * share) * (hills - 0.4f + outside * 0.012f) * city * city * (3f - 2f * city);
+            float rolling = share * share * (3f - 2f * share) * (hills - 0.4f + outside * 0.012f) * city * city * (3f - 2f * city);
+            float away = Mathf.Clamp01((CityMap.AwayInField(x, z) - 2f) / 12f); // flat around the storage units
+            return Mathf.Lerp(-0.08f * Mathf.Clamp01(outside / 3f), rolling, away * away * (3f - 2f * away));
         }
 
         // A radio tower far out in the field. From inside the house it isn't there: you find it by going out back.
@@ -129,6 +131,7 @@ namespace Shredmancer.EditorTools
 
             void Tuft(float x, float z, float height, int seed)
             {
+                if (CityMap.AwayInField(x, z) < 0.15f) return; // somebody built there
                 var foot = new Vector3(x, Ground(x, z) - 0.04f, z);
                 float turn = Random(420, seed) * 180f, from = Random(421, seed) < 0.5f ? 0f : 0.35f;
                 for (int side = 0; side < 4; side++) // two crossed pictures, each seen from both sides

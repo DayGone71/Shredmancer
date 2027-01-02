@@ -54,8 +54,8 @@ namespace Shredmancer.EditorTools
             // Behind 28th Street, through the alley between the music store and your building
             new Piece { name = "Bowling lot", x = 0.5f, z = -13.6f, turn = 180f, wide = 40f, deep = 20f, build = BowlingLot.Build }, // kept for the bowling alley
 
-            // Past the west end of 29th Street. Nothing there yet.
-            new Piece { name = "Storage units", x = -19.5f, z = 30f, turn = 270f, wide = 24f, deep = 28f },
+            // Past the west end of 29th Street, in the field behind Jay's fence.
+            new Piece { name = "Storage units", x = -19.5f, z = 30f, turn = 270f, wide = 24f, deep = 28f, build = StorageYard.Build },
         };
 
         // block: what's hidden with 28th Street. open: what's always there.
@@ -69,6 +69,20 @@ namespace Shredmancer.EditorTools
                 piece.build(at, spots);
                 SceneMerger.Merge(at); // one light is worth many small things, so glue everything together that stands still
             }
+        }
+
+        // How far a point is from the nearest piece out in the field, past the west end of the streets. The ground is flat under those.
+        public static float AwayInField(float x, float z)
+        {
+            float nearest = float.MaxValue;
+            foreach (Piece piece in All)
+            {
+                Rect at = piece.Ground;
+                if (piece.onBlock || at.xMax > StreetSetup.West + 0.1f) continue;
+                float dx = Mathf.Max(0f, at.xMin - x, x - at.xMax), dz = Mathf.Max(0f, at.yMin - z, z - at.yMax);
+                nearest = Mathf.Min(nearest, Mathf.Sqrt(dx * dx + dz * dz));
+            }
+            return nearest;
         }
 
         // Pieces that stand on each other's ground.
