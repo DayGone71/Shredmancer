@@ -9,7 +9,7 @@ namespace Shredmancer.Music
     {
         // At or below this pitch (C3) a note sounds like a chug. An octave higher it hardly does.
         const int LowPitch = 48;
-        const int LongNote = 4; // in steps
+        const int LongNote = 4; // in steps, which are 16ths here, whatever the riff is written in
 
         public readonly string genre;
         public readonly bool ampOn;
@@ -32,10 +32,11 @@ namespace Shredmancer.Music
         // tempo: how fast it's played here, which can differ from how it was written.
         public RiffReading(Riff riff, int tempo)
         {
+            riff = riff.InSixteenths();
             genre = riff.genre;
             ampOn = riff.ampOn;
-            stepsPerBeat = riff.stepsPerBeat;
-            stepsPerMeasure = riff.StepsPerMeasure;
+            stepsPerBeat = DrumPart.StepsPerBeat;
+            stepsPerMeasure = riff.beatsPerMeasure * stepsPerBeat;
             steps = riff.StepCount;
             secondsPerStep = 60.0 / tempo / stepsPerBeat;
             seconds = steps * secondsPerStep;

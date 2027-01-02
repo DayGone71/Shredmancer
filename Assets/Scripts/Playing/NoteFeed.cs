@@ -233,7 +233,7 @@ namespace Shredmancer.Playing
             stillSpan = 0.0;
             if (NoteLooks.Current != NoteLook.Still) return;
             // Whole measures, so every beat keeps its place on the screen.
-            double measure = piece.measures[0].steps * piece.measures[0].secondsPerStep, fits = (width - 2f * StillMargin) / speed;
+            double measure = piece.measures[0].Length, fits = (width - 2f * StillMargin) / speed;
             stillSpan = Math.Max(1.0, Math.Floor(fits / measure)) * measure;
             speed = (float)((width - 2f * StillMargin) / stillSpan);
         }
@@ -386,7 +386,7 @@ namespace Shredmancer.Playing
         }
 
         // Short notes have none.
-        float TailOf(Strum strum) => (float)(piece.LengthOf(strum) * (strum.lengthSteps - 1) / strum.lengthSteps) * speed;
+        float TailOf(Strum strum) => (float)System.Math.Max(0.0, piece.LengthOf(strum) * (1.0 - 0.25 / strum.beats)) * speed; // all but a 16th
 
         // The bottom row of the keyboard is the bottom lane.
         float LaneTop(int row) => HandHeight + (rows - 1 - row) * laneHeight;
@@ -397,7 +397,7 @@ namespace Shredmancer.Playing
             for (int m = piece.measures.IndexOf(piece.MeasureAt(now - keep)); m < piece.measures.Count && piece.measures[m].seconds <= now + ahead; m++)
                 for (int beat = 0; beat < piece.measures[m].beats; beat++)
                 {
-                    double time = piece.measures[m].seconds + beat * piece.measures[m].steps * piece.measures[m].secondsPerStep / piece.measures[m].beats;
+                    double time = piece.measures[m].seconds + beat * piece.measures[m].secondsPerBeat;
                     if (time >= now - keep && time <= now + ahead) ShowBeat(used++, Place(time, now), beat == 0);
                 }
             for (; used < beatLines.Count; used++) beatLines[used].gameObject.SetActive(false);

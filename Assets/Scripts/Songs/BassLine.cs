@@ -10,12 +10,12 @@ namespace Shredmancer.Songs
 
         public static Riff Follow(Riff guitar)
         {
-            var bass = new Riff(Instruments.TuningFor(Instruments.Bass), guitar.measures)
+            var starts = new long[guitar.StepCount];
+            for (int step = 0; step < starts.Length; step++) starts[step] = guitar.StartOf(step);
+            var bass = new Riff(Instruments.TuningFor(Instruments.Bass), guitar.measures, Riff.DefaultMaxFret, guitar.beatsPerMeasure, starts)
             {
-                instrument = Instruments.Bass, genre = guitar.genre, tempo = guitar.tempo, ampOn = false, imported = guitar.imported,
-                stepsPerBeat = guitar.stepsPerBeat, beatsPerMeasure = guitar.beatsPerMeasure
+                instrument = Instruments.Bass, genre = guitar.genre, tempo = guitar.tempo, ampOn = false, imported = guitar.imported
             };
-            bass.cells = new TabCell[bass.StringCount * bass.StepCount];
 
             int followed = -1; // the guitar string whose note is being doubled
             for (int step = 0; step < guitar.StepCount; step++)

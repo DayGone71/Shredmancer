@@ -7,25 +7,26 @@ namespace Shredmancer.Tab
 {
     // Cuts one guitar of a Guitar Pro tab into riffs, and keeps count of everything the game can't hold.
     //
-    // A new riff starts at every section name, double bar line, tempo change and time signature change.
-    // In between, the music is cut into 4 measures, and then 2 or 1 for what's left. If 4 measures are the same
-    // 2 twice, they become a riff of 2. Riffs that come back later in the song are kept once.
+    // A new riff starts at every section name, double bar line, tempo change and time signature change, and otherwise
+    // only when it gets too long. A riff that's the same few measures over and over is written once. One that comes back
+    // later in the song is kept once too. If it comes back with another ending, that's a variation: "03" and "03b".
     public class TabImport
     {
         public class Piece
         {
             public string name;
             public Riff riff;
+            public string section;
+            public Piece original; // for a variation
         }
 
-        const double Exact = 0.001; // of a 16th
-        const int StepsPerBeat = 4;
+        const double SameShare = 0.5; // of its measures, for a variation
 
         readonly GuitarProFile file;
         readonly GuitarProFile.Track track;
         readonly SortedDictionary<string, int> plain = new SortedDictionary<string, int>();
         int repeated, barsInOddTime, barsWithTempoChange;
-        int moved, tooFast, dead, grace, tooHigh, pickedAgain;
+        int dead, grace, tooHigh, pickedAgain;
 
         public readonly List<Piece> pieces = new List<Piece>();
 
@@ -34,7 +35,6 @@ namespace Shredmancer.Tab
             this.file = file;
             this.track = track;
             var known = new HashSet<string>();
-            var sections = new List<string>(); // for each piece, the section it's from
             string section = "";
 
             int bar = 0;
@@ -43,19 +43,17 @@ namespace Shredmancer.Tab
                 int end = bar + 1;
                 while (end < file.bars.Count && !file.bars[end].startsSection && IsSameTime(file.bars[bar], file.bars[end])) end++;
                 if (file.bars[bar].startsSection) section = file.bars[bar].sectionName;
-                int before = pieces.Count;
-                CutRun(bar, end, known);
-                for (int i = before; i < pieces.Count; i++) sections.Add(section);
+                CutRun(bar, end, section, known);
                 bar = end;
             }
-            NamePieces(fileName, sections);
+            NamePieces(fileName);
         }
 
         static bool IsSameTime(GuitarProFile.Bar a, GuitarProFile.Bar b) => a.beats == b.beats && a.beatUnit == b.beatUnit && Math.Abs(a.tempo - b.tempo) < 0.01;
 
         // ---------- Cutting ----------
 
-        void CutRun(int first, int end, HashSet<string> known)
+        void CutRun(int first, int end, string section, HashSet<string> known)
         {
             while (first < end && track.bars[first].Count == 0) first++; // silence before and after isn't part of a riff
             while (end > first && track.bars[end - 1].Count == 0) end--;
@@ -74,162 +72,184 @@ namespace Shredmancer.Tab
 
             while (first < end)
             {
-                int left = end - first, count = left >= 4 ? 4 : left >= 2 ? 2 : 1;
-                Write(first, count, beats, known);
+                int count = Math.Min(end - first, Riff.MaxMeasures);
+                Write(first, count, beats, section, known);
                 first += count;
             }
         }
 
-        void Write(int first, int count, int beats, HashSet<string> known)
+        void Write(int first, int count, int beats, string section, HashSet<string> known)
         {
             var tally = new Tally();
-            Riff riff = MakeRiff(first, count, beats, tally);
-            if (count == 4 && HalvesMatch(riff))
-            {
-                tally = new Tally();
-                riff = MakeRiff(first, 2, beats, tally);
-            }
-            if (riff.HasNotes() && !known.Add(Describe(riff)))
+            Riff riff = MakeRiff(first, ShortestRound(first, count), beats, tally);
+            if (!riff.HasNotes()) return;
+            if (!known.Add(Describe(riff)))
             {
                 repeated++;
                 return;
             }
 
             // Only what's missing from the riffs you get is counted, not again for every time they come back.
-            moved += tally.moved;
-            tooFast += tally.tooFast;
             dead += tally.dead;
             grace += tally.grace;
             tooHigh += tally.tooHigh;
             pickedAgain += tally.pickedAgain;
             foreach (string technique in tally.techniques) plain[technique] = plain.TryGetValue(technique, out int so) ? so + 1 : 1;
-            if (riff.HasNotes()) pieces.Add(new Piece { riff = riff });
+            var piece = new Piece { riff = riff, section = section };
+            piece.original = pieces.Find(other => other.original == null && other.section == section && IsVariation(riff, other.riff));
+            pieces.Add(piece);
         }
 
-        static bool HalvesMatch(Riff riff)
+        // 8 measures that are the same 2 four times become 2. Never just 1.
+        int ShortestRound(int first, int count)
         {
-            int half = riff.StepCount / 2;
-            for (int s = 0; s < riff.StringCount; s++)
-                for (int step = 0; step < half; step++)
-                {
-                    TabCell a = riff.Get(s, step), b = riff.Get(s, step + half);
-                    if (a.type != b.type || a.fret != b.fret) return false;
-                }
+            string[] bars = Enumerable.Range(first, count).Select(DescribeBar).ToArray();
+            for (int round = 2; round <= count / 2; round++)
+                if (count % round == 0 && Enumerable.Range(round, count - round).All(i => bars[i] == bars[i - round])) return round;
+            return count;
+        }
+
+        string DescribeBar(int bar) => string.Join(" ", track.bars[bar].OrderBy(note => note.start).ThenBy(note => note.line)
+            .Select(note => $"{ToTicks(note.start)}+{ToTicks(note.length)}:{note.line}/{note.fret}{(note.isTied ? "t" : "")}{(note.isDead ? "x" : "")}{(note.isGrace ? "g" : "")}{(note.isPalmMuted ? "m" : "")}"));
+
+        // Starts the same and is mostly the same, like the same riff with another ending.
+        static bool IsVariation(Riff riff, Riff of)
+        {
+            if (riff.beatsPerMeasure != of.beatsPerMeasure || riff.tempo != of.tempo || !riff.tuning.SequenceEqual(of.tuning)) return false;
+            int both = Math.Min(riff.measures, of.measures), same = 0;
+            for (int m = 0; m < both; m++)
+                if (IsSameMeasure(riff, of, m)) same++;
+            return IsSameMeasure(riff, of, 0) && same >= both * SameShare;
+        }
+
+        static bool IsSameMeasure(Riff a, Riff b, int measure)
+        {
+            int first = a.FirstStepOf(measure), other = b.FirstStepOf(measure), count = a.StepsIn(measure);
+            if (count != b.StepsIn(measure)) return false;
+            for (int i = 0; i < count; i++)
+            {
+                if (a.LengthOf(first + i) != b.LengthOf(other + i)) return false;
+                for (int s = 0; s < a.StringCount; s++)
+                    if (!a.Get(s, first + i).IsSameNote(b.Get(s, other + i))) return false;
+            }
             return true;
         }
 
         static string Describe(Riff riff)
         {
             SongPart part = SongPart.FromRiff(riff, "");
-            return $"{part.tempo} {part.beatsPerMeasure} {string.Join(" ", part.tuning)}\n{string.Join("\n", part.strings)}";
+            return $"{part.tempo} {part.beatsPerMeasure} {string.Join(" ", part.tuning)}\n{part.rhythm}\n{string.Join("\n", part.strings)}";
         }
 
-        // ---------- Writing the notes on the grid of 16ths ----------
+        // ---------- Writing the notes ----------
 
         class Tally
         {
-            public int moved, tooFast, dead, grace, tooHigh, pickedAgain;
+            public int dead, grace, tooHigh, pickedAgain;
             public readonly List<string> techniques = new List<string>();
         }
 
         class Placed
         {
             public GuitarProFile.Note note;
-            public double start, end; // in 16ths from the start of the riff
-            public int s, step;
+            public long start, end; // in ticks from the start of the riff
+            public int s;
         }
+
+        static long ToTicks(double sixteenths) => (long)Math.Round(sixteenths * Ticks.Sixteenth);
 
         Riff MakeRiff(int first, int count, int beats, Tally tally)
         {
-            var riff = new Riff(track.tuning.Reverse().ToArray(), count) // the game has the thinnest string first
-            {
-                tempo = Math.Max(Riff.MinTempo, Math.Min(Riff.MaxTempo, (int)Math.Round(file.bars[first].tempo))),
-                ampOn = !track.isClean, stepsPerBeat = StepsPerBeat, beatsPerMeasure = beats, imported = true
-            };
-            riff.cells = new TabCell[riff.StringCount * riff.StepCount];
-
-            var picked = new List<Placed>();
-            var tied = new List<Placed>();
+            long measure = beats * Ticks.PerBeat;
+            int strings = track.tuning.Length;
+            var notes = new List<Placed>();
             for (int i = 0; i < count; i++)
                 foreach (GuitarProFile.Note note in track.bars[first + i])
                 {
                     if (note.isGrace) tally.grace++;
                     else if (note.isDead) tally.dead++;
                     else if (note.fret > Riff.DefaultMaxFret) tally.tooHigh++;
-                    else if (note.line >= 0 && note.line < riff.StringCount && note.fret >= 0)
+                    else if (note.line >= 0 && note.line < strings && note.fret >= 0)
                     {
-                        double start = i * riff.StepsPerMeasure + note.start;
-                        (note.isTied ? tied : picked).Add(new Placed { note = note, start = start, end = start + note.length, s = riff.StringCount - 1 - note.line });
+                        long start = i * measure + ToTicks(note.start), end = Math.Min(count * measure, i * measure + ToTicks(note.start + note.length));
+                        if (start < end) notes.Add(new Placed { note = note, start = start, end = end, s = strings - 1 - note.line });
                     }
                 }
 
-            foreach (Placed note in PlaceOnGrid(picked, riff.StepCount, tally))
+            var riff = new Riff(track.tuning.Reverse().ToArray(), count, Riff.DefaultMaxFret, beats, StepsFor(notes, count, measure)) // the game has the thinnest string first
             {
-                riff.SetFret(note.s, note.step, note.note.fret);
-                tally.techniques.AddRange(note.note.techniques);
-            }
-            foreach (Placed note in picked.Where(note => note.step >= 0).OrderBy(note => note.step)) Hold(riff, note.s, note.step + 1, note.end);
-
-            foreach (Placed note in tied.OrderBy(note => note.start))
+                tempo = Math.Max(Riff.MinTempo, Math.Min(Riff.MaxTempo, (int)Math.Round(file.bars[first].tempo))), ampOn = !track.isClean, imported = true
+            };
+            foreach (Placed note in notes.OrderBy(note => note.start))
             {
-                int step = (int)Math.Round(note.start, MidpointRounding.AwayFromZero);
-                if (step >= riff.StepCount || riff.Get(note.s, step).type == CellType.Fret) continue;
-                bool rings = step > 0 && riff.Get(note.s, step - 1).type != CellType.Rest && riff.Get(note.s, riff.FindNoteBefore(note.s, step)).fret == note.note.fret;
-                if (!rings)
+                int step = riff.StepAt(note.start);
+                if (riff.Get(note.s, step).type == CellType.Fret) continue; // two voices on one string
+                int before = riff.FindNoteBefore(note.s, step);
+                bool rings = note.note.isTied && step > 0 && riff.Get(note.s, step - 1).type != CellType.Rest && riff.Get(note.s, before).fret == note.note.fret;
+                if (rings) riff.SetLink(note.s, step);
+                else
                 {
-                    riff.SetFret(note.s, step, note.note.fret); // what it was held from is in the riff before this one
-                    tally.pickedAgain++;
+                    riff.SetFret(note.s, step, note.note.fret, note.note.isPalmMuted);
+                    if (note.note.isTied) tally.pickedAgain++; // what it was held from is in the riff before this one
+                    else tally.techniques.AddRange(note.note.techniques);
                 }
-                Hold(riff, note.s, rings ? step : step + 1, note.end);
+                for (int i = step + 1; i < riff.StepCount && riff.StartOf(i) < note.end; i++) riff.SetLink(note.s, i);
             }
             return riff;
         }
 
-        // Notes between the 16ths (triplets, 32nds) go to the nearest one, if nothing else starts there.
-        // The ones closest to where they belong go first. Returns what fits; the others get step -1.
-        static List<Placed> PlaceOnGrid(List<Placed> notes, int stepCount, Tally tally)
+        // A step wherever a note starts or ends. What's in between is cut up until every piece of it can be written as one note.
+        static List<long> StepsFor(List<Placed> notes, int count, long measure)
         {
-            var taken = new HashSet<int>();
-            var placed = new List<Placed>();
-            var chords = notes.GroupBy(note => Math.Round(note.start, 3))
-                              .Select(chord => (start: chord.Key, step: (int)Math.Round(chord.Key, MidpointRounding.AwayFromZero), notes: chord.ToList()))
-                              .OrderBy(chord => Math.Round(Math.Abs(chord.start - chord.step), 3)).ThenBy(chord => chord.start);
-            foreach (var chord in chords)
+            var edges = new SortedSet<long>();
+            for (int m = 0; m <= count; m++) edges.Add(m * measure);
+            foreach (Placed note in notes)
             {
-                bool fits = chord.step < stepCount && taken.Add(chord.step);
-                bool isMoved = Math.Abs(chord.start - chord.step) > Exact;
-                foreach (Placed note in chord.notes) note.step = fits ? chord.step : -1;
-                if (!fits) tally.tooFast += chord.notes.Count;
-                else
-                {
-                    placed.AddRange(chord.notes);
-                    if (isMoved) tally.moved += chord.notes.Count;
-                }
+                edges.Add(note.start);
+                edges.Add(note.end);
             }
-            return placed;
-        }
-
-        // Keeps a string ringing up to the end of a note, or up to the next one.
-        static void Hold(Riff riff, int s, int from, double end)
-        {
-            int until = Math.Min(riff.StepCount, (int)Math.Round(end, MidpointRounding.AwayFromZero));
-            for (int step = from; step < until && riff.Get(s, step).type != CellType.Fret; step++) riff.SetLink(s, step);
+            var steps = new List<long>();
+            long from = -1;
+            foreach (long edge in edges)
+            {
+                while (from >= 0 && from < edge)
+                {
+                    steps.Add(from);
+                    long length = edge - from, toBeat = Ticks.PerBeat - from % Ticks.PerBeat;
+                    if (!NoteLength.TryFrom(length, out _))
+                    {
+                        if (toBeat < length) length = toBeat;
+                        else if (Ticks.IsPlain(from) && NoteLength.LongestIn(length, out NoteLength longest)) length = longest.Length;
+                    }
+                    from += length;
+                }
+                from = edge;
+            }
+            return steps;
         }
 
         // ---------- Names ----------
 
-        // "On Your Tail G1 03", or "On Your Tail G1 Verse 1" if the sections have names.
-        void NamePieces(string fileName, List<string> sections)
+        // "Song G1 03", or "Song G1 Verse 1" if the sections have names. Variations get a letter after that.
+        void NamePieces(string fileName)
         {
             string title = Clean(file.title) != "" ? Clean(file.title) : Clean(fileName) != "" ? Clean(fileName) : "Tab";
             List<GuitarProFile.Track> guitars = file.tracks.FindAll(other => other.IsGuitar);
             string guitar = guitars.Count > 1 ? $" G{guitars.IndexOf(track) + 1}" : "";
             int digits = Math.Max(2, pieces.Count.ToString().Length);
             var counts = new Dictionary<string, int>();
+            var variations = new Dictionary<Piece, int>();
             var endings = new List<string>();
-            for (int i = 0; i < pieces.Count; i++)
+            foreach (Piece piece in pieces)
             {
-                string section = Shorten(Clean(sections[i]), 14);
+                if (piece.original != null)
+                {
+                    variations.TryGetValue(piece.original, out int so);
+                    variations[piece.original] = ++so;
+                    endings.Add(endings[pieces.IndexOf(piece.original)] + (so < 26 ? ((char)('a' + so)).ToString() : $"-{so + 1}"));
+                    continue;
+                }
+                string section = Shorten(Clean(piece.section), 14);
                 counts.TryGetValue(section, out int number);
                 counts[section] = ++number;
                 endings.Add(section == "" ? " " + number.ToString("D" + digits) : $" {section} {number}");
@@ -278,19 +298,18 @@ namespace Shredmancer.Tab
         public string Report()
         {
             var text = new StringBuilder();
-            text.AppendLine(Count(pieces.Count, "riff") + ": " + pieces[0].name + (pieces.Count == 1 ? "" : " to " + pieces[pieces.Count - 1].name));
+            int variations = pieces.Count(piece => piece.original != null);
+            text.AppendLine(Count(pieces.Count - variations, "riff") + (variations == 0 ? "" : $" and {Count(variations, "variation")}") + ": " + pieces[0].name + (pieces.Count == 1 ? "" : " to " + pieces[pieces.Count - 1].name));
             if (repeated > 0) text.AppendLine($"{Count(repeated, "part")} of the song came back later, and {(repeated == 1 ? "is" : "are")} only here once.");
 
             var left = new List<string>();
             if (barsInOddTime > 0) left.Add($"{Count(barsInOddTime, "bar")} in a time signature the game doesn't have");
-            if (tooFast > 0) left.Add($"{Count(tooFast, "note")} too fast for a grid of 16ths");
             if (dead > 0) left.Add($"{Count(dead, "dead note")} (x)");
             if (grace > 0) left.Add(Count(grace, "grace note"));
             if (tooHigh > 0) left.Add($"{Count(tooHigh, "note")} above fret {Riff.DefaultMaxFret}");
             Append(text, "LEFT OUT", left);
 
             var changed = new List<string>();
-            if (moved > 0) changed.Add($"{Count(moved, "note")} moved to the nearest 16th (triplets and such)");
             if (pickedAgain > 0) changed.Add($"{Count(pickedAgain, "note")} that {(pickedAgain == 1 ? "rings" : "ring")} across the cut between two riffs: picked again where the next riff starts");
             if (barsWithTempoChange > 0) changed.Add($"{Count(barsWithTempoChange, "bar")} with a tempo change halfway, which now comes a bar later");
             Append(text, "CHANGED", changed);

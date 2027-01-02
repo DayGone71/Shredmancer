@@ -75,7 +75,7 @@ namespace Shredmancer.Playing
             Page page = null;
             for (int m = 0; m < piece.sheetMeasures; m++)
             {
-                int steps = piece.measures[m].steps;
+                int steps = RoomFor(piece.measures[m]);
                 if (page == null || page.steps + steps > MostSteps) pages.Add(page = new Page { first = m });
                 page.count++;
                 page.steps += steps;
@@ -119,10 +119,21 @@ namespace Shredmancer.Playing
             lines[1 - slot].cursor.gameObject.SetActive(false);
 
             Page shown = pages[current];
-            double step = (now - measure.seconds) / measure.secondsPerStep;
-            for (int m = shown.first; m < measure.sheet; m++) step += piece.measures[m].steps;
+            double step = (now - measure.seconds) / measure.Length * RoomFor(measure);
+            for (int m = shown.first; m < measure.sheet; m++) step += RoomFor(piece.measures[m]);
             lines[slot].cursor.gameObject.SetActive(true);
             lines[slot].cursor.rectTransform.anchoredPosition = new Vector2(PlaceOf(shown, step), -20f);
+        }
+
+        // How much of a line a measure needs, in 16ths. With shorter notes in it, it's wider.
+        static int RoomFor(PieceMeasure measure)
+        {
+            int usual = measure.beats * 4;
+            if (measure.riff == null) return usual;
+            long shortest = Ticks.Sixteenth;
+            int first = measure.riff.FirstStepOf(measure.bar);
+            for (int i = 0; i < measure.steps; i++) shortest = Math.Min(shortest, measure.riff.LengthOf(first + i));
+            return (int)Math.Min(usual * 3, Math.Ceiling(usual * (Ticks.Sixteenth / (double)shortest)));
         }
 
         float PlaceOf(Page page, double step) => LabelWidth + 16f + (float)(step / Math.Max(page.steps, 32)) * (width - LabelWidth - 22f);
@@ -161,7 +172,7 @@ namespace Shredmancer.Playing
                 TMP_Text number = Write(line, measure.heading == null ? (m + 1).ToString() : $"{m + 1}   <color=#FF8C1A>{measure.heading}</color>", left + 204f, 11f, 15f, Draw.Faint, 400f);
                 number.alignment = TextAlignmentOptions.Left;
                 if (measure.riff != null) WriteNotes(line, page, measure, step);
-                step += measure.steps;
+                step += RoomFor(measure);
             }
             Bar(line, end, count);
             WriteKeys(line, page, StringY(count - 1) + 20f);
@@ -170,29 +181,34 @@ namespace Shredmancer.Playing
         void WriteNotes(Line line, Page page, PieceMeasure measure, int pageStep)
         {
             Riff riff = measure.riff;
+            double unit = RoomFor(measure) / (double)measure.beats;
             for (int s = 0; s < riff.StringCount; s++)
                 for (int i = 0; i < measure.steps; i++)
                 {
-                    TabCell cell = riff.Get(s, measure.bar * riff.StepsPerMeasure + i);
-                    if (cell.type == CellType.Fret) Write(line, cell.fret.ToString(), PlaceOf(page, pageStep + i), StringY(s), 18f, Draw.Bone);
+                    TabCell cell = riff.Get(s, riff.FirstStepOf(measure.bar) + i);
+                    if (cell.type == CellType.Fret) Write(line, cell.fret.ToString(), PlaceOf(page, pageStep + PlayPiece.BeatIn(measure, i) * unit), StringY(s), 18f, Draw.Bone);
                 }
         }
 
         void WriteKeys(Line line, Page page, float top)
         {
             int rows = 1;
-            int from = piece.measures[page.first].firstStep;
+            PieceMeasure final = piece.measures[page.first + page.count - 1];
+            int from = piece.measures[page.first].firstStep, until = final.firstStep + final.steps;
             foreach (Strum strum in piece.strums)
-                if (strum.step >= from && strum.step < from + page.steps) rows = Mathf.Max(rows, strum.presses.Length);
+                if (strum.step >= from && strum.step < until) rows = Mathf.Max(rows, strum.presses.Length);
             float gap = rows <= 2 ? 19f : 38f / rows;
             foreach (Strum strum in piece.strums)
             {
                 if (strum.step < from) continue;
-                if (strum.step >= from + page.steps) break;
+                if (strum.step >= until) break;
+                PieceMeasure measure = piece.MeasureOf(strum.step);
+                double place = PlayPiece.BeatIn(measure, strum.step - measure.firstStep) / measure.beats * RoomFor(measure);
+                for (int m = page.first; piece.measures[m] != measure; m++) place += RoomFor(piece.measures[m]);
                 for (int i = 0; i < strum.presses.Length; i++) // the lowest row at the bottom
                 {
                     Press press = strum.presses[i];
-                    Write(line, press.open ? "o" : FretKeys.Names[press.row][press.column].ToString(), PlaceOf(page, strum.step - from), top + (rows - 1 - i) * gap, rows <= 2 ? 18f : 38f / rows, Color.Lerp(NoteLooks.ColorOf(press, strum), Color.white, 0.2f));
+                    Write(line, press.open ? "o" : FretKeys.Names[press.row][press.column].ToString(), PlaceOf(page, place), top + (rows - 1 - i) * gap, rows <= 2 ? 18f : 38f / rows, Color.Lerp(NoteLooks.ColorOf(press, strum), Color.white, 0.2f));
                 }
             }
         }

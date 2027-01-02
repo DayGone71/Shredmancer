@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 
 namespace Shredmancer.Tab
@@ -25,23 +26,114 @@ namespace Shredmancer.Tab
         public string genre = Genres.None;
         public bool ampOn = true;        // false = clean guitar
         public bool imported;            // from a tab file, so it's only saved on the player's own computer (see SaveFolder)
-        public int stepsPerBeat = 4;     // 16th-note grid
-        public int beatsPerMeasure = 4;  // 4/4
-        public int measures;
         public int[] tuning;
         public int maxFret;              // how many frets this guitar has
-        public TabCell[] cells;          // flat array: index = stringIndex * StepCount + step
+
+        // The riff is divided into steps, and every step has its own length, like the beats in Guitar Pro. Everything that
+        // starts on a step shares its rhythm, and links make a note longer than that. A new measure starts as 16ths.
+        // The steps of a riff never change, because the sound reads it while it plays: another rhythm is a new riff
+        // (see RhythmEdit). What's on a step can change at any time.
+        public readonly int beatsPerMeasure; // 4/4
+        public readonly int measures;
+        public readonly TabCell[] cells;  // flat array: index = stringIndex * StepCount + step
+        readonly long[] starts;           // in ticks, for every step, and the end of the riff
+        readonly int[] firstSteps;        // of every measure, and the end
+
+        public const int MaxMeasures = 32; // how long a riff can get in the editor
 
         public int StringCount => tuning.Length;
-        public int StepsPerMeasure => stepsPerBeat * beatsPerMeasure;
-        public int StepCount => StepsPerMeasure * measures;
+        public int StepCount => starts.Length - 1;
+        public long TicksPerMeasure => beatsPerMeasure * Ticks.PerBeat;
+        public long TickCount => starts[StepCount];
 
-        public Riff(int[] openStringPitches, int measureCount, int fretCount = DefaultMaxFret)
+        // stepStarts: where every step starts, without the end. Every measure needs a step that starts with it.
+        public Riff(int[] openStringPitches, int measureCount, int fretCount = DefaultMaxFret, int beats = 4, IList<long> stepStarts = null)
         {
             maxFret = fretCount;
             tuning = (int[])openStringPitches.Clone();
             measures = measureCount;
+            beatsPerMeasure = beats;
+            long end = TicksPerMeasure * measures;
+            starts = new long[(stepStarts == null ? (int)(end / Ticks.Sixteenth) : stepStarts.Count) + 1];
+            for (int i = 0; i < StepCount; i++) starts[i] = stepStarts == null ? i * Ticks.Sixteenth : stepStarts[i];
+            starts[StepCount] = end;
+
+            firstSteps = new int[measures + 1];
+            int step = 0;
+            for (int m = 0; m <= measures; m++)
+            {
+                while (step < StepCount && starts[step] < m * TicksPerMeasure) step++;
+                firstSteps[m] = step;
+                if (starts[step] != m * TicksPerMeasure) throw new System.ArgumentException("A measure has to start with a step.");
+            }
             cells = new TabCell[StringCount * StepCount]; // every cell starts as a rest
+        }
+
+        // Nothing in it yet, but otherwise like this one.
+        public Riff Empty(int measureCount, int beats, IList<long> stepStarts = null) => new Riff(tuning, measureCount, maxFret, beats, stepStarts)
+        {
+            instrument = instrument, tempo = tempo, genre = genre, ampOn = ampOn, imported = imported
+        };
+
+        public Riff Copy() => WithMeasures(measures);
+
+        // ---------- Time ----------
+
+        public long StartOf(int step) => starts[step];
+        public long LengthOf(int step) => starts[step + 1] - starts[step];
+        public double BeatOf(int step) => Ticks.ToBeats(starts[step]);
+        public double BeatsOf(int step) => Ticks.ToBeats(LengthOf(step));
+
+        public int FirstStepOf(int measure) => firstSteps[measure];
+        public int StepsIn(int measure) => firstSteps[measure + 1] - firstSteps[measure];
+        public int MeasureOf(int step) => (int)(starts[step] / TicksPerMeasure);
+
+        // The step that is going on at this time.
+        public int StepAt(long tick)
+        {
+            int low = 0, high = StepCount - 1;
+            while (low < high)
+            {
+                int middle = (low + high + 1) / 2;
+                if (starts[middle] <= tick) low = middle;
+                else high = middle - 1;
+            }
+            return low;
+        }
+
+        public int StepAtBeat(double beat) => StepAt((long)(beat * Ticks.PerBeat + 0.5));
+
+        // True if every step is a 16th.
+        public bool IsInSixteenths
+        {
+            get
+            {
+                for (int step = 0; step < StepCount; step++)
+                    if (LengthOf(step) != Ticks.Sixteenth) return false;
+                return true;
+            }
+        }
+
+        // For whoever thinks in 16ths, like the drummers: every note on the nearest one, or left out if another has it.
+        public Riff InSixteenths()
+        {
+            if (IsInSixteenths) return this;
+            Riff even = Empty(measures, beatsPerMeasure);
+            var taken = new long[even.StepCount]; // the distance of the note that's there, plus one
+            for (int step = 0; step < StepCount; step++)
+            {
+                int near = System.Math.Min(even.StepCount - 1, (int)((starts[step] + Ticks.Sixteenth / 2) / Ticks.Sixteenth));
+                long away = System.Math.Abs(starts[step] - even.starts[near]) + 1;
+                for (int s = 0; s < StringCount; s++)
+                {
+                    if (Get(s, step).type != CellType.Fret || (taken[near] != 0 && taken[near] != away)) continue;
+                    taken[near] = away;
+                    even.cells[even.Index(s, near)] = Get(s, step);
+                    long end = starts[step + GetDurationSteps(s, step)];
+                    for (int i = near + 1; i < even.StepCount && even.starts[i] + Ticks.Sixteenth / 2 < end; i++) even.cells[even.Index(s, i)] = TabCell.Linked;
+                }
+            }
+            return even;
         }
 
         // ---------- Reading ----------
@@ -82,6 +174,14 @@ namespace Shredmancer.Tab
             return true;
         }
 
+        // The thinnest string that has a new note on this step, or -1.
+        public int FirstNoteOn(int step)
+        {
+            for (int s = 0; s < StringCount; s++)
+                if (Get(s, step).type == CellType.Fret) return s;
+            return -1;
+        }
+
         public bool HasNotes()
         {
             foreach (TabCell cell in cells)
@@ -97,42 +197,56 @@ namespace Shredmancer.Tab
             return -1;
         }
 
+        // How long a note lasts, in ticks.
+        public long GetDuration(int s, int step) => starts[step + GetDurationSteps(s, step)] - starts[step];
+
         // A copy of this riff with a different length. Extra measures start empty.
         // If longerVersion is given, the extra measures are filled from it.
         public Riff WithMeasures(int count, Riff longerVersion = null)
         {
-            var copy = new Riff(tuning, count, maxFret)
-            {
-                instrument = instrument,
-                tempo = tempo,
-                genre = genre,
-                ampOn = ampOn,
-                imported = imported,
-                stepsPerBeat = stepsPerBeat,
-                beatsPerMeasure = beatsPerMeasure
-            };
-            copy.cells = new TabCell[copy.StringCount * copy.StepCount];
-            for (int s = 0; s < StringCount; s++)
-                for (int step = 0; step < copy.StepCount; step++)
-                {
-                    Riff source = step < StepCount ? this : longerVersion;
-                    if (source != null && source.InRange(s, step)) copy.cells[copy.Index(s, step)] = source.Get(s, step);
-                }
-            return copy;
+            var sources = new (Riff riff, int measure)[count];
+            for (int m = 0; m < count; m++)
+                sources[m] = m < measures ? (this, m) : longerVersion != null && m < longerVersion.measures ? (longerVersion, m) : (null, 0);
+            return Join(sources, beatsPerMeasure);
         }
 
         // A copy of this riff in another time signature. Every measure is cut short or gets silence at the end.
         public Riff WithMeter(int beats)
         {
-            var copy = WithMeasures(measures);
-            copy.beatsPerMeasure = beats;
-            copy.cells = new TabCell[copy.StringCount * copy.StepCount];
-            int kept = System.Math.Min(StepsPerMeasure, copy.StepsPerMeasure);
-            for (int s = 0; s < StringCount; s++)
-                for (int measure = 0; measure < measures; measure++)
-                    for (int step = 0; step < kept; step++)
-                        copy.cells[copy.Index(s, measure * copy.StepsPerMeasure + step)] = Get(s, measure * StepsPerMeasure + step);
-            return copy;
+            var sources = new (Riff riff, int measure)[measures];
+            for (int m = 0; m < measures; m++) sources[m] = (this, m);
+            return Join(sources, beats);
+        }
+
+        // A riff made of these measures, one after the other. Without a riff, a measure is silent.
+        public Riff Join(IList<(Riff riff, int measure)> sources, int beats)
+        {
+            var places = new List<long>();
+            var from = new List<(Riff riff, int step)>();
+            long length = beats * Ticks.PerBeat;
+            for (int m = 0; m < sources.Count; m++)
+            {
+                (Riff source, int measure) = sources[m];
+                long at = 0;
+                for (int step = source == null ? 0 : source.firstSteps[measure]; source != null && step < source.firstSteps[measure + 1]; step++)
+                {
+                    long start = source.starts[step] - measure * source.TicksPerMeasure;
+                    if (start >= length) break;
+                    places.Add(m * length + start);
+                    from.Add((source, step));
+                    at = start + source.LengthOf(step);
+                }
+                for (; at < length; at += Ticks.Sixteenth)
+                {
+                    places.Add(m * length + at);
+                    from.Add((null, 0));
+                }
+            }
+            Riff joined = Empty(sources.Count, beats, places);
+            for (int i = 0; i < from.Count; i++)
+                for (int s = 0; from[i].riff != null && s < System.Math.Min(StringCount, from[i].riff.StringCount); s++)
+                    joined.cells[joined.Index(s, i)] = from[i].riff.Get(s, from[i].step);
+            return joined;
         }
 
         public int NoteCount()
@@ -145,9 +259,9 @@ namespace Shredmancer.Tab
 
         // ---------- Editing ----------
 
-        public void SetFret(int s, int step, int fret)
+        public void SetFret(int s, int step, int fret, bool palmMuted = false)
         {
-            cells[Index(s, step)] = TabCell.Note(System.Math.Clamp(fret, 0, maxFret));
+            cells[Index(s, step)] = TabCell.Note(System.Math.Clamp(fret, 0, maxFret), palmMuted);
         }
 
         // Holds the last note on this string up to and including this step, filling any gap with links.
@@ -169,36 +283,58 @@ namespace Shredmancer.Tab
 
         // ---------- Debug / helpers ----------
 
-        // Plain-text tab, e.g.  E |---5--L--L--7--|   Long riffs continue on a new row.
-        public string ToAsciiTab(int measuresPerRow = 2)
+        // Plain-text tab, e.g.  E |---5--L--L--7--|   Long riffs continue on a new row. m = palm muted.
+        // If there's more than 16ths in it, the lengths are above it.
+        public string ToAsciiTab(int measuresPerRow = 2, int firstMeasure = 0, int lastMeasure = int.MaxValue)
         {
             if (beatsPerMeasure > 4) measuresPerRow = 1; // long measures need the room
+            lastMeasure = System.Math.Min(lastMeasure, measures - 1);
             var sb = new StringBuilder();
-            int stepsPerRow = measuresPerRow * StepsPerMeasure;
-            for (int start = 0; start < StepCount; start += stepsPerRow)
+            for (int m = firstMeasure; m <= lastMeasure; m += measuresPerRow)
             {
-                if (start > 0) sb.AppendLine();
-                AppendAsciiRow(sb, start, System.Math.Min(start + stepsPerRow, StepCount));
+                if (m > firstMeasure) sb.AppendLine();
+                AppendAsciiRow(sb, firstSteps[m], firstSteps[System.Math.Min(m + measuresPerRow, lastMeasure + 1)]);
             }
             return sb.ToString();
         }
 
         void AppendAsciiRow(StringBuilder sb, int start, int end)
         {
+            var widths = new int[end - start];
+            bool even = true;
+            for (int step = start; step < end; step++) even &= LengthOf(step) == Ticks.Sixteenth;
+            for (int step = start; step < end; step++)
+            {
+                int width = even ? 2 : NoteLength.Write(LengthOf(step)).Length;
+                for (int s = 0; s < StringCount; s++) width = System.Math.Max(width, AsciiCell(s, step).Length);
+                widths[step - start] = System.Math.Max(2, width);
+            }
+            if (!even)
+            {
+                sb.Append("   ");
+                for (int step = start; step < end; step++)
+                {
+                    sb.Append(NoteLength.Write(LengthOf(step)).PadLeft(widths[step - start])).Append(' ');
+                    if (starts[step + 1] % TicksPerMeasure == 0) sb.Append(' ');
+                }
+                sb.AppendLine();
+            }
             for (int s = 0; s < StringCount; s++)
             {
                 sb.Append(Instruments.LineLabel(instrument, tuning[s]).PadRight(2)).Append('|');
                 for (int step = start; step < end; step++)
                 {
-                    TabCell c = Get(s, step);
-                    string t = c.type == CellType.Fret ? (instrument == Instruments.Drums ? "x" : c.fret.ToString())
-                             : c.type == CellType.Link ? "L"
-                             : "-";
-                    sb.Append(t.PadLeft(2, '-')).Append('-');
-                    if ((step + 1) % StepsPerMeasure == 0) sb.Append('|');
+                    sb.Append(AsciiCell(s, step).PadLeft(widths[step - start], '-')).Append('-');
+                    if (starts[step + 1] % TicksPerMeasure == 0) sb.Append('|');
                 }
                 sb.AppendLine();
             }
+        }
+
+        string AsciiCell(int s, int step)
+        {
+            TabCell c = Get(s, step);
+            return c.type == CellType.Fret ? (instrument == Instruments.Drums ? "x" : c.fret + (c.palmMuted ? "m" : "")) : c.type == CellType.Link ? "L" : "-";
         }
 
         public static string NoteName(int midiPitch, bool withOctave = true)
@@ -207,6 +343,6 @@ namespace Shredmancer.Tab
             return withOctave ? name + (midiPitch / 12 - 1) : name;
         }
 
-        int Index(int s, int step) => s * StepCount + step;
+        public int Index(int s, int step) => s * StepCount + step;
     }
 }

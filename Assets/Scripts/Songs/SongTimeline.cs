@@ -10,6 +10,7 @@ namespace Shredmancer.Songs
         public double beat, beats;      // when, and how long
         public double seconds, length;  // the same in seconds
         public int stringIndex, fret, pitch; // for drums, pitch says which piece of the kit
+        public bool palmMuted;
     }
 
     public class TimelineSection
@@ -24,8 +25,12 @@ namespace Shredmancer.Songs
     public class TimelineMeasure
     {
         public int section;
-        public int firstStep, steps; // in 16ths from the start of the song
-        public double beat, seconds, secondsPerStep;
+        public int firstStep, steps; // counted from the start of the song. There's one wherever any track has one.
+        public long[] starts;        // of those steps, in ticks from the start of the measure, and the end
+        public double beat, seconds, secondsPerBeat;
+
+        // How far into the measure a step is, from 0 to 1.
+        public float ShareOf(int step) => starts[step < steps ? step : 0] / (float)starts[steps];
     }
 
     public class TimelineTrack
@@ -34,6 +39,7 @@ namespace Shredmancer.Songs
 
         public string name, instrument;
         public int strings;
+        public const short Palm = 256;  // added to the pitch of a palm muted note
         public short[] actions; // [step * strings + string]: a pitch to pluck, Mute or Hold
         public bool[] amp;      // per measure: amp on or off
         public List<SongNote> notes = new List<SongNote>();
@@ -43,8 +49,6 @@ namespace Shredmancer.Songs
     // the crowd, the lights and the rhythm game. It never changes; after an edit, make a new one.
     public class SongTimeline
     {
-        public const int StepsPerBeat = 4;
-
         public readonly TimelineSection[] sections;
         public readonly TimelineMeasure[] measures;
         public readonly TimelineTrack[] tracks;
@@ -58,7 +62,7 @@ namespace Shredmancer.Songs
             for (int i = 0; i < sections.Length; i++)
             {
                 SongSection section = song.sections[i];
-                double secondsPerStep = 60.0 / section.tempo / StepsPerBeat;
+                double secondsPerBeat = 60.0 / section.tempo;
                 sections[i] = new TimelineSection
                 {
                     kind = section.kind, genre = GenreOf(song, section), tempo = section.tempo, beatsPerMeasure = section.beatsPerMeasure,
@@ -66,14 +70,14 @@ namespace Shredmancer.Songs
                 };
                 for (int m = 0; m < section.Measures; m++)
                 {
-                    int count = section.beatsPerMeasure * StepsPerBeat;
+                    long[] starts = StepsOf(song, section, m);
                     allMeasures.Add(new TimelineMeasure
                     {
-                        section = i, firstStep = steps, steps = count, beat = beats, seconds = length, secondsPerStep = secondsPerStep
+                        section = i, firstStep = steps, steps = starts.Length - 1, starts = starts, beat = beats, seconds = length, secondsPerBeat = secondsPerBeat
                     });
-                    steps += count;
+                    steps += starts.Length - 1;
                     beats += section.beatsPerMeasure;
-                    length += count * secondsPerStep;
+                    length += section.beatsPerMeasure * secondsPerBeat;
                 }
                 sections[i].length = length - sections[i].seconds;
             }
@@ -106,10 +110,26 @@ namespace Shredmancer.Songs
         public double BeatAt(double seconds)
         {
             TimelineMeasure measure = measures[MeasureAt(seconds)];
-            return measure.beat + (seconds - measure.seconds) / measure.secondsPerStep / StepsPerBeat;
+            return measure.beat + (seconds - measure.seconds) / measure.secondsPerBeat;
         }
 
         // ---------- Building ----------
+
+        // Everywhere that one of the tracks starts something in this measure, and its end.
+        static long[] StepsOf(Song song, SongSection section, int measure)
+        {
+            var starts = new SortedSet<long> { 0, section.beatsPerMeasure * Ticks.PerBeat };
+            for (int t = 0; t < song.tracks.Count; t++)
+            {
+                SongBar bar = section.bars[t][measure];
+                Riff riff = song.GetBlock(song.tracks[t].instrument, bar.block);
+                if (riff == null) continue;
+                for (int step = riff.FirstStepOf(bar.bar); step < riff.FirstStepOf(bar.bar + 1); step++) starts.Add(riff.StartOf(step) - bar.bar * riff.TicksPerMeasure);
+            }
+            var all = new long[starts.Count];
+            starts.CopyTo(all);
+            return all;
+        }
 
         static string GenreOf(Song song, SongSection section)
         {
@@ -166,29 +186,42 @@ namespace Shredmancer.Songs
             for (int s = 0; s < track.strings; s++)
             {
                 if (!continues) ringing[s] = -1;
+                int own = riff == null ? 0 : riff.FirstStepOf(bar.bar); // the riff's steps can be longer than the song's
                 for (int step = 0; step < measure.steps; step++)
                 {
                     int action = (measure.firstStep + step) * track.strings + s;
-                    TabCell cell = riff != null && s < riff.StringCount ? riff.Get(s, bar.bar * riff.StepsPerMeasure + step) : TabCell.Rest;
+                    if (riff != null && step > 0)
+                    {
+                        long start = measure.starts[step] + bar.bar * riff.TicksPerMeasure;
+                        if (own + 1 >= riff.StepCount || riff.StartOf(own + 1) > start)
+                        {
+                            track.actions[action] = TimelineTrack.Hold;
+                            continue;
+                        }
+                        own++;
+                    }
+                    TabCell cell = riff != null && s < riff.StringCount ? riff.Get(s, own) : TabCell.Rest;
+                    double beats = riff == null ? 0.0 : riff.BeatsOf(own);
 
                     if (cell.type == CellType.Fret)
                     {
                         int pitch = riff.GetPitch(s, cell.fret);
-                        track.actions[action] = (short)pitch;
+                        track.actions[action] = (short)(cell.palmMuted ? pitch + TimelineTrack.Palm : pitch);
                         ringing[s] = track.notes.Count;
+                        double inside = Ticks.ToBeats(measure.starts[step]);
                         track.notes.Add(new SongNote
                         {
-                            beat = measure.beat + step / (double)StepsPerBeat, beats = 1.0 / StepsPerBeat,
-                            seconds = measure.seconds + step * measure.secondsPerStep, length = measure.secondsPerStep,
-                            stringIndex = s, fret = cell.fret, pitch = pitch
+                            beat = measure.beat + inside, beats = beats,
+                            seconds = measure.seconds + inside * measure.secondsPerBeat, length = beats * measure.secondsPerBeat,
+                            stringIndex = s, fret = cell.fret, pitch = pitch, palmMuted = cell.palmMuted
                         });
                     }
                     else if (cell.type == CellType.Link && ringing[s] >= 0)
                     {
                         track.actions[action] = TimelineTrack.Hold;
                         SongNote note = track.notes[ringing[s]];
-                        note.beats += 1.0 / StepsPerBeat;
-                        note.length += measure.secondsPerStep;
+                        note.beats += beats;
+                        note.length += beats * measure.secondsPerBeat;
                         track.notes[ringing[s]] = note;
                     }
                     else

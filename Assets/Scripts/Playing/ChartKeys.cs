@@ -5,7 +5,7 @@ using Shredmancer.Tab;
 
 namespace Shredmancer.Playing
 {
-    // The keys of a riff, one text for each 16th, so they're easy to change, compare and save. No Unity in here.
+    // The keys of a riff, one text for each step, so they're easy to change, compare and save. No Unity in here.
     //   "ZD" = hold Z and D and strum     Covered = comes along with the key before it     NoNote = nothing starts here
     //   "z" or "a", only on Easy = an empty box on that row: hold nothing, just strum. On the other levels the first key
     //   of a row is the open string, so there it's always an empty box.
@@ -47,8 +47,14 @@ namespace Shredmancer.Playing
                 }
                 if (IsKey(wanted) && chart.level != PlayLevel.Easy && hand == 0) hand = 1;
                 Press[] presses = IsKey(wanted) ? PressesFor(wanted, moment, chart.riff, chart.level, ref hand) : null;
-                if (presses == null) chart.leftOut.Add(new Moment { step = moment.step, lengthSteps = moment.lengthSteps, strings = moment.strings, pitches = moment.pitches });
-                else chart.strums.Add(new Strum { step = moment.step, lengthSteps = moment.lengthSteps, strings = moment.strings, pitches = moment.pitches, hand = hand, presses = presses });
+                if (presses == null) chart.leftOut.Add(moment);
+                else
+                {
+                    Strum strum = moment.ToStrum();
+                    strum.hand = hand;
+                    strum.presses = presses;
+                    chart.strums.Add(strum);
+                }
             }
         }
 
@@ -158,12 +164,12 @@ namespace Shredmancer.Playing
 
         // ---------- As one line of text ----------
 
-        public static string ToLine(string[] keys, int stepsPerMeasure)
+        public static string ToLine(string[] keys, Riff riff)
         {
             var line = new StringBuilder();
             for (int i = 0; i < keys.Length; i++)
             {
-                if (i > 0) line.Append(i % stepsPerMeasure == 0 ? " | " : " ");
+                if (i > 0) line.Append(riff.FirstStepOf(riff.MeasureOf(i)) == i ? " | " : " ");
                 line.Append(keys[i]);
             }
             return line.ToString();
@@ -190,9 +196,9 @@ namespace Shredmancer.Playing
 
         public static string PlaceName(Riff riff, int step)
         {
-            int inside = step % riff.StepsPerMeasure;
-            string beat = (1.0 + (double)inside / riff.stepsPerBeat).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-            return $"measure {step / riff.StepsPerMeasure + 1}, beat {beat}";
+            int measure = riff.MeasureOf(step);
+            string beat = (1.0 + riff.BeatOf(step) - measure * riff.beatsPerMeasure).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            return $"measure {measure + 1}, beat {beat}";
         }
 
         // Lowest first.

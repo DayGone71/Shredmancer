@@ -23,6 +23,7 @@ namespace Shredmancer.Tab
             public int line;              // 0 = the thickest string
             public int fret;
             public bool isTied;           // keeps the note before it ringing
+            public bool isPalmMuted;
             public bool isDead, isGrace;  // x in the tab, and the tiny notes before a beat
             public readonly List<string> techniques = new List<string>();
         }
@@ -223,14 +224,14 @@ namespace Shredmancer.Tab
                 line = (int)Number(Property(properties, "String")?.Element("String")?.Value ?? "-1"),
                 fret = (int)Number(Property(properties, "Fret")?.Element("Fret")?.Value ?? "-1"),
                 isTied = element.Element("Tie")?.Attribute("destination")?.Value == "true",
-                isDead = Property(properties, "Muted") != null
+                isDead = Property(properties, "Muted") != null,
+                isPalmMuted = Property(properties, "PalmMuted") != null
             };
 
             void Add(bool has, string technique)
             {
                 if (has) note.techniques.Add(technique);
             }
-            Add(Property(properties, "PalmMuted") != null, "palm mutes");
             Add(Property(properties, "HopoOrigin") != null, "hammer-ons and pull-offs");
             Add(Property(properties, "Slide") != null, "slides");
             Add(Property(properties, "Bended") != null, "bends");

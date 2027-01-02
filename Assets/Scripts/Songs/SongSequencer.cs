@@ -35,6 +35,7 @@ namespace Shredmancer.Songs
         // Audio thread only
         bool wasPlaying;
         int measure, step;
+        long tick; // where in the measure the next step is. An edit can change which steps there are.
         double samplesUntilNextStep;
 
         public SongSequencer(SongTimeline song, AmpSettings knobs, int sampleRate)
@@ -68,7 +69,7 @@ namespace Shredmancer.Songs
 
         public bool IsPlaying => playing;
         public int CurrentMeasure => currentMeasure;
-        public int CurrentStep => currentStep; // inside the measure
+        public int CurrentStep => currentStep; // inside the measure, see TimelineMeasure
         public SongLoop Loop { get => loop; set => loop = value; }
         public int TrackCount => channels.Length;
 
@@ -128,7 +129,7 @@ namespace Shredmancer.Songs
             {
                 startRequest = -1;
                 measure = request;
-                step = 0;
+                tick = 0;
                 samplesUntilNextStep = startDelay;
                 MuteAll();
             }
@@ -142,11 +143,19 @@ namespace Shredmancer.Songs
                     MuteAll();
                     return;
                 }
-                PlayStep(song);
-                currentMeasure = measure;
-                currentStep = step;
-                samplesUntilNextStep += sampleRate * song.measures[measure].secondsPerStep;
-                step++;
+                TimelineMeasure now = song.measures[measure];
+                step = 0;
+                while (now.starts[step] < tick) step++;
+                long until = now.starts[step];
+                if (until == tick)
+                {
+                    PlayStep(song);
+                    currentMeasure = measure;
+                    currentStep = step;
+                    until = now.starts[step + 1];
+                }
+                samplesUntilNextStep += sampleRate * (now.secondsPerBeat * Ticks.ToBeats(until - tick));
+                tick = until;
             }
             samplesUntilNextStep--;
         }
@@ -155,12 +164,12 @@ namespace Shredmancer.Songs
         // Returns false at the end of the song.
         bool FindNextStep(SongTimeline song)
         {
-            if (measure < song.measures.Length && step < song.measures[measure].steps) return true;
+            if (measure < song.measures.Length && tick < song.measures[measure].starts[song.measures[measure].steps]) return true;
 
             SongLoop looping = loop;
             int section = song.measures[Math.Min(measure, song.measures.Length - 1)].section;
             measure++;
-            step = 0;
+            tick = 0;
             bool sectionDone = measure >= song.measures.Length || song.measures[measure].section != section;
             if (looping == SongLoop.Section && sectionDone) measure = song.sections[section].firstMeasure;
             else if (measure >= song.measures.Length)
@@ -181,7 +190,8 @@ namespace Shredmancer.Songs
                 for (int s = 0; s < track.strings; s++)
                 {
                     short action = track.actions[songStep * track.strings + s];
-                    if (action >= 0) channels[t].sound.Pluck(s, action);
+                    if (action >= TimelineTrack.Palm) channels[t].sound.Pluck(s, action - TimelineTrack.Palm, true);
+                    else if (action >= 0) channels[t].sound.Pluck(s, action);
                     else if (action == TimelineTrack.Mute) channels[t].sound.Mute(s);
                 }
             }

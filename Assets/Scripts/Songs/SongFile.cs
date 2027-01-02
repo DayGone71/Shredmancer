@@ -38,7 +38,7 @@ namespace Shredmancer.Songs
             public Row[] rows; // tracks that are silent for the whole section are left out
         }
 
-        public int version = CurrentVersion;
+        public int version = CurrentVersion; // the riffs in it have versions of their own
         public string name;
         public Track[] tracks;
         public Section[] sections;
@@ -122,7 +122,7 @@ namespace Shredmancer.Songs
             Riff riff = song.GetBlock(instrument, bar.block);
             Check(riff != null, $"the riff \"{bar.block}\" is missing");
             Check(bar.bar >= 0 && bar.bar < riff.measures, $"\"{bar.block}\" doesn't have a measure {bar.bar + 1}");
-            Check(riff.beatsPerMeasure == section.beatsPerMeasure && riff.stepsPerBeat == SongTimeline.StepsPerBeat,
+            Check(riff.beatsPerMeasure == section.beatsPerMeasure,
                   $"\"{bar.block}\" doesn't fit the time signature of its section");
             return bar;
         }
