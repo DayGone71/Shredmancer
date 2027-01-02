@@ -34,10 +34,14 @@ namespace Shredmancer.EditorTools
         // Flat in the yard, then it starts to roll.
         static float Ground(float x, float z)
         {
+            if (x > LotFront + 0.5f) return -0.08f; // under the streets and the lots of the city
             float outside = Mathf.Max(0f, Mathf.Max(LotBack - 1f - x, Mathf.Abs(z) - LotSide - 1f));
             float hills = 1.5f * Mathf.Sin(x * 0.071f + 1.3f) + 1.3f * Mathf.Sin(z * 0.083f + x * 0.023f) + 0.5f * Mathf.Sin(z * 0.19f - x * 0.13f);
             float share = Mathf.Clamp01(outside / 22f);
-            return share * share * (3f - 2f * share) * (hills - 0.4f + outside * 0.012f);
+            float city = Mathf.Clamp01((LotFront - x) / 20f); // flat where the city begins
+            float rolling = share * share * (3f - 2f * share) * (hills - 0.4f + outside * 0.012f) * city * city * (3f - 2f * city);
+            float away = Mathf.Clamp01((CityMap.AwayInField(x, z) - 2f) / 12f); // flat around the storage units
+            return Mathf.Lerp(-0.08f * Mathf.Clamp01(outside / 3f), rolling, away * away * (3f - 2f * away));
         }
 
         // A radio tower far out in the field. From inside the house it isn't there: you find it by going out back.
@@ -127,6 +131,7 @@ namespace Shredmancer.EditorTools
 
             void Tuft(float x, float z, float height, int seed)
             {
+                if (CityMap.AwayInField(x, z) < 0.15f) return; // somebody built there
                 var foot = new Vector3(x, Ground(x, z) - 0.04f, z);
                 float turn = Random(420, seed) * 180f, from = Random(421, seed) < 0.5f ? 0f : 0.35f;
                 for (int side = 0; side < 4; side++) // two crossed pictures, each seen from both sides
@@ -174,9 +179,9 @@ namespace Shredmancer.EditorTools
             Put("Sign back", fence, Box(new Vector3(0.02f, 1.5f, 0.05f), 0.002f, 482, 0.6f), Steel, new Vector3(LotFront - 0.01f, 0.4f, -2.05f));
 
             // Boards and rails around the rest. You can see over it. You can't get over it.
-            FenceLine(new Vector3(LotFront + 0.4f, 0f, LotSide), new Vector3(LotBack, 0f, LotSide), 500);
-            FenceLine(new Vector3(LotFront + 0.4f, 0f, -LotSide), new Vector3(LotBack, 0f, -LotSide), 600);
-            FenceLine(new Vector3(LotBack, 0f, LotSide), new Vector3(LotBack, 0f, -LotSide), 700);
+            FenceLine(fence, new Vector3(LotFront + 0.4f, 0f, LotSide), new Vector3(LotBack, 0f, LotSide), 500);
+            FenceLine(fence, new Vector3(LotFront + 0.4f, 0f, -LotSide), new Vector3(LotBack, 0f, -LotSide), 600);
+            FenceLine(fence, new Vector3(LotBack, 0f, LotSide), new Vector3(LotBack, 0f, -LotSide), 700);
 
             // Where something once got in, or out, it has been fixed with whatever there was.
             Transform patch = Group("Patch", fence, new Vector3(LotBack + 0.1f, 0f, -5.4f), -90f);
@@ -185,32 +190,33 @@ namespace Shredmancer.EditorTools
             for (int i = 0; i < 3; i++) Put("Board", patch, Box(new Vector3(2.1f, 0.15f, 0.03f), 0.01f, 485 + i, 0.8f), Fence, new Vector3(1.2f - i * 0.5f, 0.5f + i * 0.32f, -0.09f), new Vector3(0f, 0f, 24f - 31f * i));
             Words(spots, "patched fence", "look at the fence", new Vector3(LotBack + 0.2f, 0.8f, -5.4f), new Vector3(0.6f, 1.3f, 2f));
             Words(spots, "field", "look at the field", new Vector3(LotBack + 0.1f, 1.45f, 1f), new Vector3(0.4f, 0.9f, 5f));
+        }
 
-            void FenceLine(Vector3 from, Vector3 to, int seed)
+        // Boards between posts, with barbed wire on top. Too high to get over.
+        internal static void FenceLine(Transform fence, Vector3 from, Vector3 to, int seed)
+        {
+            Vector3 way = to - from;
+            float length = way.magnitude;
+            Transform line = Group("Line", fence, from);
+            line.localRotation = Quaternion.LookRotation(way) * Quaternion.Euler(0f, -90f, 0f); // along local X
+            int count = Mathf.RoundToInt(length / 2.3f);
+            float each = length / count;
+            for (int i = 0; i <= count; i++)
+                Put("Post", line, Box(new Vector3(0.13f, 1.42f + 0.1f * Random(seed, i), 0.13f), 0.012f, seed + i, 0.8f), Fence, new Vector3(i * each, 0f, 0f), new Vector3(4f * (Random(seed + 1, i) - 0.5f), 0f, 4f * (Random(seed + 2, i) - 0.5f)));
+            for (int i = 0; i < count; i++)
+            for (int row = 0; row < 4; row++)
             {
-                Vector3 way = to - from;
-                float length = way.magnitude;
-                Transform line = Group("Line", fence, from);
-                line.localRotation = Quaternion.LookRotation(way) * Quaternion.Euler(0f, -90f, 0f); // along local X
-                int count = Mathf.RoundToInt(length / 2.3f);
-                float each = length / count;
-                for (int i = 0; i <= count; i++)
-                    Put("Post", line, Box(new Vector3(0.13f, 1.42f + 0.1f * Random(seed, i), 0.13f), 0.012f, seed + i, 0.8f), Fence, new Vector3(i * each, 0f, 0f), new Vector3(4f * (Random(seed + 1, i) - 0.5f), 0f, 4f * (Random(seed + 2, i) - 0.5f)));
-                for (int i = 0; i < count; i++)
-                for (int row = 0; row < 4; row++)
-                {
-                    int n = i * 4 + row;
-                    if (row < 3 && Random(seed + 3, n) > 0.95f) continue; // fell off
-                    Put("Board", line, Box(new Vector3(each + 0.08f, 0.16f + 0.04f * Random(seed + 4, n), 0.028f), 0.01f, seed + 40 + n, 0.9f), Fence, new Vector3((i + 0.5f) * each, 0.16f + row * 0.3f, (n % 2 == 0 ? 0.075f : 0.082f)), new Vector3(0f, 0f, 2.6f * (Random(seed + 5, n) - 0.5f)));
-                }
-                foreach (float y in new[] { 1.5f, 1.66f }) // barbed wire, on top
-                {
-                    var points = new Vector3[count * 2 + 1];
-                    for (int i = 0; i < points.Length; i++) points[i] = new Vector3(i * each / 2f, y - (i % 2 == 1 ? 0.07f : 0f), 0f);
-                    Put("Wire", line, Cable(points, 0.006f), Steel, Vector3.zero);
-                }
-                Block("Fence block", line, new Vector3(length / 2f, 2f, 0f), new Vector3(length + 0.4f, 4f, 0.3f));
+                int n = i * 4 + row;
+                if (row < 3 && Random(seed + 3, n) > 0.95f) continue; // fell off
+                Put("Board", line, Box(new Vector3(each + 0.08f, 0.16f + 0.04f * Random(seed + 4, n), 0.028f), 0.01f, seed + 40 + n, 0.9f), Fence, new Vector3((i + 0.5f) * each, 0.16f + row * 0.3f, (n % 2 == 0 ? 0.075f : 0.082f)), new Vector3(0f, 0f, 2.6f * (Random(seed + 5, n) - 0.5f)));
             }
+            foreach (float y in new[] { 1.5f, 1.66f }) // barbed wire, on top
+            {
+                var points = new Vector3[count * 2 + 1];
+                for (int i = 0; i < points.Length; i++) points[i] = new Vector3(i * each / 2f, y - (i % 2 == 1 ? 0.07f : 0f), 0f);
+                Put("Wire", line, Cable(points, 0.006f), Steel, Vector3.zero);
+            }
+            Block("Fence block", line, new Vector3(length / 2f, 2f, 0f), new Vector3(length + 0.4f, 4f, 0.3f));
         }
 
         // ---------- The porch ----------

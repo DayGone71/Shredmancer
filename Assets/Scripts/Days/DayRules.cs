@@ -9,11 +9,11 @@ namespace Shredmancer.Days
     {
         // ---------- How fast time goes while you walk around, in real minutes for one hour in the game ----------
 
-        // The evening is slow, because that's when a show fits in: three bands and what's around it is
-        // 20 to 25 real minutes, so 4 to 5 hours. The day is something you get through.
+        // Time is slow in a venue while bands might be playing, because a show has to fit in: three bands and what's
+        // around it is 20 to 25 real minutes, so 4 to 5 hours. Everywhere else, day or night, is something you get through.
+        // Which places are venues, and when: the hours with "bands" in Openings.
         public const float DayMinutesPerHour = 1f;
-        public const float NightMinutesPerHour = 5f; // also while a band plays by day
-        public const float NightFrom = 18f, NightTo = 6f;
+        public const float ShowMinutesPerHour = 5f; // also while you play or a band does, wherever that is
 
         public const float HoldSpeed = 4f; // times as fast while you hold T
 
@@ -42,8 +42,6 @@ namespace Shredmancer.Days
         public const double StartsAt = 17.0; // 5 PM on day 1
 
         static readonly string[] Weekdays = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" }; // day 1 is the first
-
-        public static float MinutesPerHour(float hour) => Between(hour, NightFrom, NightTo) ? NightMinutesPerHour : DayMinutesPerHour;
 
         // Also works past midnight: from 20 to 2.
         public static bool Between(float hour, float from, float to)

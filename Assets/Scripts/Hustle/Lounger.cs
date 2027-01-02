@@ -47,7 +47,7 @@ namespace Shredmancer.Hustle
 
         static Lounger Make(WindmillBody body, float lean, Vector3[] hands, Vector3 elbow, Vector3[] ankles, Vector3 knee, Vector3[] boots)
         {
-            var lounger = body.gameObject.AddComponent<Lounger>();
+            if (!body.TryGetComponent(out Lounger lounger)) lounger = body.gameObject.AddComponent<Lounger>(); // they may have sat somewhere else before
             lounger.body = body;
             lounger.lean = lean;
             lounger.hands = hands;

@@ -15,6 +15,8 @@ namespace Shredmancer.Playing
     // The practice screen opens it, for the riff or the song that's on. A chart belongs to a riff, so
     // changing it changes every song that plays that riff.
     //   Letters          the keys for this note. On Easy it's one key, on the others one for each row.
+    //   F7               open: an empty box, you only strum. Again moves it to the other row. On the other levels
+    //                    the first key of a row does that.
     //   Left, Right      to the next note      Up, Down   to the next measure      or click a note
     //   Delete           no key: the note comes along with the key before it
     //   Enter            back to the automatic key
@@ -48,7 +50,7 @@ namespace Shredmancer.Playing
         readonly List<Memory> undo = new List<Memory>(), redo = new List<Memory>();
         ChartSheet sheet;
         TMP_Text title, about, noteText, message, speedText, partText;
-        KeyButton levelButton, listenButton, tickButton, undoButton, redoButton, resetButton;
+        KeyButton levelButton, listenButton, tickButton, undoButton, redoButton, resetButton, openButton;
         TabPlayer guitar, ticks;
         AmpSettings amp;
         Action<PlayLevel> closed;
@@ -249,8 +251,11 @@ namespace Shredmancer.Playing
         // To the first note at or after the same place in another measure.
         void StepMeasure(int by)
         {
-            int wanted = cursor + by * riff.StepsPerMeasure;
-            if (cursor < 0 || wanted < 0 || wanted >= riff.StepCount) return;
+            if (cursor < 0) return;
+            long tick = riff.StartOf(cursor) + by * riff.TicksPerMeasure;
+            if (tick < 0 || tick >= riff.TickCount) return;
+            int wanted = riff.StepAt(tick);
+            if (riff.StartOf(wanted) < tick) wanted++;
             while (wanted < riff.StepCount && entry.yours[wanted] == ChartKeys.NoNote) wanted++;
             if (wanted < riff.StepCount) GoTo(wanted);
         }
@@ -265,7 +270,7 @@ namespace Shredmancer.Playing
         void Clicked(int step)
         {
             // The nearest note, since they're easier to hit that way.
-            for (int away = 0; away < riff.stepsPerBeat; away++)
+            for (int away = 0; away < 4; away++)
                 foreach (int there in new[] { step - away, step + away })
                     if (there >= 0 && there < riff.StepCount && entry.yours[there] != ChartKeys.NoNote)
                     {
@@ -286,6 +291,11 @@ namespace Shredmancer.Playing
             if (cursor >= 0) Change(ChartKeys.Covered);
         }
 
+        void MakeOpen()
+        {
+            if (cursor >= 0 && level == PlayLevel.Easy) Change(ChartKeys.ToggleOpen(entry.yours[cursor]));
+        }
+
         void BackToAutomatic()
         {
             if (cursor >= 0) Change(entry.automatic[cursor]);
@@ -302,7 +312,7 @@ namespace Shredmancer.Playing
         void AllAutomatic()
         {
             StopListening();
-            string[] newest = ChartKeys.Of(new KeyChart(riff, level));
+            string[] newest = ChartKeys.Of(ChartBook.Automatic(Name, riff, level));
             Remember();
             entry.automatic = newest;
             entry.yours = (string[])newest.Clone();
@@ -343,7 +353,7 @@ namespace Shredmancer.Playing
         void Listen()
         {
             if (guitar.IsPlaying) StopListening();
-            else if (cursor >= 0) StartListening(cursor / riff.StepsPerMeasure);
+            else if (cursor >= 0) StartListening(riff.MeasureOf(cursor));
         }
 
         // The whole riff, round and round, with a snare hit wherever there's a key to play.
@@ -355,18 +365,19 @@ namespace Shredmancer.Playing
             guitar.Load(atSpeed);
             guitar.Loop = true;
 
-            beat = new Riff(Instruments.TuningFor(Instruments.Drums), riff.measures)
+            var starts = new long[riff.StepCount];
+            for (int step = 0; step < starts.Length; step++) starts[step] = riff.StartOf(step);
+            beat = new Riff(Instruments.TuningFor(Instruments.Drums), riff.measures, Riff.DefaultMaxFret, riff.beatsPerMeasure, starts)
             {
-                instrument = Instruments.Drums, ampOn = false, tempo = tempo, stepsPerBeat = riff.stepsPerBeat, beatsPerMeasure = riff.beatsPerMeasure
+                instrument = Instruments.Drums, ampOn = false, tempo = tempo
             };
-            beat.cells = new TabCell[beat.StringCount * beat.StepCount];
             PutTicks();
             ticks.Load(beat);
             ticks.Loop = true;
 
             double start = AudioSettings.dspTime + StartDelay;
-            guitar.PlayAt(start, fromMeasure * riff.StepsPerMeasure);
-            ticks.PlayAt(start, fromMeasure * riff.StepsPerMeasure);
+            guitar.PlayAt(start, riff.FirstStepOf(fromMeasure));
+            ticks.PlayAt(start, riff.FirstStepOf(fromMeasure));
         }
 
         // The sound reads this riff while it plays, so changes can be heard right away.
@@ -389,7 +400,7 @@ namespace Shredmancer.Playing
         void TurnSpeed(int by)
         {
             speed = Mathf.Clamp(speed + by * SpeedChange, Slowest, Fastest);
-            if (guitar.IsPlaying) StartListening(guitar.CurrentStep / riff.StepsPerMeasure);
+            if (guitar.IsPlaying) StartListening(riff.MeasureOf(Mathf.Min(guitar.CurrentStep, riff.StepCount - 1)));
             ShowSettings();
         }
 
@@ -436,6 +447,7 @@ namespace Shredmancer.Playing
             partText.text = parts.Count < 2 ? "Only riff" : $"Riff {part + 1} of {parts.Count}";
             undoButton.SetUsable(undo.Count > 0);
             redoButton.SetUsable(redo.Count > 0);
+            openButton.SetUsable(level == PlayLevel.Easy);
             resetButton.SetUsable(entry.IsChanged);
         }
 
@@ -452,16 +464,16 @@ namespace Shredmancer.Playing
                 int covered = 0;
                 for (int i = cursor + 1; i < ChartKeys.EndOf(entry.yours, cursor); i++)
                     if (entry.yours[i] == ChartKeys.Covered) covered++;
-                what = $"hold {string.Join(" + ", keys.ToCharArray())}{(covered == 0 ? "" : covered == 1 ? ", and the next note comes along" : $", and the next {covered} notes come along")}";
+                what = $"{(Array.TrueForAll(keys.ToCharArray(), key => ChartKeys.IsOpen(key, level)) ? "open, just strum" : "hold " + ChartKeys.InWords(keys, level))}{(covered == 0 ? "" : covered == 1 ? ", and the next note comes along" : $", and the next {covered} notes come along")}";
             }
             else
             {
                 int by = ChartKeys.CoveredBy(entry.yours, cursor);
-                what = by >= 0 ? $"no key, it comes along with the {string.Join(" + ", entry.yours[by].ToCharArray())} before it"
+                what = by >= 0 ? $"no key, it comes along with the {ChartKeys.InWords(entry.yours[by], level)} before it"
                                : "no key, and none before it, so it's silent the first time around";
             }
             string place = ChartKeys.PlaceName(riff, cursor);
-            string before = keys == automatic ? "" : $"     <color=#FF8C1A>automatic: {(ChartKeys.IsKey(automatic) ? automatic : "no key")}</color>";
+            string before = keys == automatic ? "" : $"     <color=#FF8C1A>automatic: {(ChartKeys.IsKey(automatic) ? ChartKeys.InWords(automatic, level) : "no key")}</color>";
             noteText.text = $"{char.ToUpperInvariant(place[0])}{place.Substring(1)}     {ChartKeys.NotesAt(riff, cursor)}     {what}{before}";
         }
 
@@ -489,8 +501,9 @@ namespace Shredmancer.Playing
             noteText.color = Draw.Bone;
             message = Draw.ShrinkToFit(Draw.NewText("Message", root, 1000f, Bottom + 46f, 860f, 60f, 20f, TextAlignmentOptions.Left), 12f);
             message.color = Draw.Orange;
-            var change = new ButtonGroup(root, buttons, 60f, Bottom + 36f, 920f, 5, 1, "THIS NOTE AND THE WHOLE CHART");
+            var change = new ButtonGroup(root, buttons, 60f, Bottom + 36f, 920f, 6, 1, "THIS NOTE AND THE WHOLE CHART");
             change.Add(Key.Delete, "Del", "No key", TakeAway, Key.Backspace);
+            openButton = change.Add(Key.F7, "F7", "Open", MakeOpen);
             change.Add(Key.Enter, "Enter", "Automatic", BackToAutomatic, Key.NumpadEnter);
             undoButton = change.Add(Key.F3, "F3", "Undo", () => GoBack(undo, redo));
             redoButton = change.Add(Key.F4, "F4", "Redo", () => GoBack(redo, undo));
@@ -498,7 +511,7 @@ namespace Shredmancer.Playing
 
             TMP_Text help = Draw.NewText("Help", root, 60f, 1048f, 1800f, 26f, 18f, TextAlignmentOptions.Left);
             help.color = Draw.Faint;
-            help.text = "Arrows or a click: choose a note     Letters: set its key     A bar shows which notes come along with a key     Small letters underneath: the automatic chart     F1: menu";
+            help.text = "Arrows or a click: choose a note     Letters: set its key     Empty box: open, just strum     A bar shows which notes come along with a key     Small letters underneath: the automatic chart     F1: menu";
         }
     }
 }

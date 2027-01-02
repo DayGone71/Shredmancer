@@ -8,6 +8,8 @@ namespace Shredmancer.Tab
     // A kind of thing that's saved as small JSON files, one each, named after what's in them.
     //   In the Unity editor: Assets/StreamingAssets/<name>, so your work ships with the game.
     //   In the finished game: the player's own save folder. What shipped can still be opened.
+    // Things made from an imported tab are always private: they go to the player's own save folder in the editor
+    // too, because they can be somebody else's music. So they don't get into the project, Git or the finished game.
     public class SaveFolder
     {
         readonly string name;
@@ -48,19 +50,34 @@ namespace Shredmancer.Tab
             return content ?? throw new FormatException("the file is empty");
         }
 
-        public void Write(string file, object content) => Write(Main, file, content);
+        public void Write(string file, object content, bool isPrivate = false)
+        {
+            if (!isPrivate)
+            {
+                Write(Main, file, content);
+                return;
+            }
+            Write(Player, file, content);
+            // This replaces what had the same name in the project, which would be found first.
+            string replaced = PathIn(Main, file);
+            if (Main == Player || !File.Exists(replaced)) return;
+            File.Delete(replaced);
+            File.Delete(replaced + ".meta");
+        }
 
         // content is written under the new name, and the old file is gone. Don't use a name that's taken.
         // Something that shipped with the finished game stays as it is, next to your renamed copy.
         public void Rename(string from, string to, object content)
         {
-            string old = PathIn(Main, from), path = PathIn(Main, to);
+            // Something private stays in the player's own folder.
+            string folder = !File.Exists(PathIn(Main, from)) && File.Exists(PathIn(Player, from)) ? Player : Main;
+            string old = PathIn(folder, from), path = PathIn(folder, to);
             if (!File.Exists(old))
             {
                 Write(to, content);
                 return;
             }
-            Write(from, content);
+            Write(folder, from, content);
             Move(old, path);
             // Unity keeps a .meta file next to everything in Assets.
             if (!File.Exists(old + ".meta")) return;

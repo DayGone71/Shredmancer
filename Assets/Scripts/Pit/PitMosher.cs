@@ -277,9 +277,16 @@ namespace Shredmancer.Pit
             velocity = Vector3.zero;
             hop = 0f;
             strolling = (position - home).sqrMagnitude > 0.02f;
-            CopyPose(); // the copy carries on where they left off
+            ShowCopy();
             gameObject.SetActive(false);
+        }
+
+        // The copy carries on where they left off.
+        void ShowCopy()
+        {
+            CopyPose();
             still.Face(copy, shownLook);
+            still.Place(copy, position, turnYaw, new CrowdMotion());
             still.Show(copy, true);
         }
 

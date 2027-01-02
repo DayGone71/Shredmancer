@@ -7,9 +7,11 @@ namespace Shredmancer.Outdoors
     {
         // ---------- Leo ----------
 
-        // When he plays on the bridge. The rest of the time his guitar is just standing there.
-        public static readonly (float from, float to)[] LeoPlays = { (10f, 14f), (17f, 20f) };
-        public const float LeoWalksIn = 1.3f;   // hours before that he comes in through the gate
+        // When he plays on the bridge. The rest of the time his guitar is just standing there. He comes in through the
+        // gate early enough to start at the hour, and at the end he stops, packs up and walks home.
+        public static readonly (float from, float to)[] LeoPlays = { (10f, 14f), (17f, 19f) };
+        public static readonly (float from, float to)[] LeoPlaysInBand = { (10f, 14f) }; // once he sings in yours
+        public const float LeoSetsUp = 12f;     // seconds from the end of his walk to the first note, a few to spare
         public const float LeoRests = 9f;       // seconds between two pieces
         public const int LeoRepeats = 4;        // times through a riff
         public const float LeoIsGood = 0.85f;   // how well he plays, 0 to 1
@@ -40,6 +42,18 @@ namespace Shredmancer.Outdoors
 
         // A name you make on a bridge is a small one. rankLevel is WindmillRank.Level: 4 = A.
         public static int Rep(int rankLevel, int tips) => rankLevel >= 4 && tips >= 3 ? 1 : 0;
+
+        // ---------- Bread for the ducks ----------
+
+        public const int BreadAtFirst = 3;      // dollars, while nobody leads the race for Mayor
+        public const int BreadPerAct = 1;       // dearer for every act Abel wins, cheaper for every act Cain wins
+        public const int BreadAtLeast = 1;      // as long as the race is on
+        public const int BreadUnderCain = 0;    // once Cain is the Mayor. Under Abel there's no machine any more
+        public const int BreadThrows = 3;       // a half and two quarters
+
+        public static int BreadPrice => Story.Race.Mayor == Story.Candidate.Cain
+            ? BreadUnderCain
+            : Mathf.Max(BreadAtLeast, BreadAtFirst - BreadPerAct * Story.Race.CainsLead);
 
         // ---------- How busy it is ----------
 

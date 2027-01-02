@@ -21,8 +21,11 @@ namespace Shredmancer.Pit
 
         const float ShoveTime = 0.45f, ShoveLands = 0.10f, Reach = 1.45f;
         const float RiseTime = 0.7f, GiveUpWaiting = 4.5f;
-        const float CheckTime = 0.42f, CheckLands = 0.06f, CheckOver = 0.30f; // it hits whoever you run into between those two
-        const float Lunge = 1.9f;           // metres per second
+        const float CheckUp = 0.06f;        // seconds until the shoulder is up
+        const float CheckLands = 0.02f;     // from then until the lunge is over it hits whoever you run into. Later, and a running one would go through people
+        const float CheckAfter = 0.17f;     // seconds to come out of it
+        const float Lunge = 1.9f;           // metres per second it adds to how hard you hit
+        const float CheckFrom = 0.45f;      // metres between the two of you where your shoulder gets them
         const float TiredBelow = 0.35f;     // of your stamina. Above that you don't notice
 
         RoomPlayer player;
@@ -32,6 +35,16 @@ namespace Shredmancer.Pit
         Vector3 eyeHeight;
         Adrenaline rush;
         float walkSpeed;
+
+        // How far a check carries you, on top of where you were going.
+        [Header("Shoulder checks (metres)")]
+        public float lungeStanding = 0.8f;
+        public float lungeWalking = 1.4f;
+        public float lungeRunning = 2.5f;
+        Vector3 lungeWay;
+        float lungeFar, lungeTime = 0.25f, lungeClock = 9f;
+        CheckSign sign;
+
         Vector3 walk, push; // your own feet, and what others do to you
         Vector3 lastPlace;
 
@@ -39,7 +52,7 @@ namespace Shredmancer.Pit
         bool landed = true;
         readonly ShoulderKeys buttons = new ShoulderKeys();
         Shoulders hitting = Shoulders.Both; // what the last hit was: one shoulder, or both hands
-        float nextLurch = 3f, stumbled;
+        float stumbled;
         bool tripping;
         bool down;
         float downFor, rise = 1f, safeFor; // rise: 0 = on the floor, 1 = standing
@@ -54,6 +67,7 @@ namespace Shredmancer.Pit
         public override bool Present => aloft == Aloft.No && isActiveAndEnabled && player.enabled && transform.position.y < pit.Floor + 0.4f;
         public bool OnStage => aloft != Aloft.Surfing && aloft != Aloft.Lifting && player.enabled && transform.position.y >= pit.Floor + 0.4f;
         public void Say(string line) => player.hud.Say(line);
+        public Transform Eyes => player.eyes;
         public bool Typing => player.hud.Panel.IsOpen;
         public override bool InPit => !IsDown && safeFor <= 0f && MoshPit.Flat(position - pit.middle).magnitude < pit.radius;
         public override Vector3 Facing => transform.forward;
@@ -79,6 +93,7 @@ namespace Shredmancer.Pit
             leftShoulder = MakeShoulder("Left shoulder", leftArm);
             rightShoulder = MakeShoulder("Right shoulder", rightArm);
             rush = player.eyes.gameObject.AddComponent<Adrenaline>();
+            sign = CheckSign.Create(transform);
         }
 
         // The round top of a shoulder in a black shirt. Made of what the arm has: the fist is a ball, the wristband is black.
@@ -129,7 +144,7 @@ namespace Shredmancer.Pit
         {
             push = (velocity - walk) * Mathf.Exp(-(down ? 6f : 3.2f) * dt);
             velocity = walk + push;
-            position += push * dt; // the walking part has already happened
+            position += push * dt + LungeStep(dt); // the walking part has already happened
             balance = Mathf.MoveTowards(balance, 1f, dt * 0.45f);
         }
 
@@ -147,6 +162,8 @@ namespace Shredmancer.Pit
             MoveHead();
             MoveArms();
             rush.Goal = player.UsingSomething ? 0f : Rush();
+            float into = Mathf.Clamp01(lungeClock / lungeTime);
+            rush.Wider = 7f * lungeFar / lungeRunning * Mathf.Sin(into * Mathf.PI);
         }
 
         // Being near a lot of people gets to you, and more so when the music plays. The ones at the bar don't count.
@@ -195,15 +212,43 @@ namespace Shredmancer.Pit
             if (with == Shoulders.None) return;
             // The second click came right after the first one: make it a shove after all.
             bool both = with == Shoulders.Both && !landed && hitting != Shoulders.Both && shoveClock < ShoveLands;
-            if (!both && shoveClock < (hitting == Shoulders.Both ? ShoveTime : CheckTime)) return;
+            if (!both && shoveClock < (hitting == Shoulders.Both ? ShoveTime : lungeTime + CheckAfter)) return;
             hitting = with;
             if (!both) shoveClock = 0f;
+            lungeClock = lungeTime;
             landed = false;
             PitBody.Tire(both ? 0.4f : with == Shoulders.Both ? 1f : 0.6f);
             if (with == Shoulders.Both || !Present) return;
             velocity += Facing * (Lunge * Mathf.Lerp(0.6f, 1f, Breath)); // you throw yourself into it
             float side = with == Shoulders.Left ? -1f : 1f;
-            swaySpeed += new Vector2(side * 45f, 35f);
+            StartLunge(side);
+            swaySpeed += new Vector2(side * 75f, 45f);
+        }
+
+        // Your whole body goes: forwards, a bit to the side of that shoulder, and along with your feet. The faster
+        // you were going, the further.
+        void StartLunge(float side)
+        {
+            float pace = walk.magnitude / walkSpeed; // 1 = walking, runSpeed = running
+            lungeFar = pace < 1f ? Mathf.Lerp(lungeStanding, lungeWalking, pace) : Mathf.Lerp(lungeWalking, lungeRunning, (pace - 1f) / (runSpeed - 1f));
+            lungeFar *= Mathf.Lerp(0.6f, 1f, Breath);
+            lungeTime = Mathf.Lerp(0.22f, 0.34f, lungeFar / lungeRunning);
+            Vector3 feet = Vector3.ClampMagnitude(walk / walkSpeed, 1f);
+            lungeWay = (Facing + transform.right * (side * 0.35f) + feet * 0.6f).normalized;
+            lungeClock = 0f;
+            sign.Begin(side, lungeFar / lungeRunning, lungeTime);
+        }
+
+        // Quick at first, then it runs out. It's over when you hit somebody.
+        Vector3 LungeStep(float dt)
+        {
+            if (lungeClock >= lungeTime || IsDown) return Vector3.zero;
+            float from = lungeClock / lungeTime;
+            lungeClock += dt;
+            float to = Mathf.Min(1f, lungeClock / lungeTime);
+            return lungeWay * (lungeFar * (Gone(to) - Gone(from)));
+
+            static float Gone(float share) => share * (1.6f - 0.6f * share);
         }
 
         void FindOutWhoGetsIt()
@@ -217,8 +262,10 @@ namespace Shredmancer.Pit
             }
             if (shoveClock < CheckLands) return;
             PitPerson hit = Present && !IsDown ? InFrontOf(hitting) : null;
-            landed = hit != null || shoveClock > CheckOver;
+            landed = hit != null || shoveClock > lungeTime + 0.03f;
             if (hit == null) return;
+            lungeClock = lungeTime;
+            sign.Hit();
             Check(hit, hitting);
             swaySpeed += new Vector2(hitting == Shoulders.Left ? 40f : -40f, -70f); // the jolt
         }
@@ -233,7 +280,7 @@ namespace Shredmancer.Pit
                 if (other == this || other.IsDown || !other.Present) continue;
                 Vector3 way = MoshPit.Flat(other.position - position);
                 float gap = way.magnitude - radius - other.radius;
-                if (gap > CheckReach || gap >= best) continue;
+                if (gap > CheckFrom || gap >= best) continue;
                 float angle = Vector3.SignedAngle(Facing, way, Vector3.up);
                 if (with == Shoulders.Left) angle = -angle;
                 if (angle < -25f || angle > 80f) continue;
@@ -245,28 +292,12 @@ namespace Shredmancer.Pit
 
         // ---- your own feet
 
-        // Drunk, they go where they like. And everybody trips, mostly at a run in a circle pit.
+        // Everybody trips, mostly at a run in a circle pit, and more so when you're nearly out. Walking drunk is in RoomPlayer.
         void OwnFeet(float frame)
         {
             stumbled -= frame;
             if (!Present || IsDown || hop > 0f) return;
-            float drunk = PitBody.Drunk;
-            if (drunk > 0f)
-            {
-                // A slow drift you have to steer against, and every now and then a lurch.
-                float drift = Mathf.Sin(Time.time * 0.9f) + 0.7f * Mathf.Sin(Time.time * 1.7f + 1f);
-                float moving = Mathf.Clamp01(walk.magnitude / walkSpeed);
-                velocity += transform.right * (drift * drunk * Mathf.Lerp(0.4f, 1.8f, moving) * frame);
-                nextLurch -= frame * drunk;
-                if (nextLurch <= 0f)
-                {
-                    nextLurch = Random.Range(1.2f, 3.5f);
-                    Vector3 way = Quaternion.Euler(0f, Random.Range(-110f, 110f), 0f) * Facing;
-                    velocity += way * (Random.Range(0.8f, 1.8f) * (0.4f + drunk));
-                    Vector3 local = transform.InverseTransformDirection(way);
-                    swaySpeed += new Vector2(local.x, local.z) * (50f * drunk);
-                }
-            }
+            float drunk = 3f * PitBody.Stumbling;
             if (stumbled > 0f || walk.magnitude < walkSpeed * 1.2f) return;
             bool circle = pit.Moshing && pit.Move == CrowdMove.CirclePit && InPit;
             float chance = circle ? 0.02f : 0f; // a second, sober and on good legs
@@ -395,7 +426,7 @@ namespace Shredmancer.Pit
             float near = pit.Moshing && Present ? Mathf.Clamp01(pit.radius + 1.2f - MoshPit.Flat(position - pit.middle).magnitude) : 0f;
             if (IsDown) near = 0f;
             bool hands = hitting == Shoulders.Both;
-            float barge = hands ? 0f : Mathf.Clamp01(shoveClock / CheckLands) * Mathf.Clamp01((CheckTime - shoveClock) / 0.16f);
+            float barge = hands ? 0f : Mathf.Clamp01(shoveClock / CheckUp) * Mathf.Clamp01((lungeTime + CheckAfter - shoveClock) / 0.16f);
             float out_ = !hands ? 0f : shoveClock < ShoveLands ? shoveClock / ShoveLands : Mathf.Clamp01(1f - (shoveClock - ShoveLands - 0.08f) / (ShoveTime - ShoveLands - 0.08f));
             float reaching = Mathf.Sin(Mathf.Clamp01(reachClock / 0.8f) * Mathf.PI);
 
@@ -409,12 +440,12 @@ namespace Shredmancer.Pit
 
             void Arm(Transform arm, float side, float up, float check, float reach)
             {
-                // One arm up covers its own side. With both up they close in front of your face.
+                // One arm up covers its own side. With both up they cross in front of you, so it can't be mistaken for a shove.
                 float together = Mathf.Min(guardLeft, guardRight);
-                Vector3 hand = Vector3.Lerp(rest, new Vector3(Mathf.Lerp(0.17f, 0.10f, together), -0.13f, 0.42f), up);
+                Vector3 hand = Vector3.Lerp(rest, new Vector3(Mathf.Lerp(0.17f, -0.13f, together), Mathf.Lerp(-0.13f, -0.03f, together), 0.42f + 0.05f * side * together), up);
                 hand = Vector3.Lerp(hand, new Vector3(0.13f, -0.17f, 0.74f), out_);
                 hand = Vector3.Lerp(hand, new Vector3(0.10f, -0.22f, 0.8f), reach);
-                Vector3 elbow = new Vector3(0.34f, -0.55f, hand.z - 0.30f);
+                Vector3 elbow = Vector3.Lerp(new Vector3(0.34f, -0.55f, hand.z - 0.30f), new Vector3(0.25f, -0.37f, hand.z - 0.08f), together * (1f - out_));
                 hand = Vector3.Lerp(hand, new Vector3(0.24f, -0.80f, 0.15f), check); // tucked in, out of sight
                 PlaceArm(arm, new Vector3(side * hand.x, hand.y, hand.z), new Vector3(side * elbow.x, elbow.y, elbow.z));
             }

@@ -35,6 +35,9 @@ namespace Shredmancer.World
 
         public const string Room = "PracticeRoom", Street = "Street", Club = "Venue", Hall = "BigVenue", Store = "MusicStore", Coffee = "CoffeeShop", Park = "Park";
 
+        // Your room at Uncle Jay's, on the street.
+        public const string HouseStart = "House Start";
+
         // The tab editor and the Composer share a scene, so going from one to the other is instant (see MusicScreens).
         public const string MusicScene = "TabEditor", Riffs = "Riffs", Songs = "Songs";
 
@@ -43,11 +46,12 @@ namespace Shredmancer.World
         // The game starts in the first one. Places with the same group have to stay together.
         public static readonly Place[] All =
         {
-            new Place { scene = Room, group = Walk, title = "Your flat", about = "The guitar, the pizza, and Vargoth.", builder = "Create Practice Room Scene" },
+            new Place { scene = Room, group = Walk, title = "Vargoth's Flat", about = "The guitar, the pizza, and Vargoth.", builder = "Create Practice Room Scene" },
             new Place { scene = Street, group = Walk, title = "The street", about = "28th and Bethel. Everything is a short walk away.", builder = "Create Street Scene" },
-            new Place { scene = Street, marker = "House Start", group = Walk, title = "Uncle Jay's house", about = "At the dead end of the street. Yours too.", builder = "Create Street Scene" },
+            new Place { scene = Street, marker = HouseStart, group = Walk, title = "Uncle Jay's house", about = "At the dead end of the street. You live here.", builder = "Create Street Scene" },
+            new Place { scene = Street, marker = "Storage Start", group = Walk, title = "Sledge's unit", about = "The Ark, self storage. Where 29th stops. Units 7 and 8.", builder = "Create Street Scene" },
             new Place { scene = Store, group = Walk, title = "Jubilation", about = "Mike Jubal's music store. Sammie at the counter, lessons in the back, loud things in the basement.", builder = "Create Music Store Scene" },
-            new Place { scene = Coffee, group = Walk, title = "The coffee shop", about = "Under your flat. Coffee, espresso, and a microphone nobody is using yet.", builder = "Create Coffee Shop Scene" },
+            new Place { scene = Coffee, group = Walk, title = "The coffee shop", about = "On Bethel, around the corner. Coffee, espresso, and a microphone nobody is using yet.", builder = "Create Coffee Shop Scene" },
             new Place { scene = Park, group = Walk, title = "The Park", about = "Two paths, a pond, a stone. Somebody plays guitar on the bridge.", builder = "Create Park Scene" },
             new Place { scene = Club, group = Walk, title = "The Lion's Den", about = "The small club. Sold out since 1987.", crowd = 18, builder = "Create Venue Scene" },
             new Place { scene = Hall, group = Walk, title = "Minotaur's Maze", about = "The big hall, with room for a real crowd.", crowd = 150, builder = "Create Big Venue Scene" },
@@ -62,7 +66,7 @@ namespace Shredmancer.World
         public static readonly Door[] Doors =
         {
             new Door { scene = Room, marker = "Door Spot", prompt = "go outside", toScene = Street, toMarker = "Home Door" },
-            new Door { scene = Street, marker = "Home Door", prompt = "go home", toScene = Room, toMarker = "Door Spot" },
+            new Door { scene = Street, marker = "Home Door", prompt = "go into Vargoth's", toScene = Room, toMarker = "Door Spot" },
             new Door { scene = Street, marker = "Club Door", prompt = "go into The Lion's Den", toScene = Club, toMarker = "Entrance" },
             new Door { scene = Club, marker = "Entrance", prompt = "go outside", toScene = Street, toMarker = "Club Door" },
             new Door { scene = Street, marker = "Hall Door", prompt = "go into Minotaur's Maze", toScene = Hall, toMarker = "Entrance" },

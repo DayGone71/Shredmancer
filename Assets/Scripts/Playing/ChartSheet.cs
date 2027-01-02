@@ -19,7 +19,8 @@ namespace Shredmancer.Playing
 
         const float LineHeight = 408f, LabelWidth = 36f, FirstString = 38f, StringGap = 23f;
         const float KeysHeight = 172f, KeyWidth = 40f;
-        const int StepsOnLine = 32; // a longer measure gets a line of its own
+        const int BeatsOnLine = 8; // a longer measure gets a line of its own
+        const float LeastRoom = 26f; // for the shortest note. With very short ones, a measure takes a few lines.
 
         class Line
         {
@@ -35,7 +36,7 @@ namespace Shredmancer.Playing
         Riff riff;
         string[] automatic, yours;
         PlayLevel level;
-        int stepsPerLine = StepsOnLine;
+        int beatsPerLine = BeatsOnLine;
         int page; // two lines each
         int cursor = -1;
         bool isPlaying; // then it follows the music
@@ -63,15 +64,20 @@ namespace Shredmancer.Playing
         void ClickedAt(int line, float x, Action<int> clicked)
         {
             if (riff == null) return;
-            int inside = Mathf.Clamp(Mathf.RoundToInt((x - PlaceOf(0)) / StepWidth), 0, stepsPerLine - 1);
-            int step = (page * lines.Length + line) * stepsPerLine + inside;
-            if (step < riff.StepCount) clicked(step);
+            int index = page * lines.Length + line, closest = -1;
+            for (int step = FirstOn(index); step < FirstOn(index + 1); step++)
+                if (closest < 0 || Mathf.Abs(PlaceOf(step) - x) < Mathf.Abs(PlaceOf(closest) - x)) closest = step;
+            if (closest >= 0) clicked(closest);
         }
 
         public void Load(Riff newRiff)
         {
             riff = newRiff;
-            stepsPerLine = Mathf.Max(1, StepsOnLine / riff.StepsPerMeasure) * riff.StepsPerMeasure;
+            long shortest = Ticks.Sixteenth;
+            for (int step = 0; step < riff.StepCount; step++) shortest = Math.Min(shortest, riff.LengthOf(step));
+            beatsPerLine = Mathf.Max(1, BeatsOnLine / riff.beatsPerMeasure) * riff.beatsPerMeasure;
+            while (beatsPerLine > 1 && BeatWidth * Ticks.ToBeats(shortest) < LeastRoom && shortest < Ticks.Sixteenth)
+                beatsPerLine = beatsPerLine > riff.beatsPerMeasure ? beatsPerLine - riff.beatsPerMeasure : NextLess(beatsPerLine);
             page = 0;
             cursor = -1;
             automatic = yours = null;
@@ -103,21 +109,44 @@ namespace Shredmancer.Playing
 
         // ---------- ----------
 
-        float StepWidth => (width - LabelWidth - 50f) / Mathf.Max(StepsOnLine, stepsPerLine);
+        // A measure is only ever cut into equal parts, so every line starts on a beat and every measure on a new line.
+        int NextLess(int beats)
+        {
+            do beats--; while (beats > 1 && riff.beatsPerMeasure % beats != 0);
+            return beats;
+        }
+
+        float BeatWidth => (width - LabelWidth - 50f) / (beatsPerLine < riff.beatsPerMeasure || HasShort ? beatsPerLine : Mathf.Max(BeatsOnLine, beatsPerLine));
+        bool HasShort => beatsPerLine < BeatsOnLine && beatsPerLine == riff.beatsPerMeasure;
+
+        int LineOf(int step) => (int)(riff.StartOf(step) / (beatsPerLine * Ticks.PerBeat));
+
+        // The first step that starts on a line, or the end of the riff.
+        int FirstOn(int line)
+        {
+            long tick = line * beatsPerLine * Ticks.PerBeat;
+            if (tick >= riff.TickCount) return riff.StepCount;
+            int step = riff.StepAt(tick);
+            return riff.StartOf(step) < tick ? step + 1 : step;
+        }
 
         // The middle of a step on its line.
-        float PlaceOf(int inside) => LabelWidth + 34f + inside * StepWidth;
+        float PlaceOf(int step) => LabelWidth + 34f + BeatWidth * (float)Ticks.ToBeats(riff.StartOf(step) - LineOf(step) * beatsPerLine * Ticks.PerBeat);
+
+        float PlaceAt(double beat) => LabelWidth + 34f + BeatWidth * (float)beat;
+
+        float StepWidth => BeatWidth / 4f;
 
         void Put(Image image, int line, int step, float offset)
         {
-            bool here = step >= 0 && step / stepsPerLine == page * lines.Length + line;
+            bool here = step >= 0 && step < riff.StepCount && LineOf(step) == page * lines.Length + line;
             image.gameObject.SetActive(here);
-            if (here) image.rectTransform.anchoredPosition = new Vector2(PlaceOf(step % stepsPerLine) + offset, -26f);
+            if (here) image.rectTransform.anchoredPosition = new Vector2(PlaceOf(step) + offset, -26f);
         }
 
         void TurnTo(int step)
         {
-            int wanted = step / stepsPerLine / lines.Length;
+            int wanted = LineOf(Mathf.Min(step, riff.StepCount - 1)) / lines.Length;
             if (wanted == page) return;
             page = wanted;
             if (yours == null) return;
@@ -131,31 +160,32 @@ namespace Shredmancer.Playing
             {
                 Line line = lines[i];
                 line.usedImages = line.usedTexts = 0;
-                int first = (page * lines.Length + i) * stepsPerLine;
+                int index = page * lines.Length + i, first = FirstOn(index);
                 line.rect.gameObject.SetActive(first < riff.StepCount);
-                if (first < riff.StepCount) DrawLine(line, first, Mathf.Min(first + stepsPerLine, riff.StepCount));
+                if (first < riff.StepCount) DrawLine(line, index, first, FirstOn(index + 1));
                 for (int n = line.usedImages; n < line.images.Count; n++) line.images[n].gameObject.SetActive(false);
                 for (int n = line.usedTexts; n < line.texts.Count; n++) line.texts[n].gameObject.SetActive(false);
             }
         }
 
-        void DrawLine(Line line, int first, int end)
+        void DrawLine(Line line, int index, int first, int end)
         {
             float stringsBottom = FirstString + (riff.StringCount - 1) * StringGap, keysTop = stringsBottom + 24f;
-            float right = PlaceOf(end - first) - StepWidth * 0.5f;
+            double firstBeat = index * beatsPerLine, beats = Math.Min(beatsPerLine, Ticks.ToBeats(riff.TickCount) - firstBeat);
+            float right = PlaceAt(beats) - StepWidth * 0.5f;
             for (int s = 0; s < riff.StringCount; s++)
             {
                 Box(line, LabelWidth, FirstString + s * StringGap, right - LabelWidth, 1f, new Color(1f, 1f, 1f, 0.22f));
                 Write(line, Riff.NoteName(riff.tuning[s], false), 18f, FirstString + s * StringGap, 16f, Draw.Faint);
             }
 
-            for (int step = first; step < end; step++)
+            for (int beat = 0; beat < beats; beat++)
             {
-                float x = PlaceOf(step - first);
-                bool newMeasure = step % riff.StepsPerMeasure == 0;
-                if (step % riff.stepsPerBeat == 0)
-                    Box(line, x - StepWidth * 0.5f, FirstString, newMeasure ? 3f : 1f, keysTop + KeysHeight - FirstString, new Color(1f, 1f, 1f, newMeasure ? 0.4f : 0.13f));
-                if (newMeasure) Write(line, (step / riff.StepsPerMeasure + 1).ToString(), x, 14f, 17f, Draw.Faint);
+                float x = PlaceAt(beat);
+                int fromStart = index * beatsPerLine + beat;
+                bool newMeasure = fromStart % riff.beatsPerMeasure == 0;
+                Box(line, x - StepWidth * 0.5f, FirstString, newMeasure ? 3f : 1f, keysTop + KeysHeight - FirstString, new Color(1f, 1f, 1f, newMeasure ? 0.4f : 0.13f));
+                if (newMeasure) Write(line, (fromStart / riff.beatsPerMeasure + 1).ToString(), x, 14f, 17f, Draw.Faint);
             }
 
             int rows = FretKeys.RowsFor(level);
@@ -169,17 +199,17 @@ namespace Shredmancer.Playing
             for (int step = first; step < end; step++)
             {
                 if (yours[step] == ChartKeys.NoNote) continue;
-                float x = PlaceOf(step - first);
+                float x = PlaceOf(step);
                 if (ChartKeys.IsKey(yours[step])) DrawKeys(line, yours[step], x, keysTop, rows, rowHeight);
                 bool changed = yours[step] != automatic[step];
-                Write(line, ChartKeys.IsKey(automatic[step]) ? automatic[step] : ".", x, keysTop + KeysHeight + 16f, 19f, changed ? Draw.Orange : Draw.Faint);
+                Write(line, !ChartKeys.IsKey(automatic[step]) ? "." : level == PlayLevel.Easy && ChartKeys.IsOpen(automatic[step][0], level) ? "open" : automatic[step], x, keysTop + KeysHeight + 16f, 19f, changed ? Draw.Orange : Draw.Faint);
             }
 
             for (int s = 0; s < riff.StringCount; s++)
                 for (int step = first; step < end; step++)
                 {
                     TabCell cell = riff.Get(s, step);
-                    if (cell.type == CellType.Fret) Write(line, cell.fret.ToString(), PlaceOf(step - first), FirstString + s * StringGap, 23f, Draw.Bone);
+                    if (cell.type == CellType.Fret) Write(line, cell.fret.ToString(), PlaceOf(step), FirstString + s * StringGap, 23f, Draw.Bone);
                 }
         }
 
@@ -190,17 +220,17 @@ namespace Shredmancer.Playing
             for (int step = Mathf.Max(from, key + 1); step < until; step++)
                 if (yours[step] == ChartKeys.Covered) last = step;
             if (last < 0) return;
-            float left = key < first ? LabelWidth : PlaceOf(key - first), right = PlaceOf(last - first) + 9f;
+            float left = key < first ? LabelWidth : PlaceOf(key), right = PlaceOf(last) + 9f;
             foreach (char name in yours[key])
             {
                 ChartKeys.Find(name, level, out int row, out int column);
                 float middle = MiddleOf(row, top, rows, rowHeight);
-                Color color = NoteFeed.KeyColor(column);
+                Color color = ChartKeys.IsOpen(name, level) ? NoteLooks.Open : NoteFeed.KeyColor(column);
                 color.a = 0.45f;
                 Box(line, left, middle - 7f, right - left, 14f, color);
                 color.a = 1f;
                 for (int step = Mathf.Max(from, key + 1); step <= last; step++)
-                    if (yours[step] == ChartKeys.Covered) Box(line, PlaceOf(step - first) - 5f, middle - 5f, 10f, 10f, color);
+                    if (yours[step] == ChartKeys.Covered) Box(line, PlaceOf(step) - 5f, middle - 5f, 10f, 10f, color);
             }
         }
 
@@ -211,7 +241,14 @@ namespace Shredmancer.Playing
             {
                 ChartKeys.Find(name, level, out int row, out int column);
                 float middle = MiddleOf(row, top, rows, rowHeight);
-                Box(line, x - KeyWidth * 0.5f, middle - size * 0.5f, KeyWidth, size, NoteFeed.KeyColor(column));
+                bool open = ChartKeys.IsOpen(name, level);
+                Box(line, x - KeyWidth * 0.5f, middle - size * 0.5f, KeyWidth, size, open ? NoteLooks.Open : NoteFeed.KeyColor(column));
+                if (open)
+                {
+                    const float Edge = NoteFeed.OpenEdge;
+                    Box(line, x - KeyWidth * 0.5f + Edge, middle - size * 0.5f + Edge, KeyWidth - 2f * Edge, size - 2f * Edge, NoteFeed.Empty);
+                    continue;
+                }
                 Write(line, name.ToString(), x, middle, Mathf.Min(34f, size * 0.8f), Draw.Ink);
             }
         }

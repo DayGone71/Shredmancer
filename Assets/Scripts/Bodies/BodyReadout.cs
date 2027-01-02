@@ -1,5 +1,6 @@
 using Shredmancer.Gig;
 using Shredmancer.Room;
+using Shredmancer.Talk;
 using Shredmancer.World;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,6 +22,7 @@ namespace Shredmancer.Bodies
 
         readonly float[] left = new float[Signals], calling = new float[Signals], flashing = new float[Signals]; // seconds, and 0 to 1
         readonly float[] seen = new float[Signals];                                // the number it was at when you last noticed
+        static BodyReadout readout;
         BodyState watching;
         RoomPlayer player;
         BodyFigure figure;
@@ -37,7 +39,7 @@ namespace Shredmancer.Bodies
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            var readout = thing.AddComponent<BodyReadout>();
+            readout = thing.AddComponent<BodyReadout>();
             readout.figure = BodyFigure.Create(thing.transform, new Vector2(1f, 0f), new Vector2(-110f, 170f), Height);
             readout.whole = readout.figure.gameObject.AddComponent<CanvasGroup>();
             readout.figure.gameObject.SetActive(false);
@@ -52,7 +54,8 @@ namespace Shredmancer.Bodies
             }
             Listen();
             bool taught = PlayerBody.State.seesReadout;
-            bool canSee = player != null && player.isActiveAndEnabled && !player.hud.Panel.IsOpen
+            // Also while you talk: that's when you eat and drink. There's room for it beside the words.
+            bool canSee = player != null && (player.isActiveAndEnabled || TalkScreen.IsShown) && !player.hud.Panel.IsOpen
                           && !GameMenu.IsOpen && LivePerformance.Eyes == null;
 
             // What calls while you can't see it, waits until you can.
@@ -111,6 +114,12 @@ namespace Shredmancer.Bodies
                     seen[i] = now;
                     return;
                 }
+        }
+
+        // For what you feel without a number dropping, like a coffee that kicks in.
+        public static void Call(BodySignal signal)
+        {
+            if (readout != null) readout.Call((int)signal);
         }
 
         void Call(int signal) => left[signal] = BodyRules.SignalSeconds;

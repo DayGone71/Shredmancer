@@ -4,7 +4,8 @@ using UnityEngine;
 namespace Shredmancer.Gear
 {
     // Builds Vargoth's kit: two bass drums with candles on them, toms held up by bones,
-    // and a fast-food bucket to sit on.
+    // and a fast-food bucket to sit on. The plain one is for everybody else. It has the same
+    // drums in the same places, so any drummer can play either.
     public static class DrumKitBuilder
     {
         public class Materials
@@ -16,7 +17,7 @@ namespace Shredmancer.Gear
         const float KickRadius = 0.30f, KickDepth = 0.42f, KickX = 0.32f, KickZ = 0.50f;
         static readonly Vector3 Seat = new Vector3(0f, 0.46f, -0.68f);
 
-        public static DrumKitModel Build(Materials look, Func<Mesh, Mesh> keepMesh)
+        public static DrumKitModel Build(Materials look, Func<Mesh, Mesh> keepMesh, bool plain = false)
         {
             Transform root = new GameObject("Drum Kit").transform;
             var kit = root.gameObject.AddComponent<DrumKitModel>();
@@ -26,7 +27,7 @@ namespace Shredmancer.Gear
             Mesh cymbal = keepMesh(GearMeshes.Lathe("Cymbal", CymbalProfile(), true, 40));
 
             kit.pedals = new DrumKitModel.Pedal[2];
-            for (int i = 0; i < 2; i++) kit.pedals[i] = BuildKick(root, look, skin, i);
+            for (int i = 0; i < 2; i++) kit.pedals[i] = BuildKick(root, look, skin, i, plain);
 
             Drum("Snare", root, look, skin, look.head, new Vector3(-0.04f, 0.60f, -0.20f), Quaternion.Euler(-4f, 0f, 0f), 0.18f, 0.14f, 8);
             Stand(root, look, new Vector3(-0.04f, 0f, -0.20f), new Vector3(-0.04f, 0.53f, -0.20f), 0.17f);
@@ -37,7 +38,9 @@ namespace Shredmancer.Gear
                 float radius = side < 0 ? 0.155f : 0.17f;
                 var middle = new Vector3(side * 0.20f, 0.80f, 0.24f);
                 Drum("Tom", root, look, skin, look.head, middle, Quaternion.Euler(-20f, side * -8f, 0f), radius, 0.24f, 6);
-                Bone(root, look, new Vector3(side * 0.27f, 0.58f, 0.46f), middle + new Vector3(side * 0.02f, 0.02f, 0.13f));
+                Vector3 from = new Vector3(side * 0.27f, 0.58f, 0.46f), to = middle + new Vector3(side * 0.02f, 0.02f, 0.13f);
+                if (plain) GearParts.Rod("Tom arm", root, look.metal, from, to, 0.013f);
+                else Bone(root, look, from, to);
             }
 
             Drum("Floor Tom", root, look, skin, look.head, new Vector3(0.60f, 0.45f, -0.22f), Quaternion.identity, 0.21f, 0.40f, 8);
@@ -60,7 +63,8 @@ namespace Shredmancer.Gear
             CymbalOnBoom(root, look, cymbal, new Vector3(0.98f, 0f, 0.16f), ride, Quaternion.Euler(-14f, 0f, 12f), 0.54f);
             kit.ride = ride + new Vector3(-0.13f, 0.0f, -0.10f);
 
-            BuildSeat(root, look, keepMesh);
+            if (plain) BuildStool(root, look);
+            else BuildSeat(root, look, keepMesh);
             kit.seat = Seat;
             return kit;
         }
@@ -100,7 +104,7 @@ namespace Shredmancer.Gear
             return drum;
         }
 
-        static DrumKitModel.Pedal BuildKick(Transform root, Materials look, Mesh skin, int i)
+        static DrumKitModel.Pedal BuildKick(Transform root, Materials look, Mesh skin, int i, bool plain)
         {
             float side = i == 0 ? -1f : 1f, x = side * KickX;
             Drum("Bass Drum", root, look, skin, look.kickHeads[i], new Vector3(x, KickRadius + 0.02f, KickZ), Quaternion.Euler(90f, 0f, 0f), KickRadius, KickDepth, 10);
@@ -111,9 +115,12 @@ namespace Shredmancer.Gear
 
             // Candles, stuck on with their own wax.
             float top = KickRadius * 2f + 0.02f;
-            Candle(root, look, new Vector3(x + side * 0.02f, top, KickZ + 0.13f), 0.13f, 0.026f);
-            Candle(root, look, new Vector3(x + side * 0.10f, top - 0.018f, KickZ + 0.06f), 0.08f, 0.030f);
-            Candle(root, look, new Vector3(x - side * 0.05f, top - 0.006f, KickZ + 0.15f), 0.055f, 0.024f);
+            if (!plain)
+            {
+                Candle(root, look, new Vector3(x + side * 0.02f, top, KickZ + 0.13f), 0.13f, 0.026f);
+                Candle(root, look, new Vector3(x + side * 0.10f, top - 0.018f, KickZ + 0.06f), 0.08f, 0.030f);
+                Candle(root, look, new Vector3(x - side * 0.05f, top - 0.006f, KickZ + 0.15f), 0.055f, 0.024f);
+            }
 
             // The pedal: a board under the foot and a beater that hits the back of the drum.
             var heel = new Vector3(x, 0.025f, -0.02f);
@@ -189,6 +196,13 @@ namespace Shredmancer.Gear
             Vector3 up = turned * Vector3.up;
             GearParts.Rod("Felt", root, look.dark, middle + up * (0.045f * size), middle + up * (0.045f * size + 0.022f), 0.015f);
             GearParts.Rod("Wing nut", root, look.metal, middle - up * 0.03f, middle + up * (0.045f * size + 0.04f), 0.005f);
+        }
+
+        static void BuildStool(Transform root, Materials look)
+        {
+            var floor = new Vector3(Seat.x, 0f, Seat.z);
+            Stand(root, look, floor, floor + Vector3.up * 0.39f, 0.2f);
+            GearParts.Rod("Seat", root, look.dark, floor + Vector3.up * 0.385f, floor + Vector3.up * 0.455f, 0.17f);
         }
 
         // An empty dipping blood bucket from Animal Kingdom, upside up, with a cushion taped to the lid.

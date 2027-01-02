@@ -96,7 +96,7 @@ namespace Shredmancer.Gig
                 hands = new GuitarHands(band.metronome, new GameObject("Your Guitar", typeof(AudioSource)).AddComponent<StrumPlayer>());
                 hands.Judged += StrumJudged;
                 hands.HarmonicDone += text => screen.Explain(text);
-                screen = new GigScreen(transform, Play, NextLevel, NextGuitar, NextView, SwitchHands);
+                screen = new GigScreen(transform, Play, NextLevel, NextGuitar, NextView, SwitchHands) { Fretted = hands.Fretted };
                 eyes = StageEyes.Create(transform, band, player.eyes.GetComponent<Camera>());
             }
             // You're still standing at the door as far as the crowd knows, but nobody walks or looks for you.
@@ -242,7 +242,7 @@ namespace Shredmancer.Gig
             PlayerSave save = PlayerSave.Current;
             save.cash += cash;
             save.rep += rep;
-            PlayerBody.Tire(BodyRules.ShowCosts);
+            using (BodyLog.During("A song on stage")) PlayerBody.Tire(BodyRules.ShowCosts);
             save.Save();
             Ask(text + $"<color=#FFC23F>+${cash}    +{rep} rep</color>\n<size=70%>Space: play it again     Esc: back to the door</size>");
         }

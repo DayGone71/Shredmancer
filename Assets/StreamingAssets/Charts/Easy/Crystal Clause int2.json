@@ -1,0 +1,40 @@
+{
+    "version": 1,
+    "riff": "Crystal Clause int2",
+    "level": "Easy",
+    "imported": false,
+    "saved": "2027-01-02 06:58",
+    "tempo": 170,
+    "stepsPerBeat": 4,
+    "beatsPerMeasure": 4,
+    "measures": 2,
+    "rhythm": "",
+    "automatic": "Z - Z . Z . . . Z . . . Z . . . | C - C . C . . . A - A . A . . .",
+    "yours": "A - . . Z . . . Z . . . Z . . . | S - . . X . . . D - . . C . . .",
+    "changes": [
+        "measure 1, beat 1 (F2 C3 D3): Z -> A",
+        "measure 1, beat 1.5 (F2): Z taken away, comes along with the key before it",
+        "measure 2, beat 1 (A2 F3 A3): C -> S",
+        "measure 2, beat 1.5 (A2): C taken away, comes along with the key before it",
+        "measure 2, beat 2 (A2): C -> X",
+        "measure 2, beat 3 (C3 F#3 A3): A -> D",
+        "measure 2, beat 3.5 (C3): A taken away, comes along with the key before it",
+        "measure 2, beat 4 (C3): A -> C"
+    ],
+    "tuning": [
+        64,
+        59,
+        55,
+        50,
+        45,
+        40
+    ],
+    "tab": [
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "0 L - - - - - - - - - - - - - - | 7 L - - - - - - 7 L - - - - - -",
+        "3 L - - - - - - - - - - - - - - | 8 L - - - - - - 9 L - - - - - -",
+        "1 L 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 5 L 5 5 5 5 5 5 8 L 8 8 8 8 8 8"
+    ]
+}

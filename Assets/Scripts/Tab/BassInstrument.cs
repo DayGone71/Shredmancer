@@ -16,7 +16,7 @@ namespace Shredmancer.Tab
             growl = AudioFilter.Peak(sampleRate, 700, 1.0, 4); // so it can still be heard under loud guitars
         }
 
-        public void Pluck(int stringIndex, int midiPitch) => strings.Pluck(stringIndex, midiPitch);
+        public void Pluck(int stringIndex, int midiPitch, bool palmMuted = false) => strings.Pluck(stringIndex, midiPitch, palmMuted);
         public void Mute(int stringIndex) => strings.Mute(stringIndex);
         public void MuteAll() => strings.MuteAll();
         public float NextSample() => growl.Process(weight.Process(tone.Process(strings.NextSample()))) * Volume;

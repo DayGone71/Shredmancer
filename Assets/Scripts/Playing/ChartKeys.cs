@@ -5,8 +5,10 @@ using Shredmancer.Tab;
 
 namespace Shredmancer.Playing
 {
-    // The keys of a riff, one text for each 16th, so they're easy to change, compare and save. No Unity in here.
+    // The keys of a riff, one text for each step, so they're easy to change, compare and save. No Unity in here.
     //   "ZD" = hold Z and D and strum     Covered = comes along with the key before it     NoNote = nothing starts here
+    //   "z" or "a", only on Easy = an empty box on that row: hold nothing, just strum. On the other levels the first key
+    //   of a row is the open string, so there it's always an empty box.
     // A key covers every note up to the next key.
     public static class ChartKeys
     {
@@ -19,7 +21,7 @@ namespace Shredmancer.Playing
             var keys = new string[chart.riff.StepCount];
             for (int i = 0; i < keys.Length; i++) keys[i] = NoNote;
             foreach (Moment moment in chart.leftOut) keys[moment.step] = Covered;
-            foreach (Strum strum in chart.strums) keys[strum.step] = strum.presses.Length == 0 ? Covered : Write(strum.presses);
+            foreach (Strum strum in chart.strums) keys[strum.step] = strum.presses.Length == 0 ? Covered : Write(strum.presses, chart.level);
             return keys;
         }
 
@@ -45,17 +47,27 @@ namespace Shredmancer.Playing
                 }
                 if (IsKey(wanted) && chart.level != PlayLevel.Easy && hand == 0) hand = 1;
                 Press[] presses = IsKey(wanted) ? PressesFor(wanted, moment, chart.riff, chart.level, ref hand) : null;
-                if (presses == null) chart.leftOut.Add(new Moment { step = moment.step, lengthSteps = moment.lengthSteps, strings = moment.strings, pitches = moment.pitches });
-                else chart.strums.Add(new Strum { step = moment.step, lengthSteps = moment.lengthSteps, strings = moment.strings, pitches = moment.pitches, hand = hand, presses = presses });
+                if (presses == null) chart.leftOut.Add(moment);
+                else
+                {
+                    Strum strum = moment.ToStrum();
+                    strum.hand = hand;
+                    strum.presses = presses;
+                    chart.strums.Add(strum);
+                }
             }
         }
 
         public static bool IsKey(string text) => text != Covered && text != NoNote;
 
-        static string Write(Press[] presses)
+        static string Write(Press[] presses, PlayLevel level)
         {
             var text = new StringBuilder();
-            foreach (Press press in presses) text.Append(FretKeys.Names[press.row][press.column]);
+            foreach (Press press in presses) 
+            {
+                char key = FretKeys.Names[press.row][press.column];
+                text.Append(press.open && press.column == 0 && !FretKeys.FirstKeyIsOpen(level) ? char.ToLowerInvariant(key) : key);
+            }
             return text.ToString();
         }
 
@@ -67,7 +79,7 @@ namespace Shredmancer.Playing
             {
                 Find(text[i], level, out int row, out int column);
                 int note = Math.Min(i, moment.strings.Length - 1);
-                presses[i] = new Press { row = row, column = column, fret = moment.pitches[note] - riff.tuning[moment.strings[note]] };
+                presses[i] = new Press { row = row, column = column, fret = moment.pitches[note] - riff.tuning[moment.strings[note]], open = IsOpen(text[i], level) };
             }
             if (level == PlayLevel.Easy) return presses;
             foreach (Press press in presses)
@@ -83,15 +95,34 @@ namespace Shredmancer.Playing
         public static bool Find(char name, PlayLevel level, out int row, out int column)
         {
             column = -1;
+            bool empty = char.IsLower(name);
+            if (empty) name = char.ToUpperInvariant(name);
             for (row = 0; row < FretKeys.RowsFor(level); row++)
             {
                 column = FretKeys.Names[row].IndexOf(name);
-                if (column >= 0) return column < FretKeys.ColumnsFor(level, row);
+                if (column >= 0) return empty ? column == 0 && !FretKeys.FirstKeyIsOpen(level) : column < FretKeys.ColumnsFor(level, row);
             }
             return false;
         }
 
+        // Whether this is an empty box.
+        public static bool IsOpen(char name, PlayLevel level) =>
+            char.IsLower(name) || FretKeys.FirstKeyIsOpen(level) && Find(name, level, out _, out int column) && column == 0;
+
+        // For reading, like "open + D".
+        public static string InWords(string keys, PlayLevel level) =>
+            string.Join(" + ", Array.ConvertAll(keys.ToCharArray(), key => IsOpen(key, level) ? "open" : key.ToString()));
+
         // ---------- Changing them ----------
+
+        // On Easy: an empty box instead of the key, on the same row. Once more puts it on the other row.
+        public static string ToggleOpen(string keys)
+        {
+            if (!IsKey(keys)) return "z";
+            Find(keys[0], PlayLevel.Easy, out int row, out _);
+            if (char.IsLower(keys[0])) row = 1 - row;
+            return char.ToLowerInvariant(FretKeys.Names[row][0]).ToString();
+        }
 
         // Presses or lets go of one key of a strum. There's one key to a row, and only one in all on Easy.
         // A strum without any keys left is covered.
@@ -133,12 +164,12 @@ namespace Shredmancer.Playing
 
         // ---------- As one line of text ----------
 
-        public static string ToLine(string[] keys, int stepsPerMeasure)
+        public static string ToLine(string[] keys, Riff riff)
         {
             var line = new StringBuilder();
             for (int i = 0; i < keys.Length; i++)
             {
-                if (i > 0) line.Append(i % stepsPerMeasure == 0 ? " | " : " ");
+                if (i > 0) line.Append(riff.FirstStepOf(riff.MeasureOf(i)) == i ? " | " : " ");
                 line.Append(keys[i]);
             }
             return line.ToString();
@@ -153,18 +184,21 @@ namespace Shredmancer.Playing
             for (int i = 0; i < yours.Length; i++)
             {
                 if (automatic[i] == yours[i]) continue;
-                string what = !IsKey(yours[i]) ? $"{automatic[i]} taken away, comes along with the key before it"
-                            : !IsKey(automatic[i]) ? $"{yours[i]} added, was left out" : $"{automatic[i]} -> {yours[i]}";
+                string was = Name(automatic[i]), now = Name(yours[i]);
+                string what = !IsKey(yours[i]) ? $"{was} taken away, comes along with the key before it"
+                            : !IsKey(automatic[i]) ? $"{now} added, was left out" : $"{was} -> {now}";
                 changes.Add($"{PlaceName(riff, i)} ({NotesAt(riff, i)}): {what}");
             }
             return changes.ToArray();
         }
 
+        static string Name(string keys) => keys.Length == 1 && char.IsLower(keys[0]) ? $"open on {keys.ToUpperInvariant()}'s row" : keys;
+
         public static string PlaceName(Riff riff, int step)
         {
-            int inside = step % riff.StepsPerMeasure;
-            string beat = (1.0 + (double)inside / riff.stepsPerBeat).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-            return $"measure {step / riff.StepsPerMeasure + 1}, beat {beat}";
+            int measure = riff.MeasureOf(step);
+            string beat = (1.0 + riff.BeatOf(step) - measure * riff.beatsPerMeasure).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            return $"measure {measure + 1}, beat {beat}";
         }
 
         // Lowest first.

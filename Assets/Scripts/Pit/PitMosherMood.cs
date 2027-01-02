@@ -174,7 +174,8 @@ namespace Shredmancer.Pit
             roaming = true;
             turnYaw = wantYaw = 180f;
             strolledFor = 0f;
-            Sleep();
+            if (Asleep) ShowCopy(); // they were, while they were away
+            else Sleep();
             strolling = true;
         }
 

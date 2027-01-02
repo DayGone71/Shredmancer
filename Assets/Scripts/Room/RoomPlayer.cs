@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Shredmancer.Bodies;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -21,7 +22,7 @@ namespace Shredmancer.Room
         public float mouseSpeed = 0.1f;     // degrees per pixel
         public float reach = 2.2f;          // metres
 
-        public const int WallLayer = 19;    // walls and windows from BuildingKit. You can't use things through these.
+        public const int WallLayer = 19;    // what you can't use things through: see MarkWalls
 
         // Running is Left Shift, everywhere. Where there's a crowd, PitPlayer does it and turns this off.
         [System.NonSerialized] public bool runsByItself = true;
@@ -46,6 +47,11 @@ namespace Shredmancer.Room
         Vector3 heldPoint; // exactly where, in the world
         bool holding;      // false while the head is on its way back
         float headYaw, headPitch; // on top of yaw and pitch
+
+        // Drunk: your feet don't quite do what you tell them.
+        Vector3 steering;       // what you do with the keys, as your feet get it
+        Vector3 lurch;          // in the world, metres per second
+        float nextLurch = 3f;
 
         public Vector2 Look => new Vector2(yaw, pitch);
 
@@ -78,6 +84,7 @@ namespace Shredmancer.Room
             ReleaseMouse();
             FreeEyes();
             LetGo();
+            steering = lurch = Vector3.zero;
         }
 
         void Start()
@@ -85,7 +92,9 @@ namespace Shredmancer.Room
             body = GetComponent<CharacterController>();
             view = eyes.GetComponent<Camera>();
             spots = FindObjectsByType<RoomSpot>(FindObjectsInactive.Include, FindObjectsSortMode.None); // somebody who is out now can still come home
+            MarkWalls();
             yaw = transform.eulerAngles.y;
+            eyes.gameObject.AddComponent<DrunkView>();
 
             if (RoomVisit.TryGetPlace(out Vector3 place, out Vector2 look))
             {
@@ -121,6 +130,7 @@ namespace Shredmancer.Room
             if (carriedLine != null)
             {
                 LetGo();
+                lurch = Vector3.zero;
                 hud.ShowPrompt(carriedLine);
                 hud.CentreReticle();
                 return;
@@ -160,6 +170,7 @@ namespace Shredmancer.Room
         void HoldStill(Keyboard kb)
         {
             body.SimpleMove(Vector3.zero);
+            lurch = Vector3.zero;
             holding = kb.leftShiftKey.isPressed;
             if (holding) return;
 
@@ -204,8 +215,39 @@ namespace Shredmancer.Room
                 PlayerBody.Spend(RunCosts * Time.deltaTime);
             }
             bool wasOnFloor = body.isGrounded;
-            body.SimpleMove(transform.rotation * (eyesOn.HasValue ? new Vector3(direction.z, 0f, -direction.x) : direction) * speed); // adds gravity by itself
+            Vector3 feet = transform.rotation * (eyesOn.HasValue ? new Vector3(direction.z, 0f, -direction.x) : direction) * speed;
+            body.SimpleMove(Stagger(feet)); // adds gravity by itself
             if (wasOnFloor && !body.isGrounded) StayOnStairs();
+        }
+
+        // What's left of where you wanted to go. feet: metres per second, in the world.
+        Vector3 Stagger(Vector3 feet)
+        {
+            float drunk = PlayerBody.Wobble, frame = Time.deltaTime;
+            if (drunk < 0.05f || walkSpeed <= 0f) // sober, or on the floor
+            {
+                lurch = Vector3.zero;
+                return steering = feet;
+            }
+            // You start late and stop late, and while you walk you can't tell where the next step goes or how big it is.
+            // Standing still you stay where you are: the swaying is only in your head.
+            steering = Vector3.Lerp(steering, feet, 1f - Mathf.Exp(-12f / drunk * frame));
+            float turn = Noise(0.55f, 3f) + 0.5f * Noise(1.6f, 40f), push = Noise(0.8f, 80f);
+            Vector3 way = Quaternion.Euler(0f, turn * 14f * drunk, 0f) * steering * Mathf.Clamp(1f + push * 0.2f * drunk, 0.35f, 1.4f);
+
+            // Nearly out, your feet also go somewhere without you.
+            float stumbling = PlayerBody.Stumbling;
+            bool moving = steering.magnitude > walkSpeed * 0.3f;
+            if (stumbling > 0f && moving) nextLurch -= frame * stumbling;
+            if (nextLurch <= 0f)
+            {
+                nextLurch = Random.Range(0.9f, 2.5f);
+                lurch += Quaternion.Euler(0f, Random.Range(-110f, 110f), 0f) * transform.forward * Random.Range(1.3f, 3f);
+            }
+            lurch *= Mathf.Exp(-3.2f * frame);
+            return way + lurch;
+
+            static float Noise(float speed, float row) => Mathf.Clamp(Mathf.PerlinNoise(Time.time * speed, row) * 2f - 1f, -1f, 1f);
         }
 
         // Walking down, the feet follow the stairs. Without this you'd float off every step and drop.
@@ -240,7 +282,22 @@ namespace Shredmancer.Room
         {
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             Vector3 swim = PlayerBody.Swim; // drunk, dizzy or out of breath
-            eyes.localRotation = Quaternion.Euler(pitch + headPitch + swim.x, headYaw + swim.y, swim.z);
+            Vector3 tip = transform.InverseTransformDirection(lurch) * 4f; // your head goes along with your feet
+            eyes.localRotation = Quaternion.Euler(pitch + headPitch + swim.x + tip.z, headYaw + swim.y, swim.z - tip.x);
+        }
+
+        // Invisible blocks with one of these names are walls, in every scene. Nothing behind them can be used.
+        // Furniture, fences and counters aren't in here, because you can reach over or around those.
+        static readonly HashSet<string> Walls = new HashSet<string>
+        {
+            "Wall block", "Window block", "Building block", "Front wall", "Door block", "Floor block", "Ceiling block", "Landing block",
+            "Left block", "Right block", "Entrance block", "East block", "West block", "North block", "South block",
+        };
+
+        static void MarkWalls()
+        {
+            foreach (BoxCollider block in FindObjectsByType<BoxCollider>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (Walls.Contains(block.name)) block.gameObject.layer = WallLayer;
         }
 
         // The closest spot along the line of sight, or null. Not through a wall.
@@ -252,13 +309,22 @@ namespace Shredmancer.Room
             {
                 if (spot == null || !spot.isActiveAndEnabled) continue;
                 float distance = spot.DistanceAlong(eyes.position, eyes.forward, reach);
-                if (distance > closestDistance) continue;
+                if (distance > closestDistance || BehindWall(spot, distance)) continue;
                 closest = spot;
                 closestDistance = distance;
             }
-            bool behindWall = closest != null && closestDistance > 0f &&
-                Physics.Raycast(eyes.position, eyes.forward, closestDistance, 1 << WallLayer, QueryTriggerInteraction.Ignore);
-            return behindWall ? null : closest;
+            return closest;
+        }
+
+        // The box around a thing on a wall can stick out on the other side, and you can even stand in it there.
+        // So it's not enough that the box comes first: the middle of it has to be on your side as well.
+        bool BehindWall(RoomSpot spot, float distance)
+        {
+            if (!Physics.Raycast(eyes.position, eyes.forward, out RaycastHit wall, reach, 1 << WallLayer, QueryTriggerInteraction.Ignore)) return false;
+            if (wall.distance < distance) return true;
+            Vector3 middle = spot.MiddleAt(eyes.position.y);
+            if (!Physics.Linecast(eyes.position, middle, out wall, 1 << WallLayer, QueryTriggerInteraction.Ignore)) return false;
+            return (wall.collider.ClosestPoint(middle) - middle).sqrMagnitude > 0.0001f; // a door is in the wall itself, and that's fine
         }
 
         void GrabMouse()

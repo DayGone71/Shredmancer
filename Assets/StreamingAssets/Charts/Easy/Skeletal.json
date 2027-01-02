@@ -1,0 +1,35 @@
+{
+    "version": 1,
+    "riff": "Skeletal",
+    "level": "Easy",
+    "imported": false,
+    "saved": "2027-01-02 07:02",
+    "tempo": 120,
+    "stepsPerBeat": 4,
+    "beatsPerMeasure": 4,
+    "measures": 4,
+    "rhythm": "",
+    "automatic": "z . . . X . z . z . . . X . C . | z . . . X . . C . z . . D - C - | z . . . X . . C . z . . C . X - | D - C . - C D - C . - C D - X -",
+    "yours": "z . . . X . z . . . . . X . C . | z . . . X . . C . z . . D - C - | z . . . X . . C . z . . C . X - | D - C . - . D - C . - . D - X -",
+    "changes": [
+        "measure 1, beat 3 (E2): open on Z's row taken away, comes along with the key before it",
+        "measure 4, beat 2.25 (G#2): C taken away, comes along with the key before it",
+        "measure 4, beat 3.75 (G#2): C taken away, comes along with the key before it"
+    ],
+    "tuning": [
+        64,
+        59,
+        55,
+        50,
+        45,
+        40
+    ],
+    "tab": [
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - 7 L - - | - - - - - - - - - - - - - - - - | 7 L - - - - 7 L - - - - 7 L L L",
+        "0 0 0 0 3 4 0 0 0 0 0 0 3 4 6 7 | 0 0 0 0 3 4 0 6 7 0 0 0 - - 4 L | 0 0 0 0 3 4 0 6 7 0 0 0 4 0 3 L | - - 4 4 L 4 - - 4 4 L 4 - - 3 L"
+    ]
+}

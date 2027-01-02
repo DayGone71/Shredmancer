@@ -1,15 +1,18 @@
 using Shredmancer.Characters;
+using Shredmancer.Hustle;
 using Shredmancer.Room;
+using Shredmancer.Story;
 using Shredmancer.Talk;
 using UnityEngine;
 
 namespace Shredmancer.Store
 {
-    // Sammie Rockbottom, behind the counter at Jubilation. What she says is in StreamingAssets/Talk/Sammie.txt.
+    // Sammie Rockbottom, behind the counter at Jubilation, and in the evening at Sledge's unit if you're in the band. What she says is in StreamingAssets/Talk/Sammie.txt.
     // Buying things and finding musicians will start here too, once they exist.
     public class SammieSpot : RoomSpot
     {
         public WindmillBody body;
+        public bool atUnit; // instead of at the counter
 
         const float LooksUpAt = 6f; // metres
         const float MostTurn = 55f, TurnSpeed = 5f;
@@ -49,7 +52,10 @@ namespace Shredmancer.Store
             var guide = new TalkGuide();
             guide.words["cash"] = () => "$" + PlayerSave.Current.cash;
             guide.conditions["met mike"] = () => PlayerSave.Current.metMike;
-            TalkScreen.Open(player, "Sammie", "Sammie Rockbottom", body.transform, guide).Go(isFirstTime ? "hello" : "hello again");
+            guide.conditions["in the band"] = () => MyBand.IsIn;
+            SledgeTalk.OfferPractice(guide);
+            string start = isFirstTime ? "hello" : "hello again";
+            TalkScreen.Open(player, "Sammie", "Sammie Rockbottom", body.transform, guide).Go(atUnit ? start + " at the unit" : start);
         }
     }
 }

@@ -61,7 +61,7 @@ namespace Shredmancer.Room
             player.hud.ShowWallet();
             if (!finishedOne) return;
             DayClock.Pass(DayRules.DuelHours);
-            Bodies.PlayerBody.Tire(Bodies.BodyRules.DuelCosts);
+            using (Bodies.BodyLog.During("A windmill duel")) Bodies.PlayerBody.Tire(Bodies.BodyRules.DuelCosts);
             vargoth.ReactTo(lastResult);
         }
 

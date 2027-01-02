@@ -13,7 +13,11 @@ namespace Shredmancer.Songs
 
         public static List<string> List() => Folder.List();
         public static bool Exists(string name) => Folder.Exists(name);
-        public static void Save(Song song, string name) => Folder.Write(name, SongFile.FromSong(song, name));
+
+        // A song has its riffs in its file, so with an imported one in it, it's private too. See SaveFolder.
+        public static void Save(Song song, string name) => Folder.Write(name, SongFile.FromSong(song, name), HasImported(song));
+        public static bool HasImported(Song song) => song.BlocksInUse().Exists(block => song.GetBlock(block.instrument, block.name).imported);
+
         public static void SaveRecovery(Song song) => Folder.WriteRecovery(RecoveryName, SongFile.FromSong(song, RecoveryName));
         public static void DeleteRecovery() => Folder.DeleteRecovery(RecoveryName);
 
@@ -82,7 +86,6 @@ namespace Shredmancer.Songs
         public static string WhyItDoesNotFit(Riff latest, Riff old)
         {
             if (latest.beatsPerMeasure != old.beatsPerMeasure) return $"in {latest.beatsPerMeasure}/4 instead of {old.beatsPerMeasure}/4";
-            if (latest.stepsPerBeat != old.stepsPerBeat) return "divided into other steps";
             return latest.measures < old.measures ? $"{latest.measures} measure{(latest.measures == 1 ? "" : "s")} instead of {old.measures}" : "";
         }
 

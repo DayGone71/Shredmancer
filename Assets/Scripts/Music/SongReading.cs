@@ -106,7 +106,7 @@ namespace Shredmancer.Music
                     if (note.seconds + note.length <= start + 0.001) continue;
                     plays = true;
                     if (note.seconds < start - 0.001) continue; // still ringing from before
-                    print.Append(note.pitch).Append('@').Append((int)Math.Round((note.beat - measure.beat) * 4)).Append(' ');
+                    print.Append(note.pitch).Append('@').Append(Shredmancer.Tab.Ticks.FromBeats(note.beat - measure.beat)).Append(' ');
                     if (track.instrument == Instruments.Drums)
                     {
                         if (note.pitch == Kick) kicks++;

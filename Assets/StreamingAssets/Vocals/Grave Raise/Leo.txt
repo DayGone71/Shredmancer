@@ -1,0 +1,137 @@
+# Grave Raise, sung by Leo. Made in the Growl Booth.
+# start beat, length in beats, mouth, word
+# booth {"who":"leo","pace":0,"holds":0,"parts":[{"words":"Restless hunger","take":1},{"words":"A sickle moon hung in the night sky\nBeneath the soil slumbered the dead\nSilence was spread over the land like a fog\nThe crunch of leaves shattered the stillness","take":1},{"words":"Grave raise! The restless dead\nReady to crawl out of its buried crib","take":1},{"words":"Standing on top of the grave\nBlack powder on the dirt\nBody trembling, eyes rolling back\nAgain and again","take":1},{"words":"Shakatana, Shakatana, Shiras\nShakatana, Shakatana, Shiras","take":1},{"words":"He raised his hands\nThe hand of another broke the soil","take":1},{"words":"Graaave raaaise","take":1}]}
+40	1	Scream	Restless
+40.5	0.5	Ah	
+41	3.25	Scream	hunger
+42	2.25	Scream	
+
+48	1	Ah	A
+49	1	Scream	sickle
+49.5	0.5	Ah	
+50	1	Ooh	moon
+51	1	Scream	hung
+52	0.5	Talk	in
+52.5	0.5	Ah	the
+53	1	Scream	night
+54	1.5	Scream	sky
+
+56	2	Talk	Beneath
+56.5	1.5	Scream	
+58	1	Ah	the
+59	1	Ooh	soil
+60	1	Scream	slumbered
+60.5	0.5	Talk	
+61	1	Ah	the
+62	1.5	Scream	dead
+
+64	1	Scream	Silence
+64.5	0.5	Ah	
+65	1	Ah	was
+66	0.5	Scream	spread
+66.5	1	Ooh	over
+67	0.5	Talk	
+67.5	0.5	Ah	the
+68	0.5	Scream	land
+68.5	1	Scream	like
+69.5	0.5	Ah	a
+70	1.5	Scream	fog
+
+72	1	Ah	The
+73	1	Scream	crunch
+74	0.5	Ah	of
+74.5	1.5	Scream	leaves
+76	1	Scream	shattered
+76.5	0.5	Talk	
+77	0.5	Ah	the
+77.5	2	Scream	stillness
+78	1.5	Scream	
+
+80	1	Scream	Grave
+81	1.75	Scream	raise
+83	1	Ah	The
+84	1	Scream	restless
+84.5	0.5	Ah	
+85	2.25	Scream	dead
+
+88	1	Scream	Ready
+88.5	0.5	Talk	
+89	1	Ooh	to
+90	1	Ooh	crawl
+91	1	Scream	out
+92	0.5	Ah	of
+92.5	0.5	Talk	its
+93	1	Scream	buried
+93.5	0.5	Talk	
+94	1.5	Scream	crib
+
+96	0.5	Scream	Standing
+96.25	0.25	Talk	
+96.5	0.25	Ah	on
+96.75	0.75	Scream	top
+97.5	0.25	Ah	of
+97.75	0.25	Ah	the
+98	1.5	Scream	grave
+
+100	0.5	Scream	Black
+100.5	1	Scream	powder
+101	0.5	Talk	
+101.5	0.25	Ah	on
+101.75	0.25	Ah	the
+102	1.5	Scream	dirt
+
+104	0.5	Scream	Body
+104.25	0.25	Talk	
+104.5	1.25	Scream	trembling
+104.75	0.25	Ah	
+105	0.75	Talk	
+106	0.5	Scream	eyes
+106.5	0.5	Ooh	rolling
+106.75	0.25	Talk	
+107	0.5	Scream	back
+
+108	1	Ah	Again
+108.5	0.5	Scream	
+109	0.5	Ah	and
+109.5	2	Ah	again
+110	1.5	Scream	
+
+112	2.5	Ah	Shakatana
+112.5	0.5	Ah	
+113	0.5	Scream	
+113.5	1	Ah	
+115	2.25	Ah	Shakatana
+115.5	0.5	Ah	
+116	0.5	Scream	
+116.5	0.75	Ah	
+117.5	2	Talk	Shiras
+118	1.5	Scream	
+
+120	2.75	Ah	Shakatana
+120.5	0.5	Ah	
+121	1	Scream	
+122	0.75	Ah	
+123	2.25	Ah	Shakatana
+123.5	0.5	Ah	
+124	0.5	Scream	
+124.5	0.75	Ah	
+125.5	2	Talk	Shiras
+126	1.5	Scream	
+
+128	1	Talk	He
+129	1	Scream	raised
+130	1	Talk	his
+131	2.25	Scream	hands
+
+136	1	Ah	The
+137	1	Scream	hand
+138	0.5	Ah	of
+138.5	1.5	Ah	another
+139	0.5	Scream	
+139.5	0.5	Talk	
+140	1	Ooh	broke
+141	1	Ah	the
+142	1.5	Ooh	soil
+
+144	4	Scream	Grave
+148	3.5	Scream	raise

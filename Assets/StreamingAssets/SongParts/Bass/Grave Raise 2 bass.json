@@ -1,0 +1,26 @@
+{
+    "version": 1,
+    "name": "Grave Raise 2 bass",
+    "instrument": "Bass",
+    "genre": "",
+    "amp": false,
+    "imported": false,
+    "tempo": 85,
+    "stepsPerBeat": 4,
+    "beatsPerMeasure": 4,
+    "measures": 2,
+    "frets": 24,
+    "rhythm": "",
+    "tuning": [
+        43,
+        38,
+        33,
+        28
+    ],
+    "strings": [
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - 2 L 2 L - - - - | - - - - - - - - - - - - - - - -",
+        "0 L L L L L L L - - - - - - - - | 0 L 1 L 4 L 0 L 1 L 4 L 3 L 1 L"
+    ]
+}

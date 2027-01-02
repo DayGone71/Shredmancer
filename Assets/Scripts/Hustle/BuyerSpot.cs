@@ -57,7 +57,10 @@ namespace Shredmancer.Hustle
             guide.actions["sell one"] = () => Sell(1);
             guide.actions["sell all"] = () => Sell(Pockets.CanSell(who));
             talk = TalkScreen.Open(player, who.file, who.name, body.transform, guide);
-            talk.Go(Pockets.Meet(who.id) ? "hello" : "hello again");
+            bool firstTime = Pockets.Meet(who.id);
+            string start = firstTime ? "hello" : "hello again";
+            if (who.id == "sledge") start = SledgeTalk.Prepare(guide, part => talk.Go(part), firstTime, Marker == SledgeTalk.Unit);
+            talk.Go(start);
 
             void Sell(int count)
             {

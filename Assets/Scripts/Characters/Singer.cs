@@ -15,6 +15,9 @@ namespace Shredmancer.Characters
         public float headbang = 9f;
         public int beatsPerNod = 1;
 
+        // What the mouth does right now, from somebody who knows the words. Null: the song below.
+        public MouthShape? Singing { get; set; }
+
         // In the head's own space, where the ball is 1 across.
         static readonly Vector3 Mouth = new Vector3(0f, -0.17f, 0.47f);
 
@@ -42,7 +45,7 @@ namespace Shredmancer.Characters
             PoseBody(beat, groove);
             if (mouth != null)
             {
-                MouthShape shape = groove < 0.5f ? MouthShape.Rest : Song[Mathf.FloorToInt(Mathf.Repeat(beat * 2f, Song.Length)) % Song.Length];
+                MouthShape shape = Singing ?? (groove < 0.5f ? MouthShape.Rest : Song[Mathf.FloorToInt(Mathf.Repeat(beat * 2f, Song.Length)) % Song.Length]);
                 if (mouth.shape != shape) mouth.Show(shape);
             }
             float pump = Mathf.Abs(Mathf.Sin(beat * Mathf.PI)) * groove;

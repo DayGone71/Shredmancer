@@ -53,6 +53,9 @@ namespace Shredmancer.Days
         float hintLeft;
         float sinceTap = DoubleTap;
         bool hurrying; // T is held
+        bool routinesBehind; // somebody still has to come or go, once you look away
+        float untilMovers;   // seconds, until the next look at who has to be somewhere else
+        int racedAt = -10; // the frame
 
         TMP_Text timeText, dayText;
         Image curtain;
@@ -72,6 +75,12 @@ namespace Shredmancer.Days
 
         // For things you learn from: they go faster when you're rested.
         public static float Effort(float hours) => hours * (IsRested ? DayRules.RestedPractice : IsTired ? DayRules.TiredPractice : 1f);
+
+        // How many times as fast as normal people walk, so they keep up while you hold T or wait.
+        public static float Pace => clock != null && (clock.hurrying || clock.racing && clock.waiting) ? DayRules.HoldSpeed : 1f;
+
+        // Time is flying, or it was a moment ago: be where you should be at this hour, without walking there.
+        public static bool Raced => clock != null && (clock.racing || Time.frameCount - clock.racedAt <= 1);
 
         // You've done something that takes this long. The clock races ahead to catch up.
         public static void Pass(float hours)
@@ -137,6 +146,7 @@ namespace Shredmancer.Days
             band = FindFirstObjectByType<BandShow>();
             routines = null;
             justArrived = true;
+            routinesBehind = false;
             hintLeft = HintSeconds;
             BedSpot.Hang(scene.name);
             SkyOverTime.Hang(scene.name);
@@ -170,6 +180,12 @@ namespace Shredmancer.Days
         }
 
         // For the notepad of other places too: time flies until it's that hour.
+        // Whoever should be here by now is, even if you've been looking at the place they come to. Nobody leaves.
+        public static void LetThemIn()
+        {
+            if (clock != null) clock.routines?.Follow(Hour, null, true, true);
+        }
+
         public static void WaitUntil(float hour) => clock.JumpTo(hour);
 
         void JumpTo(float hour) => Race(DayRules.Next(Now, hour), true);
@@ -201,6 +217,13 @@ namespace Shredmancer.Days
             else if (!stopped && TimeGoesBy)
                 PlayerSave.Current.time += Time.deltaTime / 60f / MinutesPerHour * (hurrying ? DayRules.HoldSpeed : 1f);
 
+            if (hurrying) routinesBehind = true;
+            if (routinesBehind && IsWalking && !racing && TalkScreen.Current == null && routines != null) routinesBehind = !routines.Follow(Hour, player.eyes);
+            if ((untilMovers -= Time.deltaTime) <= 0f && IsWalking && !racing && TalkScreen.Current == null)
+            {
+                untilMovers = 0.5f;
+                routines?.Follow(Hour, player.eyes, true);
+            }
             if ((int)Now != savedHour && !racing) Save();
             if (hintLeft > 0f && IsWalking) hintLeft -= Time.deltaTime;
             Show();
@@ -214,9 +237,9 @@ namespace Shredmancer.Days
         }
 
         bool IsWalking => player != null && player.isActiveAndEnabled && !player.hud.Panel.IsOpen;
-        bool IsPlaying => band != null && band.Playing || Busking.IsPlaying;
+        bool IsPlaying => band != null && band.Playing || Busking.IsPlaying || BandPractice.IsPlaying;
         bool TimeGoesBy => LivePerformance.Eyes != null ? IsPlaying : IsWalking && TalkScreen.Current == null;
-        float MinutesPerHour => IsPlaying ? DayRules.NightMinutesPerHour : DayRules.MinutesPerHour(Hour); // music never gets rushed
+        float MinutesPerHour => IsPlaying || Openings.IsShowTime(arrivedIn.name) ? DayRules.ShowMinutesPerHour : DayRules.DayMinutesPerHour; // music never gets rushed
 
         void Save()
         {
@@ -245,6 +268,7 @@ namespace Shredmancer.Days
         void KeepRacing()
         {
             raceAge += Time.deltaTime;
+            racedAt = Time.frameCount;
             float share = Mathf.Clamp01(raceAge / raceSeconds);
             PlayerSave.Current.time = raceFrom + (raceTo - raceFrom) * Mathf.SmoothStep(0f, 1f, share);
             if (waiting && TalkScreen.Current == null) routines?.Follow(Hour);
@@ -254,6 +278,7 @@ namespace Shredmancer.Days
         void StopRace(bool atTheEnd = false)
         {
             if (!racing) return;
+            racedAt = Time.frameCount;
             if (atTheEnd) PlayerSave.Current.time = raceTo;
             if (waiting && TalkScreen.Current == null) routines?.Follow(Hour);
             racing = waiting = false;
@@ -279,7 +304,7 @@ namespace Shredmancer.Days
                 if (!DayRules.Between(Hour, place.from, place.to)) yield return (place.name + " opens", DayRules.Next(Now, place.from));
             foreach (Routines.Person person in Routines.All)
             foreach (Routines.Stop stop in person.stops)
-                if (stop.wait != null && !DayRules.Between(Hour, stop.from, stop.to)) yield return (stop.wait, DayRules.Next(Now, stop.from));
+                if (stop.wait != null && stop.Counts && !DayRules.Between(Hour, stop.from, stop.to)) yield return (stop.wait, DayRules.Next(Now, stop.from));
             bool isDay = DayRules.Between(Hour, DayRules.Sunrise, DayRules.Sunset);
             yield return isDay ? ("sunset", DayRules.Next(Now, DayRules.Sunset)) : ("sunrise", DayRules.Next(Now, DayRules.Sunrise));
         }

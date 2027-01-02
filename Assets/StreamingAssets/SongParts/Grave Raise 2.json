@@ -1,0 +1,30 @@
+{
+    "version": 1,
+    "name": "Grave Raise 2",
+    "instrument": "Guitar",
+    "genre": "",
+    "amp": true,
+    "imported": false,
+    "tempo": 85,
+    "stepsPerBeat": 4,
+    "beatsPerMeasure": 4,
+    "measures": 2,
+    "frets": 24,
+    "rhythm": "",
+    "tuning": [
+        64,
+        59,
+        55,
+        50,
+        45,
+        40
+    ],
+    "strings": [
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - - - - - - - - - | - - - - - - - - - - - - - - - -",
+        "- - - - - - - - 7 L 7 L - - - - | - - - - - - - - - - - - - - - -",
+        "0 L L L L L L L 7 L 7 L - - - - | 0 L 1 L 4 L 0 L 1 L 4 L 3 L 1 L"
+    ]
+}

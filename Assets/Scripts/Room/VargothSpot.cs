@@ -1,5 +1,5 @@
 using Shredmancer.Characters;
-using Shredmancer.Music;
+using Shredmancer.Story;
 using Shredmancer.Talk;
 using Shredmancer.Windmill;
 using UnityEngine;
@@ -43,7 +43,7 @@ namespace Shredmancer.Room
 
         DrumTalk drums;
 
-        void Start() => prompt = "talk to " + Bandmate.Vargoth.name;
+        void Start() => prompt = "talk to " + Music.Bandmate.Vargoth.name;
 
         public override void Use(RoomPlayer player)
         {
@@ -52,10 +52,13 @@ namespace Shredmancer.Room
             TalkScreen talk = null;
             var guide = new TalkGuide();
             guide.actions["duel"] = () => talk.Close(() => player.hud.Panel.AskWhichRiff(PlayerSave.Current.lastRiff, duel.Begin, WindmillGame.MetronomeOnly));
-            guide.actions["drums"] = () => drums.Begin(talk, player, Bandmate.Vargoth);
+            guide.actions["drums"] = () => drums.Begin(talk, player, Music.Bandmate.Vargoth);
+            guide.conditions["at home"] = () => true;
+            guide.words["candle"] = () => "candle";
             guide.words["riff"] = () => drums.RiffName;
             guide.words["part"] = () => drums.KeptName;
-            talk = TalkScreen.Open(player, "Vargoth", Bandmate.Vargoth.name, body.transform, guide);
+            Recruiting.Prepare(guide, Story.Bandmate.Find("vargoth"), part => talk.Go(part));
+            talk = TalkScreen.Open(player, "Vargoth", Music.Bandmate.Vargoth.name, body.transform, guide);
             talk.Go("menu");
         }
     }

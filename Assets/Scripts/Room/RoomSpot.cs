@@ -33,6 +33,13 @@ namespace Shredmancer.Room
             return float.PositiveInfinity;
         }
 
+        // The middle of the box, as close to this height as the box goes.
+        public Vector3 MiddleAt(float height)
+        {
+            Bounds box = Box;
+            return new Vector3(box.center.x, Mathf.Clamp(height, box.min.y, box.max.y), box.center.z);
+        }
+
         void OnDrawGizmosSelected()
         {
             Gizmos.color = new Color(1f, 0.55f, 0.1f);

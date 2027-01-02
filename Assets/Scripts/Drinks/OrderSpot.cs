@@ -3,8 +3,10 @@ using Shredmancer.Characters;
 using Shredmancer.Hustle;
 using Shredmancer.Pit;
 using Shredmancer.Room;
+using Shredmancer.Story;
 using Shredmancer.Talk;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Shredmancer.Drinks
 {
@@ -27,10 +29,19 @@ namespace Shredmancer.Drinks
             foreach (DrinkRules.Counter counter in DrinkRules.Counters)
             {
                 if (counter.scene != scene) continue;
-                GameObject on = GameObject.Find(counter.on);
-                if (on != null) Make(counter, on.transform);
+                Transform on = FindIn(scene, counter.on);
+                if (on != null) Make(counter, on);
                 else Debug.LogWarning($"[Drinks] {scene} has no object called \"{counter.on}\", so nobody sells drinks there.");
             }
+        }
+
+        // Only in the scene itself. The loading screen is still up now, and it has something called "Bar" too.
+        static Transform FindIn(string scene, string name)
+        {
+            foreach (GameObject root in SceneManager.GetSceneByName(scene).GetRootGameObjects())
+            foreach (Transform thing in root.GetComponentsInChildren<Transform>())
+                if (thing.name == name) return thing;
+            return null;
         }
 
         static void Make(DrinkRules.Counter counter, Transform on)
@@ -107,6 +118,8 @@ namespace Shredmancer.Drinks
                 player.hud.ShowWallet();
                 talk.Go("round");
             };
+            Bandmate musician = System.Array.Find(Bandmate.CanJoin, one => one.talk == counter.file);
+            if (musician != null) Recruiting.Prepare(guide, musician, part => talk.Go(part));
             talk = TalkScreen.Open(player, counter.file, counter.name, body != null ? body.transform : null, guide);
             talk.Go(Meet() ? "hello" : "hello again");
 
@@ -114,8 +127,18 @@ namespace Shredmancer.Drinks
             {
                 if (!Drinking.Buy(drink)) return;
                 player.hud.ShowWallet();
-                if (Drinking.TooMuch) talk.Go("last one", () => talk.Close(() => Blackout.Begin(player)));
-                else talk.Go(drink.id, () => talk.Go(drink.buzz > 0f && PlayerBody.State.buzz >= DrinkRules.WarnedAt ? "careful" : "menu"));
+                // It's in your hand while they say something about it. Then you drink it.
+                bool lastOne = drink.buzz > 0f && Drinking.WouldBeTooMuch(drink);
+                DrinkInHand hand = DrinkInHand.Take(drink);
+                talk.Go(lastOne ? "last one" : drink.id, () =>
+                {
+                    talk.Hide();
+                    hand.Sip(() =>
+                    {
+                        if (Drinking.TooMuch) talk.Close(() => Blackout.Begin(player));
+                        else talk.Go(drink.buzz > 0f && PlayerBody.State.buzz >= DrinkRules.WarnedAt ? "careful" : "menu");
+                    });
+                });
             }
         }
 

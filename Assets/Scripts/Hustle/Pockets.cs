@@ -112,6 +112,12 @@ namespace Shredmancer.Hustle
             PlayerSave.Current.Save();
         }
 
+        public static void Forget(string who)
+        {
+            State.dealings.RemoveAll(one => one.with == who);
+            PlayerSave.Current.Save();
+        }
+
         public static void ForgetEverything()
         {
             PlayerSave.Current.hustle = new HustleState();

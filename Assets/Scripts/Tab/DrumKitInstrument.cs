@@ -70,7 +70,7 @@ namespace Shredmancer.Tab
         // How much is left after each sample, to be down to a thousandth after this many seconds.
         float Fade(float seconds) => seconds <= 0f ? 0f : (float)Math.Pow(0.001, 1.0 / (sampleRate * (double)seconds));
 
-        public void Pluck(int stringIndex, int midiPitch)
+        public void Pluck(int stringIndex, int midiPitch, bool palmMuted = false)
         {
             foreach (Drum drum in drums)
             {

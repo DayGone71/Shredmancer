@@ -15,7 +15,7 @@ namespace Shredmancer.Lessons
         public string[] tab;  // thinnest string first, one 16th per sign, like the riff files
 
         // The keys are worked out like for any riff, unless StreamingAssets/Charts has a chart with this name.
-        public string ChartName => "Mike's lesson, " + id;
+        public string ChartName => Shredmancer.Playing.ChartBook.LessonCharts + id;
 
         public Riff ToRiff() => new SongPart
         {

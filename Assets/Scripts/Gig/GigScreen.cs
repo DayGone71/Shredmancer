@@ -17,7 +17,7 @@ namespace Shredmancer.Gig
     public class GigScreen
     {
         const float Width = 1800f, Margin = 60f, Bottom = 1062f;
-        const float TabScale = 0.8f, SeeThrough = 0.82f;
+        const float TabScale = 0.8f, SeeThrough = 0.82f, WordsHeight = 60f;
 
         readonly GameObject canvas, plate;
         readonly List<KeyButton> buttons = new List<KeyButton>();
@@ -25,14 +25,16 @@ namespace Shredmancer.Gig
         readonly Image tabBack, roomBar;
         readonly NoteFeed feed;
         readonly TabSheet tab;
-        readonly KeyButton level, guitar, view, hands;
+        readonly KeyButton level, guitar, view, hands, click;
         readonly GameObject choices, room;
-        readonly TMP_Text title, message, verdict, why, stats, countIn, roomText;
+        readonly TMP_Text title, message, verdict, why, stats, countIn, roomText, words;
         PlayPiece piece;
+        TabView wantedView;
+        bool tabAllowed; // see TabSheet.Wanted
         float verdictLeft;
 
         // What the buttons do. They only work while Choosing.
-        public GigScreen(Transform parent, System.Action play, System.Action nextLevel, System.Action nextGuitar, System.Action nextView, System.Action switchHands)
+        public GigScreen(Transform parent, System.Action play, System.Action nextLevel, System.Action nextGuitar, System.Action nextView, System.Action switchHands, System.Action switchClick = null)
         {
             canvas = new GameObject("Gig Screen", typeof(Canvas), typeof(CanvasScaler));
             canvas.transform.SetParent(parent, false);
@@ -65,25 +67,36 @@ namespace Shredmancer.Gig
             Draw.NewImage("Room Back", room.transform, 0f, 36f, 400f, 12f, new Color(0f, 0f, 0f, 0.55f));
             roomBar = Draw.NewImage("Room Bar", room.transform, 0f, 36f, 400f, 12f, Draw.Orange);
 
+            words = Draw.ShrinkToFit(Draw.NewText("Words", root, Margin, 0f, Width, WordsHeight, 44f, TextAlignmentOptions.Center), 24f);
+            words.color = Draw.Bone;
+
             plate = Draw.NewImage("Plate", root, 410f, 80f, 1100f, 420f, new Color(0.05f, 0.04f, 0.05f, 0.86f)).gameObject;
             title = Draw.ShrinkToFit(Draw.NewText("Title", plate.transform, 30f, 14f, 1040f, 80f, 60f, TextAlignmentOptions.Center), 24f);
             title.color = Draw.Orange;
             message = Draw.NewText("Message", plate.transform, 30f, 100f, 1040f, 214f, 28f, TextAlignmentOptions.Center);
             message.color = Draw.Bone;
             choices = Draw.NewRect("Choices", plate.transform, 0f, 324f, 1100f, 80f).gameObject;
-            var group = new ButtonGroup(choices.transform, buttons, 30f, 0f, 1040f, 5, 1, "BEFORE YOU GO ON");
+            var group = new ButtonGroup(choices.transform, buttons, 30f, 0f, 1040f, switchClick == null ? 5 : 6, 1, "BEFORE YOU GO ON");
             group.Add(Key.Space, "Space", "Play", play).SetOn(true);
             level = group.Add(Key.D, "D", "", nextLevel);
             guitar = group.Add(Key.P, "P", "", nextGuitar);
             view = group.Add(Key.T, "T", "", nextView);
             hands = group.Add(Key.A, "A", "", switchHands);
+            if (switchClick != null) click = group.Add(Key.M, "M", "", switchClick);
             canvas.SetActive(false);
         }
+
+        // Which key you're fretting on a row, see NoteFeed.
+        public System.Func<int, int> Fretted { set => feed.Fretted = value; }
 
         public void Open() => canvas.SetActive(true);
         public void Close() => canvas.SetActive(false);
 
-        public void HandleKeys(Keyboard kb) => KeyButton.HandleKeys(kb, buttons);
+        public void HandleKeys(Keyboard kb)
+        {
+            if (piece != null && tabAllowed != TabSheet.Wanted) Arrange();
+            KeyButton.HandleKeys(kb, buttons);
+        }
 
         // ---------- Before and after ----------
 
@@ -92,7 +105,7 @@ namespace Shredmancer.Gig
             plate.SetActive(true);
             title.text = name;
             message.text = text;
-            verdict.text = why.text = countIn.text = stats.text = "";
+            verdict.text = why.text = countIn.text = stats.text = words.text = "";
             room.SetActive(false);
         }
 
@@ -101,9 +114,18 @@ namespace Shredmancer.Gig
             level.SetLabel(playLevel.ToString());
             guitar.SetLabel(guitarName);
             guitar.SetUsable(moreGuitars);
-            view.SetLabel(tabView == TabView.Both ? "Keys and tab" : tabView == TabView.KeysOnly ? "Keys only" : "Tab only");
+            wantedView = tabView;
+            ShowView();
             hands.SetLabel(byThemselves ? "Autopilot" : "By hand");
             hands.SetOn(byThemselves);
+        }
+
+        // Only where there's a metronome.
+        public void ShowClick(bool on, bool usable)
+        {
+            click.SetLabel(on ? "Metronome" : "No click");
+            click.SetOn(on);
+            click.SetUsable(usable);
         }
 
         public void Load(PlayPiece newPiece, TabView tabView)
@@ -113,13 +135,28 @@ namespace Shredmancer.Gig
             feed.HideSpareLanes();
             tab.Load(piece);
             feed.Show(-1.0);
+            wantedView = tabView;
+            Arrange();
+        }
 
-            bool showFeed = tabView != TabView.TabOnly, showTab = tabView != TabView.KeysOnly;
+        // Without tablature there's nothing to choose. It's turned on in the menu.
+        void ShowView()
+        {
+            view.SetLabel(!TabSheet.Wanted ? "No tab" : wantedView == TabView.Both ? "Keys and tab" : wantedView == TabView.KeysOnly ? "Keys only" : "Tab only");
+            view.SetUsable(TabSheet.Wanted);
+        }
+
+        void Arrange()
+        {
+            tabAllowed = TabSheet.Wanted;
+            ShowView();
+            bool showFeed = !tabAllowed || wantedView != TabView.TabOnly, showTab = tabAllowed && wantedView != TabView.KeysOnly;
             feedPlace.gameObject.SetActive(showFeed);
             tabPlace.gameObject.SetActive(showTab);
             float y = Bottom;
             if (showFeed) feedPlace.anchoredPosition = new Vector2(Margin, -(y -= feed.ShownHeight));
-            if (showTab) tabPlace.anchoredPosition = new Vector2(Margin, -(y - TabSheet.Height * TabScale - (showFeed ? 6f : 0f)));
+            if (showTab) tabPlace.anchoredPosition = new Vector2(Margin, -(y -= TabSheet.Height * TabScale + (showFeed ? 6f : 0f)));
+            words.rectTransform.anchoredPosition = new Vector2(Margin, -(y - WordsHeight - 10f));
         }
 
         // ---------- While you play ----------
@@ -133,8 +170,9 @@ namespace Shredmancer.Gig
 
         public void Follow(double now)
         {
+            if (tabAllowed != TabSheet.Wanted) Arrange();
             PieceMeasure first = piece.measures[0];
-            int beatsLeft = Mathf.CeilToInt((float)(-now * first.beats / (first.steps * first.secondsPerStep)));
+            int beatsLeft = Mathf.CeilToInt((float)(-now / first.secondsPerBeat));
             countIn.text = beatsLeft > 0 ? Mathf.Min(beatsLeft, Metronome.CountInBeats).ToString() : "";
             if (tabPlace.gameObject.activeSelf) tab.Follow(System.Math.Max(0.0, System.Math.Min(now, piece.length - 0.001)));
             if (feedPlace.gameObject.activeSelf) feed.Show(now);
@@ -155,6 +193,12 @@ namespace Shredmancer.Gig
         {
             why.text = text;
             verdictLeft = 1.2f;
+        }
+
+        // What the singer sings, above the tab.
+        public void ShowWords(string line)
+        {
+            if (words.text != line) words.text = line;
         }
 
         public void ShowStats(StrumJudge you) =>

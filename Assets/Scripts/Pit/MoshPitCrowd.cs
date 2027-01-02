@@ -103,7 +103,23 @@ namespace Shredmancer.Pit
         }
 
         // They've reached the door.
-        public void Gone(PitMosher person) => atTheDoor.Add(person);
+        public void Gone(PitMosher person)
+        {
+            if (!atTheDoor.Contains(person)) atTheDoor.Add(person);
+        }
+
+        // Nobody comes or goes while you're looking at the door from nearby: it doesn't open, so they'd pop in and out.
+        const float DoorWatchedFrom = 12f; // metres
+        bool DoorWatched
+        {
+            get
+            {
+                if (SeenFromStage || player.OnStage) return false;
+                Transform eyes = player.Eyes;
+                Vector3 way = door + Vector3.up - eyes.position;
+                return way.magnitude < 2f || way.magnitude < DoorWatchedFrom && Vector3.Angle(eyes.forward, way) < 60f;
+            }
+        }
 
         void FindTheDoor()
         {
@@ -136,6 +152,7 @@ namespace Shredmancer.Pit
 
         void ComeAndGo()
         {
+            if (atTheDoor.Count == 0 && OnTheWay == 0 || DoorWatched) return;
             foreach (PitMosher person in atTheDoor) TakeOut(person);
             atTheDoor.Clear();
 

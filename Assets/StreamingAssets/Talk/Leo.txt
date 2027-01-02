@@ -1,7 +1,10 @@
 # What Leo Pitt says on the bridge. His name is dDd's, and so is who he is. Change anything you like, it's read again every time.
 # How it works is explained at the top of Scripts/Talk/TalkScript.cs.
 # {tip}, {cash} and {next} are filled in by the game. "!tip" is what the game does. After that it goes on with "tipped".
-# He sings, and later he can be asked to join the band. None of that is in here yet.
+# Once you're in Sledge's band you can ask him to sing in it.
+#
+# Joining the band: "!join" makes it so, and goes on with "joined". {unit from} and {unit to} are the hours at Sledge's unit.
+# "!practice" ends the conversation, and then you pick a song. [can join], [in the band] and [somebody else] are in Scripts/Story/Recruiting.cs.
 #
 # Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
 # Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
@@ -32,6 +35,8 @@ Speak.
 > What's with the crown? -> crown
 # CLAUDE WROTE THIS:
 > What's that stone? -> stone
+# CLAUDE WROTE THIS:
+> [can join] My band needs a voice. -> band
 # CLAUDE WROTE THIS:
 > I'll let you play. -> bye
 
@@ -68,3 +73,58 @@ I don't play facing away from it. I tried once.
 # CLAUDE WROTE THIS:
 Go on, then. Walk like somebody's watching.
 -> end
+
+== band
+# CLAUDE WROTE THIS:
+Everybody needs a voice. Most of them already have one and waste it.
+# CLAUDE WROTE THIS:
+What does this band sound like?
+# CLAUDE WROTE THIS:
+> [not somebody else] Loud. Sing with us. -> band answer
+# CLAUDE WROTE THIS:
+> [somebody else] Loud. Sing instead of {somebody else}. -> swap
+# CLAUDE WROTE THIS:
+> Never mind. -> menu
+
+== swap
+# CLAUDE WROTE THIS:
+So there is a throne, and somebody is on it. You are sure about this?
+# CLAUDE WROTE THIS:
+> You sing from now on. -> !join
+# CLAUDE WROTE THIS:
+> No, leave it. -> menu
+
+== band answer
+# CLAUDE WROTE THIS:
+Loud is a start. I have a voice I do not use up here. It scares the ducks.
+# CLAUDE WROTE THIS:
+> Then use it with us. -> !join
+# CLAUDE WROTE THIS:
+> Let me think. -> menu
+
+== joined
+# CLAUDE WROTE THIS:
+Then I will come down from my bridge. In the evening. The mornings belong to the ducks.
+# CLAUDE WROTE THIS:
+Sledge's unit, {unit from} to {unit to}. I walk slowly, so that people can look.
+-> menu
+
+== hello at the unit
+# CLAUDE WROTE THIS:
+A roof. I had forgotten about those.
+-> unit menu
+
+== unit menu
+# CLAUDE WROTE THIS:
+Speak.
+# CLAUDE WROTE THIS:
+> [can practice] Let's play something. -> !practice
+# CLAUDE WROTE THIS:
+> Who's watching the bridge? -> bridge
+# CLAUDE WROTE THIS:
+> Later. -> end
+
+== bridge
+# CLAUDE WROTE THIS:
+It is a bridge. It watches itself.
+-> unit menu

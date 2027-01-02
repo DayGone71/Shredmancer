@@ -241,7 +241,6 @@ namespace Shredmancer.Songs
         public string Place(int track, int measure, string name, Riff riff)
         {
             SongSection section = sections[SectionAt(measure, out int inside)];
-            if (riff.stepsPerBeat != SongTimeline.StepsPerBeat) return $"\"{name}\" isn't written in 16ths.";
             if (section.IsEmpty)
             {
                 section.beatsPerMeasure = riff.beatsPerMeasure;

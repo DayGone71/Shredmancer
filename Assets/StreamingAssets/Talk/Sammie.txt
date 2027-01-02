@@ -1,6 +1,6 @@
-# What Sammie Rockbottom says at the counter of Jubilation. Change anything you like, it's read again every time.
+# What Sammie Rockbottom says at the counter of Jubilation, and at Sledge's unit once you're in the band. Change anything you like, it's read again every time.
 # How it works is explained at the top of Scripts/Talk/TalkScript.cs.
-# {cash} is filled in by the game.
+# {cash} is filled in by the game. "!practice" ends the conversation, and then you pick a song to play together.
 #
 # All of this is a first draft by Claude. None of it is canon.
 #
@@ -102,7 +102,9 @@ Everything. A bit too well, for a shop.
 # CLAUDE WROTE THIS:
 Give me anything with strings, or a microphone, or a bucket. I don't care which end of the band I'm on.
 # CLAUDE WROTE THIS:
-> Want to join mine? -> join
+> [not in the band] Want to join mine? -> join
+# CLAUDE WROTE THIS:
+> [in the band] So, Sledge's band. -> same band
 # CLAUDE WROTE THIS:
 > Good to know. -> menu
 
@@ -110,6 +112,43 @@ Give me anything with strings, or a microphone, or a bucket. I don't care which 
 # CLAUDE WROTE THIS:
 Ask me again when you've got one. I mean it. Ask me again.
 -> menu
+
+== same band
+# CLAUDE WROTE THIS:
+Somebody has to know where the one is. I'm at the unit when I've locked up here. Half past five, give or take a customer.
+-> menu
+
+== hello at the unit
+# CLAUDE WROTE THIS:
+You're the new guitar. I'm Sammie. I sell strings by day and break them by night.
+-> unit menu
+
+== hello again at the unit
+# CLAUDE WROTE THIS:
+There you are. I'm tuned. He isn't.
+-> unit menu
+
+== unit menu
+# CLAUDE WROTE THIS:
+What's up?
+# CLAUDE WROTE THIS:
+> [can practice] Let's play something. -> !practice
+# CLAUDE WROTE THIS:
+> You play bass? -> bass
+# CLAUDE WROTE THIS:
+> Who's on drums? -> nobody
+# CLAUDE WROTE THIS:
+> Later. -> end
+
+== bass
+# CLAUDE WROTE THIS:
+Here I do. Nobody else wanted it, and it's the only thing in this room louder than him.
+-> unit menu
+
+== nobody
+# CLAUDE WROTE THIS:
+Listen to the kit. That's them.
+-> unit menu
 
 == looking
 # CLAUDE WROTE THIS:

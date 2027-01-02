@@ -50,7 +50,7 @@ namespace Shredmancer.Controls
             Vector2 place = NextPlace();
             Keep(KeyButton.Create(rect, place.x, place.y, Side, ButtonHeight, downCap, null, () => turn(-1)), down, otherDown);
             Keep(KeyButton.Create(rect, place.x + columnWidth - Side, place.y, Side, ButtonHeight, upCap, null, () => turn(1)), up, otherUp);
-            TMP_Text text = Draw.NewText("Dial", rect, place.x + Side, place.y, columnWidth - 2f * Side, ButtonHeight - 3f, 19f, TextAlignmentOptions.Center);
+            TMP_Text text = Draw.ShrinkToFit(Draw.NewText("Dial", rect, place.x + Side + 2f, place.y, columnWidth - 2f * Side - 4f, ButtonHeight - 3f, 19f, TextAlignmentOptions.Center), 12f);
             text.color = Draw.Bone;
             return text;
         }

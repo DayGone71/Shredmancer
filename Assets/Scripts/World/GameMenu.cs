@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Shredmancer.Characters;
 using Shredmancer.Pit;
+using Shredmancer.Playing;
 using Shredmancer.Room;
 using Shredmancer.Songs;
 using Shredmancer.Windmill;
@@ -28,7 +29,7 @@ namespace Shredmancer.World
         static readonly Type[] Pausable = { typeof(RoomPlayer), typeof(WindmillGame), typeof(WindmillCamera), typeof(CharacterCreator), typeof(CharacterLineup) };
 
         static readonly Color Orange = new Color(1f, 0.55f, 0.1f), Bone = new Color(0.86f, 0.83f, 0.76f), Grey = new Color(0.6f, 0.6f, 0.6f);
-        const float Left = 190f, RowHeight = 34f, HintSeconds = 6f, FadeSeconds = 0.5f;
+        const float Left = 190f, RowHeight = 30f, HintSeconds = 6f, FadeSeconds = 0.5f;
         const float BarWidth = 560f, SecondsPerFrame = 0.03f; // how long people are made before the bar moves again
 
         class Row
@@ -351,8 +352,8 @@ namespace Shredmancer.World
             rows.Clear();
 
             string here = SceneManager.GetActiveScene().name;
-            float y = -190f;
-            AddRow(ref y, asTitle ? "Play" : "Continue", asTitle ? "Start in your flat." : "", true, Close);
+            float y = -180f;
+            AddRow(ref y, asTitle ? "Play" : "Continue", asTitle ? "Start in Vargoth's flat." : "", true, Close);
             if (RoomVisit.IsAway && RoomVisit.BackTo != here)
                 AddRow(ref y, "Back to " + BackName(), "To where you were standing.", Application.CanStreamedLevelBeLoaded(RoomVisit.BackTo), GoBack);
 
@@ -379,6 +380,7 @@ namespace Shredmancer.World
             }
             y -= 12f;
             AddRow(ref y, AdrenalineName, "The view tightens and bends a little when you get close to a crowd.", true, SwitchAdrenaline);
+            AddRow(ref y, TablatureName, "The tab of what you're playing, next to the keys: in practice, on stage and when busking.", true, SwitchTablature);
             AddRow(ref y, "Quit", "", true, Quit);
             Select(0);
         }
@@ -391,11 +393,19 @@ namespace Shredmancer.World
             rows[selected].text.text = AdrenalineName;
         }
 
+        static string TablatureName => "Tablature while playing: " + (TabSheet.Wanted ? "on" : "off");
+
+        void SwitchTablature()
+        {
+            TabSheet.Wanted = !TabSheet.Wanted;
+            rows[selected].text.text = TablatureName;
+        }
+
         static string BackName() => Places.Find(RoomVisit.BackTo)?.title ?? RoomVisit.BackTo;
 
         void AddRow(ref float y, string name, string note, bool works, Action chosen)
         {
-            TMP_Text text = Text(name, panel.transform, new Vector2(0f, 1f), new Vector2(Left + 350f, y), new Vector2(700f, RowHeight), 30f, TextAlignmentOptions.Left);
+            TMP_Text text = Text(name, panel.transform, new Vector2(0f, 1f), new Vector2(Left + 350f, y), new Vector2(700f, RowHeight), 27f, TextAlignmentOptions.Left);
             text.text = name;
             built.Add(text.gameObject);
             rows.Add(new Row { text = text, about = note, works = works, chosen = chosen });

@@ -12,7 +12,8 @@ namespace Shredmancer.Playing
         public string name;    // of the riff, to find the chart you wrote for it
         public int bar;        // which measure of the riff
         public int firstStep, steps, beats;
-        public double seconds, secondsPerStep;
+        public double beat, seconds, secondsPerBeat; // where it starts, and how fast it goes
+        public double Length => beats * secondsPerBeat;
         public bool amp = true;
         public string heading; // the name of the section that starts here, or null
         public int sheet;      // which measure of the tab it is: a riff that repeats is only written once
@@ -37,13 +38,18 @@ namespace Shredmancer.Playing
             int riffBeats = riff.measures * riff.beatsPerMeasure;
             int rounds = (LeastBeats + riffBeats - 1) / riffBeats;
             var measures = new List<PieceMeasure>();
-            double secondsPerStep = 60.0 / (riff.tempo * speed) / riff.stepsPerBeat;
+            double secondsPerBeat = 60.0 / (riff.tempo * speed);
+            int firstStep = 0;
             for (int i = 0; i < rounds * riff.measures; i++)
+            {
+                int bar = i % riff.measures, steps = riff.StepsIn(bar);
                 measures.Add(new PieceMeasure
                 {
-                    riff = riff, name = name, bar = i % riff.measures, firstStep = i * riff.StepsPerMeasure, steps = riff.StepsPerMeasure, beats = riff.beatsPerMeasure,
-                    seconds = i * riff.StepsPerMeasure * secondsPerStep, secondsPerStep = secondsPerStep, amp = riff.ampOn, sheet = i % riff.measures
+                    riff = riff, name = name, bar = bar, firstStep = firstStep, steps = steps, beats = riff.beatsPerMeasure,
+                    beat = i * riff.beatsPerMeasure, seconds = i * riff.beatsPerMeasure * secondsPerBeat, secondsPerBeat = secondsPerBeat, amp = riff.ampOn, sheet = bar
                 });
+                firstStep += steps;
+            }
             return new PlayPiece(measures, riff.measures, riff.tuning, level);
         }
 
@@ -53,22 +59,25 @@ namespace Shredmancer.Playing
             string instrument = song.tracks[track].instrument;
             var measures = new List<PieceMeasure>();
             int first = timeline.sections[fromSection].firstMeasure;
-            int[] tuning = Instruments.TuningFor(instrument);
+            int firstStep = 0;
+            int[] tuning = null; // the riffs' own: that can be drop B
             for (int m = first; m < timeline.measures.Length; m++)
             {
                 TimelineMeasure measure = timeline.measures[m];
                 TimelineSection section = timeline.sections[measure.section];
                 SongBar bar = song.BarAt(track, m);
                 Riff riff = song.GetBlock(instrument, bar.block);
-                if (riff != null && riff.StringCount > tuning.Length) tuning = riff.tuning;
+                if (riff != null && (tuning == null || riff.StringCount > tuning.Length)) tuning = riff.tuning;
+                int steps = riff == null ? 1 : riff.StepsIn(bar.bar);
                 measures.Add(new PieceMeasure
                 {
-                    riff = riff, name = bar.block, bar = bar.bar, firstStep = measure.firstStep - timeline.measures[first].firstStep, steps = measure.steps, beats = section.beatsPerMeasure,
-                    seconds = measure.seconds - timeline.measures[first].seconds, secondsPerStep = measure.secondsPerStep, amp = timeline.tracks[track].amp[m],
+                    riff = riff, name = bar.block, bar = bar.bar, firstStep = firstStep, steps = steps, beats = section.beatsPerMeasure,
+                    beat = measure.beat - timeline.measures[first].beat, seconds = measure.seconds - timeline.measures[first].seconds, secondsPerBeat = measure.secondsPerBeat, amp = timeline.tracks[track].amp[m],
                     heading = m == section.firstMeasure ? SectionName(timeline, measure.section) : null, sheet = m - first
                 });
+                firstStep += steps;
             }
-            return new PlayPiece(measures, measures.Count, tuning, level);
+            return new PlayPiece(measures, measures.Count, tuning ?? Instruments.TuningFor(instrument), level);
         }
 
         // "Verse", or "Verse 2" when there are more of them.
@@ -92,7 +101,7 @@ namespace Shredmancer.Playing
             this.tuning = tuning;
             this.level = level;
             PieceMeasure last = measures[measures.Count - 1];
-            length = last.seconds + last.steps * last.secondsPerStep;
+            length = last.seconds + last.Length;
 
             var charts = new Dictionary<Riff, KeyChart>();
             var extras = new List<Moment>();
@@ -100,7 +109,7 @@ namespace Shredmancer.Playing
             {
                 if (measure.riff == null) continue;
                 if (!charts.TryGetValue(measure.riff, out KeyChart chart)) charts[measure.riff] = chart = ChartBook.For(measure.name, measure.riff, level);
-                int start = measure.bar * measure.riff.StepsPerMeasure;
+                int start = measure.riff.FirstStepOf(measure.bar);
                 foreach (Strum strum in chart.strums)
                     if (strum.step >= start && strum.step < start + measure.steps) strums.Add((Strum)strum.At(measure.firstStep + strum.step - start));
                 foreach (Moment moment in chart.leftOut)
@@ -145,10 +154,33 @@ namespace Shredmancer.Playing
         public double TimeOf(int step)
         {
             PieceMeasure measure = MeasureOf(step);
-            return measure.seconds + (step - measure.firstStep) * measure.secondsPerStep;
+            return measure.seconds + BeatIn(measure, step - measure.firstStep) * measure.secondsPerBeat;
         }
 
         // How long something that starts there sounds, in seconds.
-        public double LengthOf(Moment moment) => TimeOf(moment.step + moment.lengthSteps) - TimeOf(moment.step);
+        public double LengthOf(Moment moment)
+        {
+            PieceMeasure measure = MeasureOf(moment.step);
+            double inside = BeatIn(measure, moment.step - measure.firstStep), left = moment.beats - (measure.beats - inside);
+            if (left <= 1e-9) return moment.beats * measure.secondsPerBeat;
+            // The next measures can have another tempo.
+            double length = (measure.beats - inside) * measure.secondsPerBeat;
+            for (int m = measures.IndexOf(measure) + 1; left > 1e-9; m++)
+            {
+                if (m < measures.Count) measure = measures[m];
+                double part = m < measures.Count ? Math.Min(left, measure.beats) : left;
+                length += part * measure.secondsPerBeat;
+                left -= part;
+            }
+            return length;
+        }
+
+        // How many beats into its measure a step is.
+        public static double BeatIn(PieceMeasure measure, int inside)
+        {
+            if (inside <= 0) return 0.0;
+            if (measure.riff == null || inside >= measure.steps) return measure.beats;
+            return measure.riff.BeatOf(measure.riff.FirstStepOf(measure.bar) + inside) - measure.bar * measure.riff.beatsPerMeasure;
+        }
     }
 }
