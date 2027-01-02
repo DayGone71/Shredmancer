@@ -54,6 +54,7 @@ namespace Shredmancer.Days
         float sinceTap = DoubleTap;
         bool hurrying; // T is held
         bool routinesBehind; // somebody still has to come or go, once you look away
+        float untilMovers;   // seconds, until the next look at who has to be somewhere else
         int racedAt = -10; // the frame
 
         TMP_Text timeText, dayText;
@@ -212,6 +213,11 @@ namespace Shredmancer.Days
 
             if (hurrying) routinesBehind = true;
             if (routinesBehind && IsWalking && !racing && TalkScreen.Current == null && routines != null) routinesBehind = !routines.Follow(Hour, player.eyes);
+            if ((untilMovers -= Time.deltaTime) <= 0f && IsWalking && !racing && TalkScreen.Current == null)
+            {
+                untilMovers = 0.5f;
+                routines?.Follow(Hour, player.eyes, true);
+            }
             if ((int)Now != savedHour && !racing) Save();
             if (hintLeft > 0f && IsWalking) hintLeft -= Time.deltaTime;
             Show();
@@ -292,7 +298,7 @@ namespace Shredmancer.Days
                 if (!DayRules.Between(Hour, place.from, place.to)) yield return (place.name + " opens", DayRules.Next(Now, place.from));
             foreach (Routines.Person person in Routines.All)
             foreach (Routines.Stop stop in person.stops)
-                if (stop.wait != null && !DayRules.Between(Hour, stop.from, stop.to)) yield return (stop.wait, DayRules.Next(Now, stop.from));
+                if (stop.wait != null && stop.Counts && !DayRules.Between(Hour, stop.from, stop.to)) yield return (stop.wait, DayRules.Next(Now, stop.from));
             bool isDay = DayRules.Between(Hour, DayRules.Sunrise, DayRules.Sunset);
             yield return isDay ? ("sunset", DayRules.Next(Now, DayRules.Sunset)) : ("sunrise", DayRules.Next(Now, DayRules.Sunrise));
         }

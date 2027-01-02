@@ -1,6 +1,8 @@
-# What Sledge Jackson says at the end of the street. Change anything you like, it's read again every time.
+# What Sledge Jackson says, at the end of the street and at his unit. Change anything you like, it's read again every time.
 # How it works is explained at the top of Scripts/Talk/TalkScript.cs.
 # {js}, {price}, {can sell}, {total}, {wants}, {sold}, {paid} and {cash} are filled in by the game.
+# {unit from} and {unit to} are the hours he's at his unit, once you're in the band.
+# "!offer" remembers that he asked you, and goes on with "offer". "!join" puts you in the band, and goes on with "joined".
 # "!sell one" and "!sell all" are what the game does. After those it goes on with "sold".
 #
 # Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
@@ -12,6 +14,78 @@
 Whoa. You're either lost or you're Jay's.
 # CLAUDE WROTE THIS:
 Sledge. Jackson. Sledge Jackson. It's on my mail and everything.
+-> question
+
+== hello, one question
+# CLAUDE WROTE THIS:
+Hey, it's you. I never got to ask.
+-> question
+
+== question
+# CLAUDE WROTE THIS:
+You play guitar?
+# CLAUDE WROTE THIS:
+> Yeah. -> yes
+# CLAUDE WROTE THIS:
+> A little. -> a little
+# CLAUDE WROTE THIS:
+> No. -> no
+
+== yes
+# CLAUDE WROTE THIS:
+Knew it. You stand like there's a guitar on you already.
+-> !offer
+
+== a little
+# CLAUDE WROTE THIS:
+That's what everybody good says. Also everybody bad. Fine, I like a gamble.
+-> !offer
+
+== no
+# CLAUDE WROTE THIS:
+Huh. I got a feeling about you, though, and my feelings are right almost half the time. You'll learn.
+-> !offer
+
+== offer
+# CLAUDE WROTE THIS:
+So I've got a band. It's me. I've got the name on order, two storage units and a drum kit nobody sits at.
+# CLAUDE WROTE THIS:
+What I don't have is a second guitar. You want in?
+# CLAUDE WROTE THIS:
+> I'm in. -> !join
+# CLAUDE WROTE THIS:
+> What kind of band? -> kind
+# CLAUDE WROTE THIS:
+> Not right now. -> not now
+
+== kind
+# CLAUDE WROTE THIS:
+Fast. The rest is open.
+# CLAUDE WROTE THIS:
+> I'm in. -> !join
+# CLAUDE WROTE THIS:
+> Not right now. -> not now
+
+== not now
+# CLAUDE WROTE THIS:
+No rush. The line behind you is nobody. Ask me whenever.
+-> menu
+
+== joined
+# CLAUDE WROTE THIS:
+Yeah? Yeah! Okay. Be cool, Sledge.
+# CLAUDE WROTE THIS:
+The Ark, self storage, where 29th stops. Units 7 and 8. I'm there from {unit from} to {unit to}, every day. Walk in, it's loud, I won't hear you knock.
+-> menu
+
+== hello bandmate
+# CLAUDE WROTE THIS:
+There's my other guitar.
+-> menu
+
+== hello at the unit
+# CLAUDE WROTE THIS:
+You made it. Sit anywhere that isn't a drum.
 -> menu
 
 == hello again
@@ -25,9 +99,15 @@ What's up?
 # CLAUDE WROTE THIS:
 > I've got something for you. -> deal
 # CLAUDE WROTE THIS:
-> You play guitar? -> guitar
+> [not in the band] About that band. -> offer
 # CLAUDE WROTE THIS:
-> What are you doing down here? -> here
+> [in the band] So what's the plan? -> plan
+# CLAUDE WROTE THIS:
+> Do you play guitar? -> guitar
+# CLAUDE WROTE THIS:
+> [not at the unit] What are you doing down here? -> here
+# CLAUDE WROTE THIS:
+> [at the unit] Nice place. -> unit
 # CLAUDE WROTE THIS:
 > Later. -> bye
 
@@ -78,6 +158,16 @@ I got kicked out of a band for being too fast. I was out the door before they fi
 == here
 # CLAUDE WROTE THIS:
 Wall's warm. The hall's kick drum comes through the bricks. Put your back on it, it's like a massage from an idiot.
+-> menu
+
+== plan
+# CLAUDE WROTE THIS:
+Right now we're two guitars. So: people. Then songs. Then somebody lets us on a stage and regrets it.
+-> menu
+
+== unit
+# CLAUDE WROTE THIS:
+There was a wall in the middle. We disagreed.
 -> menu
 
 == bye

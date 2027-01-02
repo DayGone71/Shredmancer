@@ -6,6 +6,7 @@ using Shredmancer.Hustle;
 using Shredmancer.Lessons;
 using Shredmancer.Room;
 using Shredmancer.Store;
+using Shredmancer.Story;
 using Shredmancer.World;
 using UnityEngine;
 
@@ -15,7 +16,8 @@ namespace Shredmancer.Days
     // aren't looking: when you walk in, while time races because you wait or sleep, or behind your back while you hold T.
     //
     // To give somebody a day, add their stops to All. A stop with a marker also puts them on that object,
-    // so the same person can be in several places in one scene.
+    // so the same person can be in several places in one scene. Those also come and go at normal speed while you look away.
+    // If two stops fit, the first one counts.
     public class Routines
     {
         public class Stop
@@ -23,7 +25,11 @@ namespace Shredmancer.Days
             public string scene;
             public float from, to;
             public string marker; // null: where the scene put them
+            public float seat;    // how high the marker is above the ground if they sit on it, or 0 to lean on the wall behind it
             public string wait;   // the line in the wait list for when this starts, or null
+            public Func<bool> when; // only when this is true, or null for always
+
+            public bool Counts => when == null || when();
         }
 
         public class Person
@@ -64,7 +70,11 @@ namespace Shredmancer.Days
             new Person
             {
                 name = "Sledge Jackson", spot = typeof(BuyerSpot), called = "Buyer: sledge",
-                stops = new[] { new Stop { scene = Places.Street, from = 11f, to = 2f, wait = "Sledge is out on the street" } }
+                stops = new[]
+                {
+                    new Stop { scene = Places.Street, from = MyBand.UnitFrom, to = MyBand.UnitTo, marker = SledgeTalk.Unit, seat = 0.5f, wait = "Sledge is at his unit", when = () => MyBand.IsIn },
+                    new Stop { scene = Places.Street, from = 11f, to = 2f, marker = "Sledge's wall", wait = "Sledge is out on the street" }
+                }
             },
             new Person // on her way to work
             {
@@ -98,6 +108,7 @@ namespace Shredmancer.Days
         {
             public Person person;
             public readonly List<GameObject> things = new List<GameObject>();
+            public MonoBehaviour spot;
             public Transform body;
             public Stop now;
             public bool shown = true;
@@ -115,7 +126,7 @@ namespace Shredmancer.Days
                 if (Array.TrueForAll(person.stops, stop => stop.scene != scene)) continue;
                 MonoBehaviour found = Find(person);
                 if (found == null) continue;
-                var one = new Here { person = person };
+                var one = new Here { person = person, spot = found };
                 GameObject body = person.body != null ? GameObject.Find(person.body) : BodyOf(found);
                 if (body != null) one.things.Add(body);
                 if (body != found.gameObject) one.things.Add(found.gameObject);
@@ -140,21 +151,28 @@ namespace Shredmancer.Days
         }
 
         // eyes: yours, if you're walking around. Then whoever you could see come or go doesn't yet.
-        // False if somebody still has to.
-        public bool Follow(float hour, Transform eyes = null)
+        // onlyMovers: just the people with more than one place to be. False if somebody still has to.
+        public bool Follow(float hour, Transform eyes = null, bool onlyMovers = false)
         {
             bool done = true;
             foreach (Here one in here)
             {
-                Stop stop = Array.Find(one.person.stops, s => s.scene == scene && DayRules.Between(hour, s.from, s.to));
-                if (eyes != null && (one.shown != (stop != null) || stop != one.now && stop?.marker != null) && CouldSee(eyes, one.body))
+                if (onlyMovers && one.person.stops.Length < 2) continue;
+                Stop stop = Array.Find(one.person.stops, s => s.scene == scene && DayRules.Between(hour, s.from, s.to) && s.Counts);
+                bool moves = stop?.marker != null && stop != one.now, comesOrGoes = one.shown != (stop != null);
+                if (!moves && !comesOrGoes)
+                {
+                    one.now = stop;
+                    continue;
+                }
+                Transform place = moves ? Marker(one, stop.marker) : null;
+                if (eyes != null && (one.shown && CouldSee(eyes, one.body) || stop != null && CouldSee(eyes, place != null ? place : one.body)))
                 {
                     done = false;
                     continue;
                 }
-                if (stop != null && stop != one.now && stop.marker != null) StandAt(one, stop.marker);
+                if (place != null) Put(one, place, stop.seat);
                 one.now = stop;
-                if (one.shown == (stop != null)) continue;
                 one.shown = stop != null;
                 foreach (GameObject thing in one.things)
                     if (thing != null) thing.SetActive(one.shown);
@@ -165,19 +183,31 @@ namespace Shredmancer.Days
         }
 
         const float Near = 6f; // metres. Closer than that you'd notice, whichever way you look.
+        const float Far = 12f; // from here on, something solid in between hides them
 
         static bool CouldSee(Transform eyes, Transform body)
         {
             if (body == null) return false;
             Vector3 way = body.position + Vector3.up - eyes.position;
-            return way.magnitude < Near || Vector3.Angle(eyes.forward, way) < 65f;
+            float far = way.magnitude;
+            if (far < Near) return true;
+            if (Vector3.Angle(eyes.forward, way) >= 65f) return false;
+            // The last bit doesn't count, because they're solid themselves.
+            return far < Far || !Physics.Raycast(eyes.position, way, far - 1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 
-        static void StandAt(Here one, string marker)
+        static Transform Marker(Here one, string marker)
         {
             GameObject place = GameObject.Find(marker);
-            if (place != null) one.body.SetPositionAndRotation(place.transform.position, place.transform.rotation);
-            else Debug.LogWarning($"[Days] There's no object called \"{marker}\" for {one.person.name} to stand at.");
+            if (place != null) return place.transform;
+            Debug.LogWarning($"[Days] There's no object called \"{marker}\" for {one.person.name} to be at.");
+            return null;
+        }
+
+        static void Put(Here one, Transform place, float seat)
+        {
+            if (one.spot is PersonSpot somebody && somebody.body != null) somebody.MoveTo(place, seat);
+            else one.body.SetPositionAndRotation(place.position, place.rotation);
         }
     }
 }

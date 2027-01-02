@@ -31,6 +31,7 @@ namespace Shredmancer.Room
         public Hustle.HustleState hustle = new Hustle.HustleState(); // the Js, see Hustle/Pockets
         public Drinks.DrinkState drinks = new Drinks.DrinkState(); // the rounds you bought, see Drinks/Drinking
         public Story.RaceState race = new Story.RaceState(); // Cain against Abel, see Story/Race
+        public Story.BandState band = new Story.BandState(); // Sledge's, and yours if you said yes, see Story/MyBand
         public int bread; // for the ducks: how many throws are left, see Outdoors/BreadInHand
 
         static PlayerSave current;
