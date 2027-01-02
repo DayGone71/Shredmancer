@@ -28,7 +28,7 @@ namespace Shredmancer.Drinks
             {
                 case Vessel.Bottle:
                     height = 0.225f; radius = 0.030f; grip = 0.046f;
-                    Put("Bottle", Turned(P(0f, 0f), P(0.029f, 0f), P(0.031f, 0.006f), P(0.031f, 0.125f), P(0.027f, 0.145f), P(0.0145f, 0.172f), P(0.0125f, 0.212f), P(0.015f, 0.214f), P(0.015f, 0.225f), P(0.009f, 0.225f), P(0.008f, 0.19f)), new Color(0.10f, 0.22f, 0.10f), 0.8f);
+                    Put("Bottle", Turned(P(0f, 0f), P(0.029f, 0f), P(0.031f, 0.006f), P(0.031f, 0.125f), P(0.027f, 0.145f), P(0.0145f, 0.172f), P(0.0125f, 0.212f), P(0.015f, 0.214f), P(0.015f, 0.225f), P(0.009f, 0.225f), P(0.008f, 0.19f), P(0f, 0.19f)), new Color(0.10f, 0.22f, 0.10f), 0.8f);
                     Put("Label", Turned(P(0.0316f, 0.068f), P(0.0316f, 0.120f)), Color.white, 0.15f, Resources.Load<Texture2D>("Drinks/BottleLabel")).localRotation = Quaternion.Euler(0f, -38f, 0f); // the goat faces you
                     Put("Neck label", Turned(P(0.0205f, 0.163f), P(0.0146f, 0.176f)), new Color(0.62f, 0.10f, 0.09f), 0.3f);
                     break;

@@ -1,3 +1,4 @@
+using Shredmancer.House;
 using Shredmancer.Room;
 using UnityEngine;
 using static Shredmancer.EditorTools.PracticeRoomKit;
@@ -151,7 +152,7 @@ namespace Shredmancer.EditorTools
             float door = wide - 0.5f;
             DoorFrame(unit, 0f, door, 2.35f, 4031);
             foreach (float side in new[] { -1f, 1f }) Front(unit, side * (wide / 2f - 0.12f), 0.24f, 0f, 2.45f);
-            RolledUp(unit, 0f, door);
+            RollerDoor(unit, "Unit 9 door", 0f, door, 0.05f);
             Number(unit, 9, new Vector3(-wide / 2f + 0.5f, 2.77f, -0.012f));
             Transform sign = Group("For rent", unit, new Vector3(wide / 2f - 0.36f, 0f, 1.25f), 72f);
             sign.localRotation *= Quaternion.Euler(14f, 0f, 0f);
@@ -203,13 +204,38 @@ namespace Shredmancer.EditorTools
 
         // A piece of the front wall, seen from both sides.
         internal static void Front(Transform unit, float x, float wide, float bottom, float top) =>
-            Put("Front", unit, Box(new Vector3(wide, top - bottom, 0.14f), 0f, 4080, 2.4f), Metal, new Vector3(x, bottom, 0.07f), default, true);
+            Put("Front wall", unit, Box(new Vector3(wide, top - bottom, 0.14f), 0f, 4080, 2.4f), Metal, new Vector3(x, bottom, 0.07f), default, true);
 
-        // A roller door that's all the way up.
-        internal static void RolledUp(Transform unit, float x, float wide)
+        // A door that rolls up and down when you press E, from both sides. It starts up; hangs: how much of it you still see then.
+        internal static void RollerDoor(Transform unit, string name, float x, float wide, float hangs)
         {
-            Put("Roll", unit, Turned(new[] { new Vector2(0f, -wide / 2f), new Vector2(0.17f, -wide / 2f), new Vector2(0.17f, wide / 2f), new Vector2(0f, wide / 2f) }, 14, 0.02f, 4222), Roller, new Vector3(x, 2.5f, 0.36f), new Vector3(0f, 0f, 90f));
-            Put("Door edge", unit, Sheet(wide, 0.2f, 0f, new Rect(0f, 0f, 1f, 0.09f)), Roller, new Vector3(x, 2.32f, 0.06f));
+            const float Tall = 2.44f;
+            Transform door = Group(name, unit, new Vector3(x, 0f, 0.07f));
+            Put("Roll", door, Turned(new[] { new Vector2(0f, -wide / 2f), new Vector2(0.17f, -wide / 2f), new Vector2(0.17f, wide / 2f), new Vector2(0f, wide / 2f) }, 14, 0.02f, 4222), Roller, new Vector3(0f, 2.5f, 0.29f), new Vector3(0f, 0f, 90f));
+
+            Transform curtain = Group("Curtain", door, new Vector3(0f, Tall, 0f)); // hangs from its top edge
+            var sheets = new[]
+            {
+                Put("Outside", curtain, Sheet(wide, Tall, 0f, Whole), Roller, new Vector3(0f, -Tall / 2f, -0.012f)),
+                Put("Inside", curtain, Sheet(wide, Tall, 0f, Whole), Roller, new Vector3(0f, -Tall / 2f, 0.012f), new Vector3(0f, 180f, 0f)),
+            };
+            foreach (Transform sheet in sheets) sheet.gameObject.isStatic = false; // they move, so they can't be glued to the unit
+            Transform bar = Put("Bottom bar", door, Box(new Vector3(wide, 0.05f, 0.05f), 0.004f, 4223, 0.6f), Steel, Vector3.zero);
+            Transform handle = Put("Handle", bar, Box(new Vector3(0.2f, 0.03f, 0.1f), 0.004f, 4224, 0.4f), Black, new Vector3(0f, 0.05f, 0f));
+            bar.gameObject.isStatic = handle.gameObject.isStatic = false;
+
+            var block = Group("Door block", door, new Vector3(0f, Tall / 2f, 0f)).gameObject.AddComponent<BoxCollider>();
+            block.size = new Vector3(wide, Tall, 0.1f);
+            block.enabled = false;
+
+            var spot = door.gameObject.AddComponent<RollDoor>();
+            spot.curtain = curtain;
+            spot.bar = bar;
+            spot.sheets = System.Array.ConvertAll(sheets, sheet => sheet.GetComponent<MeshRenderer>());
+            spot.block = block;
+            spot.tall = Tall;
+            spot.hangs = hangs;
+            spot.Hang(hangs);
         }
 
         static float DoorX(int i, int count, float wide) => (i + 0.5f) * wide / count - wide / 2f;

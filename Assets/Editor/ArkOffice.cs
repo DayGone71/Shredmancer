@@ -24,8 +24,8 @@ namespace Shredmancer.EditorTools
             // A window and a doorway. The door itself is long gone.
             float pane = doorWest + half;
             Front(office, doorWest - pane / 2f, pane, 0f, 1f);
-            Front(office, -half + 0.12f, 0.24f, 1f, 2.45f);
-            Front(office, doorWest - 0.1f, 0.2f, 1f, 2.45f);
+            Front(office, -half + 0.12f, 0.24f, 1f, 2.1f); // no two pieces in the same place, or they flicker
+            Front(office, doorWest - 0.1f, 0.2f, 1f, 2.1f);
             Front(office, doorWest - pane / 2f, pane, 2.1f, 2.45f);
             Front(office, (doorEast + half) / 2f, half - doorEast, 0f, 2.45f);
             Front(office, DoorX, DoorWide, 2.15f, 2.45f);

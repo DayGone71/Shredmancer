@@ -84,12 +84,8 @@ namespace Shredmancer.EditorTools
             foreach (float x in new[] { -Wide / 2f + 0.08f, Wide / 2f - 0.08f }) // the one in the middle went with the wall
                  Put("Post", front, Box(new Vector3(0.16f, 2.5f, 0.2f), 0.005f, 4220, 0.9f), Steel, new Vector3(x, 0f, 0.05f), default, true);
             Put("Header", front, Box(new Vector3(Wide, 0.18f, 0.16f), 0.006f, 4221, 0.9f), Steel, new Vector3(0f, 2.38f, -0.03f));
-            RolledUp(front, -1.58f, 2.96f);
-            Put("Roll", front, Turned(new[] { new Vector2(0f, -1.48f), new Vector2(0.17f, -1.48f), new Vector2(0.17f, 1.48f), new Vector2(0f, 1.48f) }, 14, 0.02f, 4222), Roller, new Vector3(1.58f, 2.5f, 0.36f), new Vector3(0f, 0f, 90f));
-            Transform stuck = Group("Stuck door", front, new Vector3(1.58f, 2.18f, 0.07f)); // the right one stopped there, and it's not coming down either
-            stuck.localRotation = Quaternion.Euler(0f, 0f, -2.2f);
-            Put("Door", stuck, Sheet(2.94f, 0.62f, 0f, new Rect(0f, 0f, 1f, 0.27f)), Roller, Vector3.zero);
-            Put("Door", stuck, Sheet(2.94f, 0.62f, 0f, new Rect(0f, 0f, 1f, 0.27f)), Roller, new Vector3(0f, 0f, 0.01f), new Vector3(0f, 180f, 0f));
+            RollerDoor(front, "Unit 7 door", -1.52f, 3.03f, 0.05f);
+            RollerDoor(front, "Unit 8 door", 1.52f, 3.03f, 0.16f); // this one never goes all the way up
             Number(front, 7, new Vector3(-2.75f, 2.77f, -0.012f));
             Number(front, 8, new Vector3(2.75f, 2.77f, -0.012f));
             Tape(front, 16, new Vector3(0.1f, 2.78f, -0.012f), 0.52f, new Vector3(0f, 0f, 3f));

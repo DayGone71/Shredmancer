@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Shredmancer.Bodies;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -21,7 +22,7 @@ namespace Shredmancer.Room
         public float mouseSpeed = 0.1f;     // degrees per pixel
         public float reach = 2.2f;          // metres
 
-        public const int WallLayer = 19;    // walls and windows from BuildingKit. You can't use things through these.
+        public const int WallLayer = 19;    // what you can't use things through: see MarkWalls
 
         // Running is Left Shift, everywhere. Where there's a crowd, PitPlayer does it and turns this off.
         [System.NonSerialized] public bool runsByItself = true;
@@ -91,6 +92,7 @@ namespace Shredmancer.Room
             body = GetComponent<CharacterController>();
             view = eyes.GetComponent<Camera>();
             spots = FindObjectsByType<RoomSpot>(FindObjectsInactive.Include, FindObjectsSortMode.None); // somebody who is out now can still come home
+            MarkWalls();
             yaw = transform.eulerAngles.y;
             eyes.gameObject.AddComponent<DrunkView>();
 
@@ -284,6 +286,20 @@ namespace Shredmancer.Room
             eyes.localRotation = Quaternion.Euler(pitch + headPitch + swim.x + tip.z, headYaw + swim.y, swim.z - tip.x);
         }
 
+        // Invisible blocks with one of these names are walls, in every scene. Nothing behind them can be used.
+        // Furniture, fences and counters aren't in here, because you can reach over or around those.
+        static readonly HashSet<string> Walls = new HashSet<string>
+        {
+            "Wall block", "Window block", "Building block", "Front wall", "Door block", "Floor block", "Ceiling block", "Landing block",
+            "Left block", "Right block", "Entrance block", "East block", "West block", "North block", "South block",
+        };
+
+        static void MarkWalls()
+        {
+            foreach (BoxCollider block in FindObjectsByType<BoxCollider>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (Walls.Contains(block.name)) block.gameObject.layer = WallLayer;
+        }
+
         // The closest spot along the line of sight, or null. Not through a wall.
         RoomSpot FindSpot()
         {
@@ -293,13 +309,22 @@ namespace Shredmancer.Room
             {
                 if (spot == null || !spot.isActiveAndEnabled) continue;
                 float distance = spot.DistanceAlong(eyes.position, eyes.forward, reach);
-                if (distance > closestDistance) continue;
+                if (distance > closestDistance || BehindWall(spot, distance)) continue;
                 closest = spot;
                 closestDistance = distance;
             }
-            bool behindWall = closest != null && closestDistance > 0f &&
-                Physics.Raycast(eyes.position, eyes.forward, closestDistance, 1 << WallLayer, QueryTriggerInteraction.Ignore);
-            return behindWall ? null : closest;
+            return closest;
+        }
+
+        // The box around a thing on a wall can stick out on the other side, and you can even stand in it there.
+        // So it's not enough that the box comes first: the middle of it has to be on your side as well.
+        bool BehindWall(RoomSpot spot, float distance)
+        {
+            if (!Physics.Raycast(eyes.position, eyes.forward, out RaycastHit wall, reach, 1 << WallLayer, QueryTriggerInteraction.Ignore)) return false;
+            if (wall.distance < distance) return true;
+            Vector3 middle = spot.MiddleAt(eyes.position.y);
+            if (!Physics.Linecast(eyes.position, middle, out wall, 1 << WallLayer, QueryTriggerInteraction.Ignore)) return false;
+            return (wall.collider.ClosestPoint(middle) - middle).sqrMagnitude > 0.0001f; // a door is in the wall itself, and that's fine
         }
 
         void GrabMouse()
