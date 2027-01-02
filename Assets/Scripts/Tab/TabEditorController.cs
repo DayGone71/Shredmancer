@@ -107,6 +107,7 @@ namespace Shredmancer.Tab
             MusicScreens.AddFileButton(root, buttons, 0, Key.N, "New", () => IfOkToLeave(() => ShowRiff(NewRiff(riff.instrument), "")));
             MusicScreens.AddFileButton(root, buttons, 1, Key.F, "Open", () => IfOkToLeave(() => panel.AskWhichRiff(riffName, name => OpenRiff(name, riff.instrument), null, riff.instrument)));
             MusicScreens.AddFileButton(root, buttons, 2, Key.S, "Save", AskToSave);
+            MusicScreens.AddFileButton(root, buttons, 3, Key.P, "Import", () => IfOkToLeave(ImportTab));
             noticeText = Draw.ShrinkToFit(Draw.NewText("Notice", root, Left, Top - 40f, Wide, 32f, 22f, TextAlignmentOptions.Left), 14f);
             noticeText.color = Draw.Orange;
 
@@ -374,6 +375,65 @@ namespace Shredmancer.Tab
             string suggestion = screens.SuggestName(riff.instrument, riffName);
             panel.AskName(riffName, SaveIfItFits, "riff", name => SongPartStorage.Exists(name, riff.instrument), suggestion, isNewForSong);
             if (isNewForSong && suggestion == null) panel.ShowHint("Give your song a name (S in the Composer), and new parts will be named after it.");
+        }
+
+        // ---------- Importing a Guitar Pro tab ----------
+
+        // Pick a file, pick a guitar, see what you get, and then it's in the riff list.
+        void ImportTab()
+        {
+            player.Stop();
+            UpdatePlayhead();
+            string path = null;
+            try
+            {
+                path = TabFilePicker.Ask();
+                if (path == null) return;
+                GuitarProFile file = GuitarProFile.Open(path);
+                List<GuitarProFile.Track> guitars = file.tracks.FindAll(track => track.IsGuitar && track.BarsPlayed > 0);
+                if (guitars.Count == 0) throw new FormatException("there's no guitar in it");
+                List<string> choices = guitars.ConvertAll(track => TabImport.DescribeTrack(file.tracks.IndexOf(track) + 1, track));
+                panel.AskFromList("WHICH GUITAR?", choices, choices[0], choice => ShowImport(file, guitars[choices.IndexOf(choice)], path));
+            }
+            catch (Exception e)
+            {
+                ImportFailed(path, e);
+            }
+        }
+
+        void ShowImport(GuitarProFile file, GuitarProFile.Track guitar, string path)
+        {
+            try
+            {
+                var import = new TabImport(file, guitar, System.IO.Path.GetFileNameWithoutExtension(path));
+                if (import.pieces.Count == 0) throw new FormatException("nothing this guitar plays fits in the game yet");
+                panel.Confirm(import.Report() + "\n\nAdd these riffs? They stay on this computer.", () => AddImport(import, path));
+            }
+            catch (Exception e)
+            {
+                ImportFailed(path, e);
+            }
+        }
+
+        void AddImport(TabImport import, string path)
+        {
+            try
+            {
+                import.Save();
+            }
+            catch (Exception e)
+            {
+                ImportFailed(path, e);
+                return;
+            }
+            OpenRiff(import.pieces[0].name);
+            Say($"{import.pieces.Count} riff{(import.pieces.Count == 1 ? "" : "s")} imported. This is the first. Press F for the others." + (notice == "" ? "" : " " + notice));
+        }
+
+        void ImportFailed(string path, Exception e)
+        {
+            ReportProblem($"Couldn't import {(path == null ? "a tab" : System.IO.Path.GetFileName(path))}: {e.Message}.");
+            Redraw();
         }
 
         void AskForNewName()

@@ -48,7 +48,7 @@ namespace Shredmancer.Tab
 
         public static bool Exists(string name, string instrument = Instruments.Guitar) => FolderFor(instrument).Exists(name);
 
-        public static void Save(Riff riff, string name) => FolderFor(riff.instrument).Write(name, SongPart.FromRiff(riff, name));
+        public static void Save(Riff riff, string name) => FolderFor(riff.instrument).Write(name, SongPart.FromRiff(riff, name), riff.imported);
 
         public static Riff Load(string name, string instrument = Instruments.Guitar) => FolderFor(instrument).Read<SongPart>(name).ToRiff();
 

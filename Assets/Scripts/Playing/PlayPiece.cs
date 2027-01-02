@@ -53,14 +53,14 @@ namespace Shredmancer.Playing
             string instrument = song.tracks[track].instrument;
             var measures = new List<PieceMeasure>();
             int first = timeline.sections[fromSection].firstMeasure;
-            int[] tuning = Instruments.TuningFor(instrument);
+            int[] tuning = null; // the riffs' own: that can be drop B
             for (int m = first; m < timeline.measures.Length; m++)
             {
                 TimelineMeasure measure = timeline.measures[m];
                 TimelineSection section = timeline.sections[measure.section];
                 SongBar bar = song.BarAt(track, m);
                 Riff riff = song.GetBlock(instrument, bar.block);
-                if (riff != null && riff.StringCount > tuning.Length) tuning = riff.tuning;
+                if (riff != null && (tuning == null || riff.StringCount > tuning.Length)) tuning = riff.tuning;
                 measures.Add(new PieceMeasure
                 {
                     riff = riff, name = bar.block, bar = bar.bar, firstStep = measure.firstStep - timeline.measures[first].firstStep, steps = measure.steps, beats = section.beatsPerMeasure,
@@ -68,7 +68,7 @@ namespace Shredmancer.Playing
                     heading = m == section.firstMeasure ? SectionName(timeline, measure.section) : null, sheet = m - first
                 });
             }
-            return new PlayPiece(measures, measures.Count, tuning, level);
+            return new PlayPiece(measures, measures.Count, tuning ?? Instruments.TuningFor(instrument), level);
         }
 
         // "Verse", or "Verse 2" when there are more of them.

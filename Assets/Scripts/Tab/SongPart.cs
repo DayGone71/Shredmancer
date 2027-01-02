@@ -16,6 +16,7 @@ namespace Shredmancer.Tab
         public string instrument = Instruments.Guitar; // one of Instruments.All
         public string genre = Genres.None; // one of Genres.All, or empty
         public bool amp = true; // false = clean guitar
+        public bool imported;    // from a tab file
         public int tempo;
         public int stepsPerBeat;
         public int beatsPerMeasure;
@@ -32,6 +33,7 @@ namespace Shredmancer.Tab
                 instrument = riff.instrument,
                 genre = riff.genre,
                 amp = riff.ampOn,
+                imported = riff.imported,
                 tempo = riff.tempo,
                 stepsPerBeat = riff.stepsPerBeat,
                 beatsPerMeasure = riff.beatsPerMeasure,
@@ -77,6 +79,7 @@ namespace Shredmancer.Tab
                 tempo = Math.Max(Riff.MinTempo, Math.Min(Riff.MaxTempo, tempo)),
                 genre = genre ?? Genres.None, // older files don't have one
                 ampOn = amp,
+                imported = imported,
                 stepsPerBeat = stepsPerBeat,
                 beatsPerMeasure = beatsPerMeasure
             };

@@ -117,6 +117,7 @@ namespace Shredmancer.Playing
             {
                 riff = name,
                 level = level.ToString(),
+                imported = riff.imported,
                 saved = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                 tempo = riff.tempo,
                 stepsPerBeat = riff.stepsPerBeat,
@@ -127,7 +128,7 @@ namespace Shredmancer.Playing
                 changes = ChartKeys.Describe(entry.automatic, entry.yours, riff),
                 tuning = part.tuning,
                 tab = part.strings
-            });
+            }, riff.imported);
         }
 
         public static bool Exists(string name, PlayLevel level) => Folders[level].Exists(name);
@@ -140,7 +141,7 @@ namespace Shredmancer.Playing
                 if (!folder.Exists(from)) continue;
                 var chart = folder.Read<SavedChart>(from);
                 chart.riff = to;
-                if (folder.Exists(to) && !string.Equals(from, to, StringComparison.OrdinalIgnoreCase)) folder.Write(to, chart);
+                if (folder.Exists(to) && !string.Equals(from, to, StringComparison.OrdinalIgnoreCase)) folder.Write(to, chart, chart.imported);
                 else folder.Rename(from, to, chart);
             }
         }
