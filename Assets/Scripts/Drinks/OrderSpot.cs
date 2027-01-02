@@ -3,6 +3,7 @@ using Shredmancer.Characters;
 using Shredmancer.Hustle;
 using Shredmancer.Pit;
 using Shredmancer.Room;
+using Shredmancer.Story;
 using Shredmancer.Talk;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -117,6 +118,8 @@ namespace Shredmancer.Drinks
                 player.hud.ShowWallet();
                 talk.Go("round");
             };
+            Bandmate musician = System.Array.Find(Bandmate.CanJoin, one => one.talk == counter.file);
+            if (musician != null) Recruiting.Prepare(guide, musician, part => talk.Go(part));
             talk = TalkScreen.Open(player, counter.file, counter.name, body != null ? body.transform : null, guide);
             talk.Go(Meet() ? "hello" : "hello again");
 

@@ -61,14 +61,26 @@ namespace Shredmancer.Days
             new Person // the day shift at Animal Kingdom, until that has an inside
             {
                 name = "Vargoth", spot = typeof(VargothSpot),
-                stops = new[] { new Stop { scene = Places.Room, from = 17f, to = 9f, wait = "Vargoth is off work" } }
+                stops = new[]
+                {
+                    new Stop { scene = Places.Room, from = 17f, to = 9f, wait = "Vargoth is off work", when = () => !MyBand.Has("vargoth") },
+                    new Stop { scene = Places.Room, from = 17f, to = 19f, wait = "Vargoth is off work", when = () => MyBand.Has("vargoth") },
+                    new Stop { scene = Places.Room, from = MyBand.UnitTo % 24f, to = 9f, wait = "Vargoth is home from practice", when = () => MyBand.Has("vargoth") }
+                }
             },
 
             new Person // open to close, until there's somebody else to do it
             {
                 name = "Lizzy Sparks", spot = typeof(OrderSpot), called = "Order: coffee",
-                stops = new[] { new Stop { scene = Places.Coffee, from = 7f, to = 23f } }
+                stops = new[]
+                {
+                    new Stop { scene = Places.Coffee, from = 7f, to = Openings.LizzyClosesEarly, when = () => MyBand.Has("lizzy") }, // and the shop with it
+                    new Stop { scene = Places.Coffee, from = 7f, to = 23f, when = () => !MyBand.Has("lizzy") }
+                }
             },
+
+            // At Sledge's unit, for whoever you got to join.
+            AtTheUnit("vargoth"), AtTheUnit("leo"), AtTheUnit("lizzy"),
 
             // Uncle Jay isn't in here because he's always on his couch.
             new Person
@@ -106,6 +118,12 @@ namespace Shredmancer.Days
                 name = "Midnight Marv", spot = typeof(BuyerSpot), called = "Buyer: marv",
                 stops = new[] { new Stop { scene = Places.Park, from = 21f, to = 4f } }
             },
+        };
+
+        static Person AtTheUnit(string id) => new Person
+        {
+            name = Bandmate.Find(id).fullName + " at the unit", spot = typeof(BandmateSpot), called = "Bandmate: " + id,
+            stops = new[] { new Stop { scene = Places.Street, from = MyBand.RecruitsFrom, to = MyBand.UnitTo, wait = "the whole band is at the unit", when = () => MyBand.IsIn && MyBand.Has(id) } }
         };
 
         class Here

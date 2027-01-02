@@ -30,9 +30,14 @@ namespace Shredmancer.Gig
         [Serializable]
         public class Place
         {
-            public string instrument;   // one of Instruments, or empty for the singer's
+            public string instrument;   // one of Instruments, or Bandmate.Vocals
             public Transform spot;
-            public GuitarModel guitar;  // null: nobody can play here yet
+            public GuitarModel guitar;  // one of these three, for what they do here
+            public Drummer kit;
+            public Singer mic;
+            public Transform stand;     // the one under the mic: as tall as they need it
+
+            public bool IsReady => guitar != null || kit != null || mic != null;
         }
 
         // One of them, while you practise together.
@@ -42,7 +47,9 @@ namespace Shredmancer.Gig
             public WindmillBody body;
             public MonoBehaviour idle;
             public Place place;
-            public Guitarist hands;
+            public Guitarist hands;     // null for a drummer and a singer
+            public Transform cameOutOf; // what the body belonged to
+            public float groove;        // of a drummer and a singer, from 0 to 1
             public Vector3 cameFrom;
             public Quaternion turned;
             public int track = -1;      // of the song, or -1 when there's nothing for them in it
@@ -53,6 +60,9 @@ namespace Shredmancer.Gig
         const double RingOut = 1.0;     // seconds of standing there after the last note
         const float HalfTimeAbove = 130f; // faster than this, everybody nods once every two beats
         const float ChestHeight = 1.25f;
+        const float MicHeight = 1.53f;  // of the stand as it is
+        const float Nodding = 0.06f;    // how much lower a mouth is on average while they nod
+        const float GetsGoing = 3f;     // how fast a drummer and a singer start and stop, per second
 
         public Transform you;
         public GuitarModel yourGuitar;
@@ -75,6 +85,8 @@ namespace Shredmancer.Gig
         Metronome countIn;
         SongClicks clicks;
         SongPlayer sound;
+        SongVocals vocals;
+        bool[] drumming; // per measure
         GuitarView view;
 
         Step step;
@@ -112,11 +124,15 @@ namespace Shredmancer.Gig
             song = loaded;
             times = new SongTimeline(song);
             guitars = song.TracksPlaying(Instruments.Guitar);
+            drumming = new bool[times.measures.Length];
+            foreach (int t in song.TracksPlaying(Instruments.Drums))
+            foreach (SongNote note in times.tracks[t].notes) drumming[times.MeasureAt(note.seconds + 0.001)] = true;
             track = lead;
             LastSong = songName;
             player = walker;
             playedOnce = false;
             PlugIn();
+            vocals.Load(songName, band.Find(one => one.place.mic != null)?.mate.name);
             Changed();
             return "";
         }
@@ -133,7 +149,7 @@ namespace Shredmancer.Gig
             foreach (Bandmate mate in Bandmate.All)
             {
                 (WindmillBody body, MonoBehaviour idle) = mate.find();
-                Place place = places.FirstOrDefault(one => one.guitar != null && one.instrument == mate.plays && band.All(other => other.place != one));
+                Place place = places.FirstOrDefault(one => one.IsReady && one.instrument == mate.plays && band.All(other => other.place != one));
                 if (body != null && place != null) band.Add(StepUp(mate, body, idle, place));
             }
 
@@ -149,8 +165,19 @@ namespace Shredmancer.Gig
 
         Player StepUp(Bandmate mate, WindmillBody body, MonoBehaviour idle, Place place)
         {
-            var one = new Player { mate = mate, body = body, idle = idle, place = place, cameFrom = body.transform.position, turned = body.transform.rotation };
+            var one = new Player { mate = mate, body = body, idle = idle, place = place, cameFrom = body.transform.position, turned = body.transform.rotation, cameOutOf = body.transform.parent };
             if (idle != null) idle.enabled = false;
+            if (place.guitar == null)
+            {
+                body.transform.SetParent(place.kit != null ? place.kit.transform : place.mic.transform, false);
+                body.transform.localPosition = Vector3.zero;
+                body.transform.localRotation = Quaternion.identity;
+                if (place.kit != null) SitDown(body, place.kit);
+                else StepToTheMic(body, place);
+                Move(one, 0f);
+                RestartHair(body);
+                return one;
+            }
             // Towards you, and a bit towards everybody else.
             Vector3 middle = places.Aggregate(Vector3.zero, (sum, other) => sum + other.spot.position) / places.Length;
             Vector3 way = Vector3.Lerp(you.position, middle, 0.3f) - place.spot.position;
@@ -163,10 +190,39 @@ namespace Shredmancer.Gig
             return one;
         }
 
+        static void SitDown(WindmillBody body, Drummer kit)
+        {
+            kit.body = body;
+            foreach (Transform stick in kit.sticks) stick.gameObject.SetActive(true);
+        }
+
+        static void StepToTheMic(WindmillBody body, Place place)
+        {
+            place.mic.body = body;
+            place.mic.head = body.neck.Find("Head");
+            place.mic.mouth = body.GetComponentInChildren<Mouth>();
+            place.stand.localScale = new Vector3(1f, (place.mic.LeanIn().y - Nodding) / MicHeight, 1f);
+        }
+
+        // For a drummer and a singer. The guitarists move by themselves.
+        static void Move(Player one, float beat)
+        {
+            if (one.place.kit != null) one.place.kit.Pose(beat, one.groove);
+            else if (one.place.mic != null) one.place.mic.Pose(beat, one.groove);
+        }
+
         void StepBack(Player one)
         {
-            one.hands.LetGo(one.place.spot, transform);
-            one.place.guitar.gameObject.SetActive(false);
+            if (one.hands != null)
+            {
+                one.hands.LetGo(one.place.spot, transform);
+                one.place.guitar.gameObject.SetActive(false);
+            }
+            else
+            {
+                if (one.place.mic != null && one.place.mic.mouth != null) one.place.mic.mouth.Show(MouthShape.Rest);
+                one.body.transform.SetParent(one.cameOutOf, true);
+            }
             one.body.transform.SetPositionAndRotation(one.cameFrom, one.turned);
             if (one.idle != null) one.idle.enabled = true;
             RestartHair(one.body);
@@ -188,6 +244,7 @@ namespace Shredmancer.Gig
             hands.Judged += StrumJudged;
             hands.HarmonicDone += text => screen.Explain(text);
             sound = Sound<SongPlayer>("The band");
+            vocals = Sound<SongVocals>("The singer");
             screen = new GigScreen(transform, Play, NextLevel, NextGuitar, NextView, SwitchHands, SwitchClick) { Fretted = hands.Fretted };
             view = GuitarView.Create(transform, player.eyes.GetComponent<Camera>());
 
@@ -207,6 +264,7 @@ namespace Shredmancer.Gig
             screen.Close();
             view.Close(you, transform);
             yourGuitar.gameObject.SetActive(false);
+            vocals.Load("", null);
             foreach (Player one in band) StepBack(one);
             band.Clear();
             player.hud.gameObject.SetActive(true);
@@ -245,7 +303,7 @@ namespace Shredmancer.Gig
         string WhoPlaysWhat()
         {
             var text = new List<string> { "You: " + song.tracks[track].name };
-            foreach (Player one in band) text.Add($"{one.mate.name}: {(one.track < 0 ? "no part in this one" : song.tracks[one.track].name)}");
+            foreach (Player one in band) text.Add($"{one.mate.name}: {(one.place.mic != null ? vocals.HasSound ? "Vocals" : "no words for this one yet" : one.track < 0 ? "no part in this one" : song.tracks[one.track].name)}");
             string[] nobody = new[] { Instruments.Guitar, Instruments.Bass, Instruments.Drums }.SelectMany(song.TracksPlaying).Where(t => !IsPlayed(t)).Select(t => song.tracks[t].name).ToArray();
             return string.Join("     ", text) + (nobody.Length == 0 ? "" : $"\n<color=#9A8F86>Nobody plays: {string.Join(", ", nobody)}</color>");
         }
@@ -302,8 +360,16 @@ namespace Shredmancer.Gig
             foreach (Player one in band)
             {
                 one.part?.MoveTo(at, playing);
-                one.hands.NodTo(nods);
+                if (one.hands != null) one.hands.NodTo(nods);
+                else
+                {
+                    bool busy = playing && (one.place.mic != null || one.track >= 0 && drumming[times.MeasureAt(at)]);
+                    one.groove = Mathf.MoveTowards(one.groove, busy ? 1f : 0f, GetsGoing * Time.deltaTime);
+                    if (one.place.mic != null) one.place.mic.Singing = playing ? vocals.MouthAt(times.BeatAt(at)) : MouthShape.Rest;
+                    Move(one, now < 0.0 ? 0f : (float)times.BeatAt(at));
+                }
             }
+            screen.ShowWords(playing ? vocals.LineAt(times.BeatAt(at)) : "");
             if (view.Yours != null) view.Yours.NodTo(nods);
             if (IsTicking && playing) metronome.Move(times.BeatAt(at));
         }
@@ -335,6 +401,7 @@ namespace Shredmancer.Gig
             double start = countIn.Begin(times.sections[0].tempo, 1, 0, true);
             hands.StartsAt(start);
             sound.PlayAt(start);
+            vocals.PlayAt(start);
             if (IsTicking) clicks.PlayAt(start, times);
 
             yourPart = new SongPartHands(song, times, track);
@@ -342,7 +409,7 @@ namespace Shredmancer.Gig
             foreach (Player one in band)
             {
                 one.part = one.track < 0 ? null : new SongPartHands(song, times, one.track);
-                if (one.part != null) one.hands.Follow(one.part.riff, one.part);
+                if (one.part != null && one.hands != null) one.hands.Follow(one.part.riff, one.part);
             }
             step = Step.Playing;
             IsPlaying = true;
@@ -361,8 +428,16 @@ namespace Shredmancer.Gig
             metronome.Rest();
             if (hands.Playing) hands.Stop();
             sound.Stop();
+            vocals.Stop();
             yourPart.MoveTo(0.0, false);
-            foreach (Player one in band) one.part?.MoveTo(0.0, false);
+            foreach (Player one in band)
+            {
+                one.part?.MoveTo(0.0, false);
+                if (one.hands != null) continue;
+                one.groove = 0f;
+                if (one.place.mic != null) one.place.mic.Singing = MouthShape.Rest;
+                Move(one, 0f);
+            }
             IsPlaying = false;
             step = Step.Choosing;
         }

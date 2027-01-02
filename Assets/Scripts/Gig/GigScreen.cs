@@ -17,7 +17,7 @@ namespace Shredmancer.Gig
     public class GigScreen
     {
         const float Width = 1800f, Margin = 60f, Bottom = 1062f;
-        const float TabScale = 0.8f, SeeThrough = 0.82f;
+        const float TabScale = 0.8f, SeeThrough = 0.82f, WordsHeight = 60f;
 
         readonly GameObject canvas, plate;
         readonly List<KeyButton> buttons = new List<KeyButton>();
@@ -27,7 +27,7 @@ namespace Shredmancer.Gig
         readonly TabSheet tab;
         readonly KeyButton level, guitar, view, hands, click;
         readonly GameObject choices, room;
-        readonly TMP_Text title, message, verdict, why, stats, countIn, roomText;
+        readonly TMP_Text title, message, verdict, why, stats, countIn, roomText, words;
         PlayPiece piece;
         TabView wantedView;
         bool tabAllowed; // see TabSheet.Wanted
@@ -67,6 +67,9 @@ namespace Shredmancer.Gig
             Draw.NewImage("Room Back", room.transform, 0f, 36f, 400f, 12f, new Color(0f, 0f, 0f, 0.55f));
             roomBar = Draw.NewImage("Room Bar", room.transform, 0f, 36f, 400f, 12f, Draw.Orange);
 
+            words = Draw.ShrinkToFit(Draw.NewText("Words", root, Margin, 0f, Width, WordsHeight, 44f, TextAlignmentOptions.Center), 24f);
+            words.color = Draw.Bone;
+
             plate = Draw.NewImage("Plate", root, 410f, 80f, 1100f, 420f, new Color(0.05f, 0.04f, 0.05f, 0.86f)).gameObject;
             title = Draw.ShrinkToFit(Draw.NewText("Title", plate.transform, 30f, 14f, 1040f, 80f, 60f, TextAlignmentOptions.Center), 24f);
             title.color = Draw.Orange;
@@ -102,7 +105,7 @@ namespace Shredmancer.Gig
             plate.SetActive(true);
             title.text = name;
             message.text = text;
-            verdict.text = why.text = countIn.text = stats.text = "";
+            verdict.text = why.text = countIn.text = stats.text = words.text = "";
             room.SetActive(false);
         }
 
@@ -152,7 +155,8 @@ namespace Shredmancer.Gig
             tabPlace.gameObject.SetActive(showTab);
             float y = Bottom;
             if (showFeed) feedPlace.anchoredPosition = new Vector2(Margin, -(y -= feed.ShownHeight));
-            if (showTab) tabPlace.anchoredPosition = new Vector2(Margin, -(y - TabSheet.Height * TabScale - (showFeed ? 6f : 0f)));
+            if (showTab) tabPlace.anchoredPosition = new Vector2(Margin, -(y -= TabSheet.Height * TabScale + (showFeed ? 6f : 0f)));
+            words.rectTransform.anchoredPosition = new Vector2(Margin, -(y - WordsHeight - 10f));
         }
 
         // ---------- While you play ----------
@@ -189,6 +193,12 @@ namespace Shredmancer.Gig
         {
             why.text = text;
             verdictLeft = 1.2f;
+        }
+
+        // What the singer sings, above the tab.
+        public void ShowWords(string line)
+        {
+            if (words.text != line) words.text = line;
         }
 
         public void ShowStats(StrumJudge you) =>

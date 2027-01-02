@@ -2,6 +2,7 @@ using Shredmancer.Days;
 using Shredmancer.Gig;
 using Shredmancer.Room;
 using Shredmancer.Story;
+using Shredmancer.Tab;
 using Shredmancer.Talk;
 using UnityEngine;
 
@@ -29,6 +30,11 @@ namespace Shredmancer.Hustle
             {
                 MyBand.Join();
                 go("joined");
+            };
+            guide.actions["plan"] = () =>
+            {
+                bool drums = MyBand.HasSomebodyOn(Instruments.Drums), vocals = MyBand.HasSomebodyOn(Bandmate.Vocals);
+                go(drums ? vocals ? "plan, everybody" : "plan, no singer" : vocals ? "plan, no drummer" : "plan");
             };
             OfferPractice(guide);
             if (firstTime) return "hello";

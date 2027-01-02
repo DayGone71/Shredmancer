@@ -4,6 +4,7 @@ using Shredmancer.Days;
 using Shredmancer.Hustle;
 using Shredmancer.Room;
 using Shredmancer.Songs;
+using Shredmancer.Story;
 using Shredmancer.Tab;
 using Shredmancer.Talk;
 using UnityEngine;
@@ -71,6 +72,7 @@ namespace Shredmancer.Outdoors
                 player.hud.ShowWallet();
                 talk.Go("tipped");
             };
+            Recruiting.Prepare(guide, Bandmate.Find("leo"), part => talk.Go(part));
             talk = TalkScreen.Open(player, "Leo", "Leo Pitt", busker.body.transform, guide);
             if (talk != null) StartCoroutine(HoldTheMusic(talk));
             talk.Go(Pockets.Meet("leo") ? "hello" : "hello again");

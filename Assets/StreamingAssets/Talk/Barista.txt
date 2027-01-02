@@ -2,7 +2,10 @@
 # How it works is explained at the top of Scripts/Talk/TalkScript.cs. What coffee costs and does is in Scripts/Drinks/DrinkRules.cs.
 # {price coffee}, {price espresso} and {cash} are filled in by the game.
 # After "!buy coffee" the game goes on with "coffee", and after "!buy espresso" with "espresso". After that it's "menu" again.
-# Lizzy is bright, and nobody would guess what that voice can do. Open mics and asking Lizzy to sing aren't built yet, so it's only hinted at.
+# Lizzy is bright, and nobody would guess what that voice can do. Open mics aren't built yet. Lizzy can be asked to sing in the band, and the voice is a surprise until practice.
+#
+# Joining the band: "!join" makes it so, and goes on with "joined". {unit from} and {unit to} are the hours at Sledge's unit.
+# "!practice" ends the conversation, and then you pick a song. [can join], [in the band] and [somebody else] are in Scripts/Story/Recruiting.cs.
 #
 # Every line under "# CLAUDE WROTE THIS:" is a placeholder by Claude, answers included.
 # Search this file for CLAUDE to find them. Write your own line over it and delete the flag above it.
@@ -34,7 +37,9 @@ What can I get you?
 # CLAUDE WROTE THIS:
 > What's the microphone for? -> microphone
 # CLAUDE WROTE THIS:
-> What's the black badge? -> badge
+> [can join] Would you sing in my band? -> band
+# CLAUDE WROTE THIS:
+> [not can join] What's the black badge? -> badge
 # CLAUDE WROTE THIS:
 > Nothing, thanks. -> bye
 
@@ -67,9 +72,62 @@ Oh, that's my favorite band! It says... well, it says something. They're very sw
 
 == broke
 # CLAUDE WROTE THIS:
-Water! And any chair you like, until eleven!
+Water! And any chair you like, until I close!
 -> menu
 
 == bye
 # CLAUDE WROTE THIS:
 Okay, bye! Mind the step!
+
+== band
+# CLAUDE WROTE THIS:
+In a band? Like, in front of people? With the microphone ON?
+# CLAUDE WROTE THIS:
+> [not somebody else] Yes. Sing with us. -> band answer
+# CLAUDE WROTE THIS:
+> [somebody else] Yes. Instead of {somebody else}. -> swap
+# CLAUDE WROTE THIS:
+> Never mind. -> menu
+
+== swap
+# CLAUDE WROTE THIS:
+Oh no! Will they be sad? I can bring them a muffin!
+# CLAUDE WROTE THIS:
+> You're our singer now. -> !join
+# CLAUDE WROTE THIS:
+> No, leave it. -> menu
+
+== band answer
+# CLAUDE WROTE THIS:
+Okay, but I should warn you, it's a little bit loud. I had a neighbor. Had!
+# CLAUDE WROTE THIS:
+> Loud is good. -> !join
+# CLAUDE WROTE THIS:
+> Let me think. -> menu
+
+== joined
+# CLAUDE WROTE THIS:
+Yes! I'm closing the shop at seven from now on! Coffee can wait, coffee is patient!
+# CLAUDE WROTE THIS:
+Sledge's unit, {unit from} to {unit to}! I'll bring cups!
+-> menu
+
+== hello at the unit
+# CLAUDE WROTE THIS:
+You came! I brought cups! There's nothing in them!
+-> unit menu
+
+== unit menu
+# CLAUDE WROTE THIS:
+What are we singing?
+# CLAUDE WROTE THIS:
+> [can practice] Let's play something. -> !practice
+# CLAUDE WROTE THIS:
+> Nervous? -> nervous
+# CLAUDE WROTE THIS:
+> Later. -> end
+
+== nervous
+# CLAUDE WROTE THIS:
+No! I've done this lots of times! To the sink!
+-> unit menu

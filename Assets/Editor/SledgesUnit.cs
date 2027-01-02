@@ -1,6 +1,8 @@
 using Shredmancer.Gear;
+using Shredmancer.Characters;
 using Shredmancer.Gig;
 using Shredmancer.Room;
+using Shredmancer.Story;
 using Shredmancer.Tab;
 using UnityEngine;
 using static Shredmancer.EditorTools.PracticeRoomKit;
@@ -86,12 +88,13 @@ namespace Shredmancer.EditorTools
             var practice = Group("Band practice", unit, Vector3.zero).gameObject.AddComponent<BandPractice>();
             practice.you = spots.Find("Unit: You");
             practice.yourGuitar = InItsCase(GuitarPresets.All[0]);
+            var mic = unit.GetComponentInChildren<Singer>();
             practice.places = new[]
             {
                 new BandPractice.Place { instrument = Instruments.Guitar, spot = spots.Find("Unit: Sledge"), guitar = InItsCase(GuitarPresets.All[1]) },
                 new BandPractice.Place { instrument = Instruments.Bass, spot = spots.Find("Unit: Bass"), guitar = InItsCase(GuitarPresets.Bass) },
-                new BandPractice.Place { instrument = Instruments.Drums, spot = spots.Find("Unit: Drums") },
-                new BandPractice.Place { instrument = "", spot = spots.Find("Unit: Singer") },
+                new BandPractice.Place { instrument = Instruments.Drums, spot = spots.Find("Unit: Drums"), kit = unit.GetComponentInChildren<Drummer>() },
+                new BandPractice.Place { instrument = Bandmate.Vocals, spot = spots.Find("Unit: Singer"), mic = mic, stand = mic.transform.Find("Broom stand") },
             };
             practice.strap = Plain("Guitar Strap", new Color(0.16f, 0.13f, 0.12f), 0.3f);
             practice.pick = Plain("Guitar Pick", new Color(0.95f, 0.75f, 0.2f), 0.6f);
@@ -171,6 +174,10 @@ namespace Shredmancer.EditorTools
             kit.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             foreach (DrumKitModel.Pedal pedal in kit.pedals) // these move, so they can't be glued to the rest
                 foreach (Transform part in pedal.beater.GetComponentsInChildren<Transform>()) part.gameObject.isStatic = false;
+            var seat = kit.gameObject.AddComponent<Drummer>(); // for whoever sits down: see Gig/BandPractice
+            seat.kit = kit;
+            seat.sticks = new[] { GearFactory.DrumStick(kit.transform), GearFactory.DrumStick(kit.transform) };
+            foreach (Transform stick in seat.sticks) stick.gameObject.SetActive(false);
             Block("Drum block", unit, new Vector3(0f, 0.55f, KitZ - 0.1f), new Vector3(1.9f, 1.1f, 1.15f));
         }
 
@@ -225,7 +232,7 @@ namespace Shredmancer.EditorTools
             Put("Knobs", desk, Sheet(0.5f, 0.34f, 0f, new Rect(0f, 0f, 0.5f, 1f)), VenueKit.Print("MixingDesk", 0.3f), new Vector3(0f, 0.063f, 0f), new Vector3(90f, 180f, 0f));
 
             // Who's plugged in to what.
-            Cord(new Vector3(0.35f, 0.022f, 3.2f), new Vector3(0.9f, 0.022f, 3.75f), new Vector3(1.9f, 0.022f, 3.55f), new Vector3(2.5f, 0.022f, 3.85f));
+            Cord(new Vector3(-0.1f, 0.022f, 2.9f), new Vector3(0.25f, 0.022f, 3.3f), new Vector3(0.9f, 0.022f, 3.75f), new Vector3(1.9f, 0.022f, 3.55f), new Vector3(2.5f, 0.022f, 3.85f));
             Cord(new Vector3(2.6f, 0.022f, 4.05f), new Vector3(2.35f, 0.022f, 4.4f), new Vector3(2.66f, 0.022f, 4.75f));
             Cord(new Vector3(2.5f, 0.022f, 4.02f), new Vector3(1.3f, 0.022f, 4.1f), new Vector3(-0.6f, 0.022f, 4.02f), new Vector3(-2.0f, 0.022f, 4.55f), new Vector3(-2.66f, 0.022f, 4.75f));
 
@@ -235,7 +242,9 @@ namespace Shredmancer.EditorTools
         // A broom, a bucket of cement, and a good microphone.
         static void Microphone(Transform unit)
         {
-            Transform stand = Group("Broom stand", unit, new Vector3(0.35f, 0.02f, 3.25f), 180f);
+            // The singer stands behind it, on their tape, and looks at you and a bit at everybody else. The mic points back at them.
+            Transform place = Group("Microphone", unit, new Vector3(-0.14f, 0.02f, 2.75f), -90f);
+            Transform stand = Group("Broom stand", place, Vector3.zero, 180f);
             Put("Bucket", stand, Turned(new[] { new Vector2(0f, 0f), new Vector2(0.13f, 0f), new Vector2(0.16f, 0.24f), new Vector2(0.145f, 0.24f), new Vector2(0.14f, 0.2f), new Vector2(0f, 0.2f) }, 18, 0.02f, 4250), Plain("Plastic Cup", new Color(0.70f, 0.10f, 0.09f), 0.5f), Vector3.zero);
             var top = new Vector3(0.04f, 1.5f, 0.03f);
             Bar("Broom", stand, Pale, new Vector3(0f, 0.15f, 0f), top, 0.014f);
@@ -243,6 +252,11 @@ namespace Shredmancer.EditorTools
             Bar("Microphone", stand, Black, top, top + new Vector3(0f, 0.05f, 0.13f), 0.016f);
             Put("Head", stand, Cushion(Vector3.one * 0.06f, 1f, 0f, 1, 0.3f), Steel, top + new Vector3(0f, 0.03f, 0.15f));
             Block("Stand block", stand, new Vector3(0f, 0.7f, 0f), new Vector3(0.28f, 1.4f, 0.28f));
+            foreach (Transform part in stand.GetComponentsInChildren<Transform>()) part.gameObject.isStatic = false; // it gets longer for a tall singer
+            var model = place.gameObject.AddComponent<MicStandModel>();
+            model.mouth = new Vector3(-top.x, top.y + 0.03f, -top.z - 0.19f);
+            model.grip = new Vector3(-0.03f, 1.3f, -0.022f);
+            place.gameObject.AddComponent<Singer>().stand = model;
         }
 
         static void Board(Transform unit, Transform spots)

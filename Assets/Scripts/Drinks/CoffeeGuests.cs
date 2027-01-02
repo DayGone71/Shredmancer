@@ -2,6 +2,7 @@ using Shredmancer.Characters;
 using Shredmancer.Days;
 using Shredmancer.Hustle;
 using Shredmancer.Venue;
+using Shredmancer.World;
 using UnityEngine;
 
 namespace Shredmancer.Drinks
@@ -55,6 +56,6 @@ namespace Shredmancer.Drinks
         }
 
         // The share of the chairs that's taken.
-        static float Busy(float hour) => DayRules.Between(hour, 23f, 7f) ? 0f : DayRules.Between(hour, 7f, 11f) ? 0.7f : DayRules.Between(hour, 17f, 21f) ? 0.6f : 0.35f;
+        static float Busy(float hour) => Openings.WhyClosed(Places.Coffee) != null ? 0f : DayRules.Between(hour, 7f, 11f) ? 0.7f : DayRules.Between(hour, 17f, 21f) ? 0.6f : 0.35f;
     }
 }

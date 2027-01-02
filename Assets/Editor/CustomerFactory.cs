@@ -1,6 +1,7 @@
 using Shredmancer.Characters;
 using Shredmancer.Hustle;
 using Shredmancer.Store;
+using Shredmancer.Story;
 using UnityEditor;
 using UnityEngine;
 using static Shredmancer.EditorTools.PracticeRoomKit;
@@ -221,6 +222,38 @@ namespace Shredmancer.EditorTools
             spot.prompt = "talk to Sammie Rockbottom";
             spot.body = sammie;
             spot.atUnit = true;
+        }
+
+        // Everybody you can ask to join (Bandmate.CanJoin), where they'd be in Sledge's unit. Both singers have the same
+        // place, because only one of them is in the band. Who's there and when is in Days/Routines.
+        public static void PutRecruits(Transform street, Transform spots)
+        {
+            var kit = street.root.GetComponentInChildren<Drummer>();
+            WindmillBody vargoth = CharacterFactory.Vargoth();
+            vargoth.transform.SetParent(kit.transform, false);
+            kit.body = vargoth;
+            kit.Pose(0f, 0f);
+            Transform stool = spots.Find("Unit: Drums");
+            // The kit is in between, so the box comes out in front of it.
+            Recruit("vargoth", vargoth, stool.position + stool.forward * 0.55f + Vector3.up * 0.95f, new Vector3(1.5f, 1.8f, 1.5f)).seat = kit;
+
+            Transform place = spots.Find("Unit: Singer");
+            foreach ((string id, WindmillBody singer) in new[] { ("leo", CharacterFactory.LeoPitt()), ("lizzy", CharacterFactory.LizzySparks()) })
+            {
+                singer.transform.SetParent(street, false);
+                singer.transform.SetPositionAndRotation(place.position, place.rotation);
+                Recruit(id, singer, place.position + Vector3.up * 1.05f, new Vector3(0.8f, 2.1f, 0.8f));
+            }
+
+            BandmateSpot Recruit(string id, WindmillBody body, Vector3 middle, Vector3 size)
+            {
+                Block(body.gameObject);
+                var spot = VenueSetup.Spot<BandmateSpot>(spots, "Bandmate: " + id, middle, size);
+                spot.id = id;
+                spot.body = body;
+                spot.prompt = "talk to " + Bandmate.Find(id).fullName;
+                return spot;
+            }
         }
 
         // place: where his feet are, with his back to the wall.

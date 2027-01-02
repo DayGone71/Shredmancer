@@ -3,6 +3,7 @@
 # {js}, {price}, {can sell}, {total}, {wants}, {sold}, {paid} and {cash} are filled in by the game.
 # {unit from} and {unit to} are the hours he's at his unit, once you're in the band.
 # "!offer" remembers that he asked you, and goes on with "offer". "!join" puts you in the band, and goes on with "joined".
+# "!plan" goes on with "plan", or "plan, no singer", "plan, no drummer" or "plan, everybody", depending on who you got to join.
 # "!practice" ends the conversation, and then you pick a song to play together.
 # "!sell one" and "!sell all" are what the game does. After those it goes on with "sold".
 #
@@ -49,7 +50,7 @@ Huh. I got a feeling about you, though, and my feelings are right almost half th
 
 == offer
 # CLAUDE WROTE THIS:
-So I've got a band. It's me, and Sammie on bass after work. I've got the name on order, two storage units and a drum kit nobody sits at.
+So I've got a band. It's me, and Sammie on bass after work. It's called Against the Rocks. I've got two storage units and a drum kit nobody sits at.
 # CLAUDE WROTE THIS:
 What I don't have is a second guitar. You want in?
 # CLAUDE WROTE THIS:
@@ -104,7 +105,7 @@ What's up?
 # CLAUDE WROTE THIS:
 > [not in the band] About that band. -> offer
 # CLAUDE WROTE THIS:
-> [in the band] So what's the plan? -> plan
+> [in the band] So what's the plan? -> !plan
 # CLAUDE WROTE THIS:
 > Do you play guitar? -> guitar
 # CLAUDE WROTE THIS:
@@ -166,6 +167,27 @@ Wall's warm. The hall's kick drum comes through the bricks. Put your back on it,
 == plan
 # CLAUDE WROTE THIS:
 Right now we're two guitars and Sammie. So: people. Then songs. Then somebody lets us on a stage and regrets it.
+# CLAUDE WROTE THIS:
+We need drums. You live near Vargoth, right? I've heard that guy through two walls and a dumpster.
+# CLAUDE WROTE THIS:
+And a voice. There's a king on the bridge in the Park, and the coffee girl sings when she thinks nobody's there. Ask one.
+-> menu
+
+== plan, no singer
+# CLAUDE WROTE THIS:
+We've got drums! I cried a little. Now a voice.
+# CLAUDE WROTE THIS:
+There's Leo, on the bridge in the Park. And Lizzy, at the coffee place. Ask one. If it's the wrong one, ask the other one.
+-> menu
+
+== plan, no drummer
+# CLAUDE WROTE THIS:
+We've got a voice and nothing to shout over. Go ask Vargoth, up in that flat after five.
+-> menu
+
+== plan, everybody
+# CLAUDE WROTE THIS:
+That's a band. I counted twice. We're all here from half past seven. So now we play it until it's good.
 -> menu
 
 == unit

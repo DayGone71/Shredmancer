@@ -295,7 +295,7 @@ namespace Shredmancer.Days
         static IEnumerable<(string text, double at)> NextThings()
         {
             foreach (Openings.Hours place in Openings.All)
-                if (!DayRules.Between(Hour, place.from, place.to)) yield return (place.name + " opens", DayRules.Next(Now, place.from));
+                if (!DayRules.Between(Hour, place.from, place.Until)) yield return (place.name + " opens", DayRules.Next(Now, place.from));
             foreach (Routines.Person person in Routines.All)
             foreach (Routines.Stop stop in person.stops)
                 if (stop.wait != null && stop.Counts && !DayRules.Between(Hour, stop.from, stop.to)) yield return (stop.wait, DayRules.Next(Now, stop.from));
