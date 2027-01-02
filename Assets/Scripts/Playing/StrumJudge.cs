@@ -8,8 +8,9 @@ namespace Shredmancer.Playing
     // The timing is the windmill's, and wider on Easy and Normal. What counts is being even, so always being a
     // little late costs nothing.
     //
-    // A strum counts when every key of that moment is down. Like on a string, the highest key you hold on a
-    // row is the one that sounds, and rows that aren't needed don't matter.
+    // A strum counts when every key of that moment is down. Every row is like a string: only the rightmost key you hold
+    // on it sounds, whatever you hold to the left of it, and keys on other rows never matter. An open note (an empty
+    // box) needs no key at all, only the strum.
     public class StrumJudge
     {
         public const int AnyRow = -1; // the arrows on Hard
@@ -149,11 +150,14 @@ namespace Shredmancer.Playing
         bool FingersAreRight(int index)
         {
             foreach (Press press in strums[index].presses)
-                if (HighestHeld(press.row) != press.column) return false;
+                if (!IsRight(press)) return false;
             return true;
         }
 
-        int HighestHeld(int row)
+        bool IsRight(Press press) => press.open || Fretted(press.row) == press.column;
+
+        // The rightmost key that's down on a row, or -1.
+        int Fretted(int row)
         {
             for (int column = FretKeys.MostColumns - 1; column >= 0; column--)
                 if (held[row, column]) return column;
@@ -172,7 +176,19 @@ namespace Shredmancer.Playing
         {
             int index = waiting.index;
             waiting = null;
-            Count(Hit.WrongKey, index, "wrong frets");
+            Count(Hit.WrongKey, index, WhatWasWrong(index));
+        }
+
+        // Like "C held, X needed".
+        string WhatWasWrong(int index)
+        {
+            foreach (Press press in strums[index].presses)
+            {
+                if (IsRight(press)) continue;
+                int there = Fretted(press.row);
+                return $"{(there < 0 ? "nothing" : FretKeys.Names[press.row][there].ToString())} held, {FretKeys.Names[press.row][press.column]} needed";
+            }
+            return "wrong frets";
         }
 
         void Miss() => Count(Hit.Missed, next++, "");

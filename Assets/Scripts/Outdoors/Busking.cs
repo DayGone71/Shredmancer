@@ -167,7 +167,7 @@ namespace Shredmancer.Outdoors
             hands.HarmonicDone += text => screen.Explain(text);
             songByItself = Sound<SongPlayer>("Your song");
             riffByItself = Sound<TabPlayer>("Your riff");
-            screen = new GigScreen(transform, Play, NextLevel, NextGuitar, NextView, SwitchHands);
+            screen = new GigScreen(transform, Play, NextLevel, NextGuitar, NextView, SwitchHands) { Fretted = hands.Fretted };
 
             view = new GameObject("Busking Eyes", typeof(Camera)).GetComponent<Camera>();
             view.transform.SetParent(transform, false);

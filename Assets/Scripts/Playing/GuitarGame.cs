@@ -25,6 +25,7 @@ namespace Shredmancer.Playing
     public class GuitarGame : MonoBehaviour
     {
         const int SpeedChange = 10, Slowest = 30, Fastest = 150; // percent
+        const float FeedTop = 106f, KeysTop = 752f;
 
         [SerializeField] Metronome metronome;
         [SerializeField] AmpSettings amp = new AmpSettings();
@@ -40,6 +41,8 @@ namespace Shredmancer.Playing
         KeyboardPicture picture;
         TMP_Text title, about, verdict, why, stats, message, countIn;
         GameObject messagePlate;
+        RectTransform feedPlace, tabPlace;
+        bool tabShown;
         KeyButton levelButton, partButton, clickButton, flipButton, lookButton, testButton;
         TMP_Text speedText, fromText;
 
@@ -62,6 +65,7 @@ namespace Shredmancer.Playing
             BuildScreen();
             hands = new GuitarHands(metronome, new GameObject("Guitar", typeof(AudioSource)).AddComponent<StrumPlayer>());
             hands.FretMoved += (row, column, down) => picture.HoldFret(row, column, down);
+            feed.Fretted = hands.Fretted;
             hands.OtherMoved += (key, down) => picture.HoldOther(key, down);
             hands.Judged += StrumJudged;
             hands.HarmonicDone += text => why.text = text;
@@ -102,6 +106,7 @@ namespace Shredmancer.Playing
                 if (Playing) StopPlaying("<size=60%>Stopped. SPACE to go again");
                 return;
             }
+            if (tabShown != TabSheet.Wanted) PlaceTab();
             ReadMenuKeys();
             if (piece == null) return;
 
@@ -385,6 +390,14 @@ namespace Shredmancer.Playing
                          $"Streak {hands.Judge.Streak}\nYou sit {Math.Abs(hands.Judge.Habit) * 1000.0:0} ms {(hands.Judge.Habit < 0 ? "ahead of" : "behind")} the click";
         }
 
+        // Without tablature the notes are in the middle of the room it leaves.
+        void PlaceTab()
+        {
+            tabShown = TabSheet.Wanted;
+            tabPlace.gameObject.SetActive(tabShown);
+            feedPlace.anchoredPosition = new Vector2(0f, tabShown ? 0f : -(KeysTop - FeedTop - NoteFeed.Height) * 0.5f);
+        }
+
         void BuildScreen()
         {
             RectTransform root = Draw.NewScreen("Screen", transform);
@@ -404,16 +417,19 @@ namespace Shredmancer.Playing
             speedText = practice.AddDial(Key.Minus, "-", Key.Equals, "=", TurnSpeed, Key.NumpadMinus, Key.NumpadPlus);
             speedText.fontSize = 24f;
 
-            feed = new NoteFeed(root, 60f, 106f, 1800f);
-            float feedMiddle = 106f + NoteFeed.Height * 0.5f;
-            messagePlate = Draw.NewImage("Message Plate", root, 460f, feedMiddle - 80f, 1000f, 160f, new Color(0.05f, 0.04f, 0.05f, 0.88f)).gameObject;
+            tabPlace = Draw.NewRect("Tab Place", root, 0f, 0f, 1920f, 1080f);
+            feedPlace = Draw.NewRect("Feed Place", root, 0f, 0f, 1920f, 1080f);
+            feed = new NoteFeed(feedPlace, 60f, FeedTop, 1800f);
+            float feedMiddle = FeedTop + NoteFeed.Height * 0.5f;
+            messagePlate = Draw.NewImage("Message Plate", feedPlace, 460f, feedMiddle - 80f, 1000f, 160f, new Color(0.05f, 0.04f, 0.05f, 0.88f)).gameObject;
             message = Draw.NewText("Message", messagePlate.transform, 10f, 0f, 980f, 160f, 60f, TextAlignmentOptions.Center);
             message.color = Draw.Bone;
-            countIn = Draw.NewText("Count In", root, 1590f, feedMiddle - 70f, 270f, 140f, 110f, TextAlignmentOptions.Center);
+            countIn = Draw.NewText("Count In", feedPlace, 1590f, feedMiddle - 70f, 270f, 140f, 110f, TextAlignmentOptions.Center);
             countIn.color = Draw.Orange;
 
-            tab = new TabSheet(root, 60f, 106f + NoteFeed.Height + 8f, 1800f);
-            picture = new KeyboardPicture(root, 80f, 752f);
+            tab = new TabSheet(tabPlace, 60f, FeedTop + NoteFeed.Height + 8f, 1800f);
+            picture = new KeyboardPicture(root, 80f, KeysTop);
+            PlaceTab();
 
             const float Right = 1130f;
             verdict = Draw.NewText("Verdict", root, Right, 752f, 380f, 54f, 42f, TextAlignmentOptions.Left);
@@ -430,7 +446,7 @@ namespace Shredmancer.Playing
 
             TMP_Text help = Draw.NewText("Help", root, 60f, 1042f, 1800f, 28f, 18f, TextAlignmentOptions.Left);
             help.color = Draw.Faint;
-            help.text = "Esc: stop     Hold the letters, strum on the line     Tab while you play: swap color by hand and by last note     Harmonics: hold the harmonic key, strum, then let go of both together     F1: menu";
+            help.text = "Esc: stop     Hold the letters, strum when a note is in the box     Empty note: just strum     Tab: swap moving colors     Harmonics: hold the harmonic key, strum, let go of both together     F1: menu";
 
             listPanel = SongPartPanel.Create(transform);
         }

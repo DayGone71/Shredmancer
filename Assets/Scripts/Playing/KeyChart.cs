@@ -8,6 +8,7 @@ namespace Shredmancer.Playing
     public struct Press
     {
         public int row, column, fret;
+        public bool open; // nothing to hold, only strum. It's an empty box on its row.
     }
 
     // Everything that sounds at the same moment.
@@ -48,6 +49,7 @@ namespace Shredmancer.Playing
     //   - Your hand sits at a fret, and moves when the riff goes somewhere the keys don't reach.
     //   - On Easy and Normal, fast notes are thinned out. The ones left out still sound if you play the one before.
     //   - Easy is always one key. Z X C A S D go from low to high, and a note keeps its key for a whole measure.
+    //     A note on an open string is an empty box there.
     //     Which notes get a key follows the charts dDd wrote for Skeletal: see EasyThin.
     public class KeyChart
     {
@@ -63,6 +65,7 @@ namespace Shredmancer.Playing
 
         public readonly Riff riff;
         public readonly PlayLevel level;
+        readonly bool easyOpens;
         public readonly List<Strum> strums = new List<Strum>();
         public readonly List<Moment> leftOut = new List<Moment>();
 
@@ -71,9 +74,11 @@ namespace Shredmancer.Playing
             public int row, fret;
         }
 
-        public KeyChart(Riff riff, PlayLevel level)
+        // easyOpens: whether open strings are empty boxes on Easy. If not, they get a key like every other note.
+        public KeyChart(Riff riff, PlayLevel level, bool easyOpens = true)
         {
             this.riff = riff;
+            this.easyOpens = easyOpens;
             this.level = level;
             var moments = new List<Moment>();
             for (int step = 0; step < riff.StepCount; step++)
@@ -212,7 +217,7 @@ namespace Shredmancer.Playing
                 foreach (Note note in notes[i])
                 {
                     int column = FretKeys.ColumnFor(level, note.row, note.fret, strums[i].hand);
-                    if (column >= 0) presses.Add(new Press { row = note.row, column = column, fret = note.fret }); // too far apart: it comes along
+                    if (column >= 0) presses.Add(new Press { row = note.row, column = column, fret = note.fret, open = column == 0 }); // too far apart: it comes along
                 }
                 strums[i].presses = presses.ToArray();
             }
@@ -291,8 +296,17 @@ namespace Shredmancer.Playing
             foreach (Strum strum in strums)
             {
                 int key = keyOf[strum.pitches[0]];
-                strum.presses = new[] { new Press { row = key / columns, column = key % columns, fret = strum.pitches[0] - riff.tuning[strum.strings[0]] } };
+                bool open = easyOpens && IsOpen(strum);
+                strum.presses = new[] { new Press { row = key / columns, column = open ? 0 : key % columns, fret = strum.pitches[0] - riff.tuning[strum.strings[0]], open = open } };
             }
+        }
+
+        // No finger on any string that sounds.
+        bool IsOpen(Moment moment)
+        {
+            for (int i = 0; i < moment.strings.Length; i++)
+                if (moment.pitches[i] != riff.tuning[moment.strings[i]]) return false;
+            return true;
         }
 
         // ---------- ----------

@@ -172,7 +172,7 @@ namespace Shredmancer.Playing
                 float x = PlaceOf(step - first);
                 if (ChartKeys.IsKey(yours[step])) DrawKeys(line, yours[step], x, keysTop, rows, rowHeight);
                 bool changed = yours[step] != automatic[step];
-                Write(line, ChartKeys.IsKey(automatic[step]) ? automatic[step] : ".", x, keysTop + KeysHeight + 16f, 19f, changed ? Draw.Orange : Draw.Faint);
+                Write(line, !ChartKeys.IsKey(automatic[step]) ? "." : level == PlayLevel.Easy && ChartKeys.IsOpen(automatic[step][0], level) ? "open" : automatic[step], x, keysTop + KeysHeight + 16f, 19f, changed ? Draw.Orange : Draw.Faint);
             }
 
             for (int s = 0; s < riff.StringCount; s++)
@@ -195,7 +195,7 @@ namespace Shredmancer.Playing
             {
                 ChartKeys.Find(name, level, out int row, out int column);
                 float middle = MiddleOf(row, top, rows, rowHeight);
-                Color color = NoteFeed.KeyColor(column);
+                Color color = ChartKeys.IsOpen(name, level) ? NoteLooks.Open : NoteFeed.KeyColor(column);
                 color.a = 0.45f;
                 Box(line, left, middle - 7f, right - left, 14f, color);
                 color.a = 1f;
@@ -211,7 +211,14 @@ namespace Shredmancer.Playing
             {
                 ChartKeys.Find(name, level, out int row, out int column);
                 float middle = MiddleOf(row, top, rows, rowHeight);
-                Box(line, x - KeyWidth * 0.5f, middle - size * 0.5f, KeyWidth, size, NoteFeed.KeyColor(column));
+                bool open = ChartKeys.IsOpen(name, level);
+                Box(line, x - KeyWidth * 0.5f, middle - size * 0.5f, KeyWidth, size, open ? NoteLooks.Open : NoteFeed.KeyColor(column));
+                if (open)
+                {
+                    const float Edge = NoteFeed.OpenEdge;
+                    Box(line, x - KeyWidth * 0.5f + Edge, middle - size * 0.5f + Edge, KeyWidth - 2f * Edge, size - 2f * Edge, NoteFeed.Empty);
+                    continue;
+                }
                 Write(line, name.ToString(), x, middle, Mathf.Min(34f, size * 0.8f), Draw.Ink);
             }
         }
